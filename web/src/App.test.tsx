@@ -28,7 +28,6 @@ describe('App shell', () => {
     render(<App />)
 
     expect(screen.getByText('Foodcoach')).toBeInTheDocument()
-    expect(screen.getByText('Eat well, feel good')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Today' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Progress' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Coach' })).toBeInTheDocument()

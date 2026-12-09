@@ -1,26 +1,10 @@
-.ui-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 10px 18px;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  font: inherit;
-  font-weight: 600;
-  line-height: 1.25;
-  cursor: pointer;
-  transition: transform 120ms ease;
-}
+.ui-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 18px; border: 0; border-radius: var(--radius); font: inherit; font-weight: 650; line-height: 1.25; cursor: pointer; transition: transform 160ms var(--ease), background-color 160ms, color 160ms; }
 .ui-button--primary { background: var(--accent); color: var(--accent-on); }
-.ui-button--secondary { background: var(--surface); color: var(--text-h); border-color: var(--border); }
-.ui-button--ghost { background: transparent; color: var(--accent-text); }
+.ui-button--secondary { background: var(--accent-bg); color: var(--text-h); font-weight: 550; }
+.ui-button--ghost { background: transparent; color: var(--muted); font-weight: 500; }
 .ui-button--danger { background: var(--danger); color: var(--danger-on); }
 .ui-button:disabled { cursor: not-allowed; opacity: .55; }
-.ui-button:not(:disabled):hover { box-shadow: var(--shadow-card); }
-.ui-button:not(:disabled):active { transform: scale(.98); }
-@media (prefers-reduced-motion: reduce) {
-  .ui-button { transition: none; }
-  .ui-button:not(:disabled):active { transform: none; }
-}
+.ui-button--primary:not(:disabled):hover { background: color-mix(in srgb, var(--accent) 86%, var(--bg)); }
+.ui-button--secondary:not(:disabled):hover { background: var(--accent); color: var(--accent-on); }
+.ui-button--ghost:not(:disabled):hover { color: var(--text-h); }
+.ui-button:not(:disabled):active { transform: scale(.97); }

@@ -50,3 +50,15 @@ function mondayOf(isoWeek: IsoWeek): IsoDay {
 export function addWeeks(isoWeek: IsoWeek, n: number): IsoWeek {
   return isoWeekOf(addDays(mondayOf(isoWeek), n * 7))
 }
+
+/** Monday to Sunday of a "YYYY-Www" ISO week. */
+export function daysOfWeek(isoWeek: IsoWeek): IsoDay[] {
+  const monday = mondayOf(isoWeek)
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i))
+}
+
+/** "7 Dec – 13 Dec", the way a person names an ISO week. */
+export function weekLabel(isoWeek: IsoWeek): string {
+  const [first, last] = [0, 6].map((i) => new Date(`${daysOfWeek(isoWeek)[i]}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))
+  return `${first} – ${last}`
+}

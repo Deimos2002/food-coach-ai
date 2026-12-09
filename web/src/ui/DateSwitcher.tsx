@@ -9,9 +9,10 @@ export function DateSwitcher({ day, onChange }: { day: string; onChange: (day: s
     <Button variant="ghost" aria-label="Previous day" onClick={() => onChange(addDays(day, -1))}>‹</Button>
     <Button variant="secondary" aria-label={`Choose date ${day}`} onClick={() => setPicking(!picking)}>{label}</Button>
     <Button variant="ghost" aria-label="Next day" onClick={() => onChange(addDays(day, 1))}>›</Button>
-    <Button variant="ghost" onClick={() => onChange(localDay())}>Today</Button>
+    {day !== localDay() && <Button variant="ghost" onClick={() => onChange(localDay())}>Today</Button>}
     {picking && <input aria-label="Choose date" type="date" value={day} onChange={(e) => {
       if (e.target.value) { onChange(e.target.value); setPicking(false) }
     }} />}
   </nav>
-}
+}
+

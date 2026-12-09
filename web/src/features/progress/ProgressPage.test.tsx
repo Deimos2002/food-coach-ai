@@ -16,13 +16,13 @@ function setup() {
     return HttpResponse.json({ complete_days: 0, cards: [], fact_sheet: { facts: [], days_missing: [], coverage: 'none' } })
   }))
 }
-it('week shows seven bars with today highlighted and unknown day bar shows ?', async () => {
+it('week shows seven bars with today highlighted and says when a day is not logged', async () => {
   setup()
   renderWithProviders(<ProgressPage today="2026-10-15" />)
-  const bars = await screen.findAllByRole('figure')
+  await screen.findByRole('link', { name: 'Mon 12 Oct: not logged' })
+  const bars = within(screen.getByRole('group', { name: 'Energy per day' })).getAllByRole('link')
   expect(bars).toHaveLength(7)
-  expect(screen.getByLabelText('Calories 2026-10-15')).toHaveAttribute('aria-current', 'date')
-  expect(within(bars[0]!).getByText('? kcal')).toBeInTheDocument()
+  expect(bars[3]).toHaveAttribute('aria-current', 'date')
 })
 it('month requests each spanned week including six weeks and ISO year boundaries', async () => {
   setup()
@@ -67,10 +67,9 @@ it('week arrows change the data period and known overtarget bars retain real val
       return HttpResponse.json(d)
     }))
   renderWithProviders(<ProgressPage today="2026-10-15" />)
-  await waitFor(() => expect(screen.getAllByText('2 400 kcal')).toHaveLength(7))
-  expect(screen.getByText('Average: 2 400 kcal / day')).toBeInTheDocument()
-  expect(screen.getByLabelText('Calories vs target 2026-10-15')).toHaveAttribute('value', '2000')
+  expect(await screen.findByText('kcal a day, average of the 7 complete days with exact values')).toBeInTheDocument()
+  expect(screen.getAllByText(/^2\s400$/)).toHaveLength(8) // seven bars and the average
   await userEvent.click(screen.getByRole('button', { name: 'Previous week' }))
   await waitFor(() => expect(weeks.has('2026-W41')).toBe(true))
-  expect(screen.getByLabelText('Calories 2026-10-05')).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: /^Mon 5 Oct: 2\s400 of 2\s000 kcal$/ })).toBeInTheDocument()
 })

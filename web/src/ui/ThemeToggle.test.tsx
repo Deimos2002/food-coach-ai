@@ -5,11 +5,10 @@ import { ThemeToggle } from './ThemeToggle'
 beforeEach(() => {
   localStorage.clear()
   document.documentElement.removeAttribute('data-theme')
-  vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true })))
 })
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
+afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
-it('starts with system appearance, switches modes and remembers the choice', () => {
+it('starts dark, switches modes and remembers the choice', () => {
   const { unmount } = render(<ThemeToggle />)
   const toggle = screen.getByRole('button', { name: 'Dark mode' })
   expect(toggle).toHaveAttribute('aria-pressed', 'true')
@@ -44,8 +43,8 @@ it('matches the mobile browser color to the selected appearance', () => {
   meta.name = 'theme-color'
   document.head.append(meta)
   render(<ThemeToggle />)
-  expect(meta.content).toBe('#111a16')
+  expect(meta.content).toBe('#0c0c0d')
   fireEvent.click(screen.getByRole('button', { name: 'Dark mode' }))
-  expect(meta.content).toBe('#f2f5f3')
+  expect(meta.content).toBe('#f3f3f4')
   meta.remove()
 })

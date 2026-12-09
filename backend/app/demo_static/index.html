@@ -1,64 +1,69 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Food Coach playground</title>
+<title>Food Coach playground</title><meta name="theme-color" content="#0c0c0d">
+<meta name="description" content="A weekly AI food coach that may only say what its data supports. Pick a sample week and watch the checker accept or reject the advice.">
 <style>
-:root{color-scheme:light dark;--bg:#f6f5f1;--panel:#fff;--ink:#1c1b19;--dim:#6b6861;--line:#e2dfd6;--accent:#1f6f54;--warn:#a05a00;--bad:#a32d2d;--ok:#1f6f54}
-@media (prefers-color-scheme:dark){:root{--bg:#161614;--panel:#1f1f1c;--ink:#ecebe6;--dim:#a3a097;--line:#34332e;--accent:#6fcfaa;--warn:#e0a458;--bad:#ee8a8a;--ok:#6fcfaa}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,Segoe UI,sans-serif}
-header{padding:20px 16px 8px;max-width:1180px;margin:auto}h1{font-size:22px;margin:0}header p{margin:4px 0 0;color:var(--dim);max-width:70ch}
-header .figures{color:var(--ink);font-size:14px}header a{color:var(--accent)}
-main{display:grid;grid-template-columns:260px 1fr 1fr;gap:16px;max-width:1180px;margin:auto;padding:12px 16px 40px}
-section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
-h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:0 0 10px}
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{color-scheme:dark;--bg:#0c0c0d;--panel:#151517;--h:#fff;--ink:#e9e9ea;--dim:#95959b;--line:#29292c;--soft:#2b2b2f;--over:#ff7d52;--why:#f4c552;--ease:cubic-bezier(.22,1,.36,1);interpolate-size:allow-keywords}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.num b,.fig b{font-stretch:125%;color:var(--h);margin:0}p{margin:0}a{color:var(--h);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--h);outline-offset:3px}
 button,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
-.week{display:block;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:8px;padding:8px 10px}
-.week:hover{border-color:var(--line)}.week[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent)}
-.week small{display:block;color:var(--dim)}
-.fact{border-top:1px solid var(--line);padding:10px 0}.fact:first-of-type{border-top:0;padding-top:0}
-.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;border:1px solid currentColor;margin-right:6px}
-.exceeds,.above{color:var(--bad)}.below{color:var(--warn)}.within,.around{color:var(--ok)}.cannot_tell{color:var(--dim)}
-.bar{display:grid;grid-template-columns:1fr 44px;gap:8px;align-items:center;font-size:13px;margin-top:4px}
-.bar i{display:block;height:6px;border-radius:3px;background:var(--accent)}.bar span{color:var(--dim);text-align:right}
-.go{background:var(--accent);color:var(--panel);border:0;border-radius:8px;padding:10px 14px;font-weight:600;width:100%}
-.go:disabled{opacity:.6;cursor:progress}
-.card{border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:10px}.card h3{margin:0 0 4px;font-size:16px}
-.card p{margin:0}.src{font-size:12.5px;color:var(--dim);margin-top:8px}.src a{color:var(--accent)}
-.meta{font-size:12.5px;color:var(--dim);margin-top:10px}.note{color:var(--warn);margin-top:10px}
-details{margin-top:12px;font-size:13px}summary{cursor:pointer;color:var(--dim)}
-.card details{margin-top:8px}.flag{display:grid;gap:6px;margin-top:6px}
-.flag select,.flag textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px;width:100%}
-.flag button{justify-self:start;background:none;border:1px solid var(--line);border-radius:6px;padding:4px 10px}
-.err{color:var(--bad)}.pass{color:var(--ok)}blockquote{margin:8px 0;padding-left:10px;border-left:3px solid var(--line);color:var(--dim)}
-/* Phones: weeks become a swipeable row and the review comes before the facts it cites. */
-@media (max-width:900px){main{grid-template-columns:1fr}
-  #weeks{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;scrollbar-width:thin}
-  .week{flex:0 0 78%;scroll-snap-align:start;border-color:var(--line)}
-  #review{order:1}#factsec{order:2}#weeksec{order:0}}
+header{padding:24px 32px 22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 56px;color:var(--dim)}
+h1{font-size:19px;font-weight:800;grid-column:1/-1}header b{color:var(--h)}
+#weeks{position:relative;display:flex;gap:24px;font-size:15px;overflow-x:auto;scrollbar-width:none;padding-inline:32px;border-bottom:1px solid var(--line)}
+.week{flex:none;min-height:48px;padding:0;border:0;color:var(--dim);background:linear-gradient(var(--h),var(--h)) left bottom/0 2px no-repeat;transition:background-size .32s var(--ease),color .16s}
+.week:hover,.week[aria-pressed=true]{color:var(--h)}.week[aria-pressed=true]{background-size:100% 2px;font-weight:600}
+main{display:grid;grid-template-columns:minmax(0,1fr) 500px;min-height:70vh}
+#factsec{padding:34px 56px 56px 32px;min-width:0}#review{background:var(--panel);padding:34px 32px 56px;min-width:0}
+h2{font-size:19px;font-weight:650}.about,.meta{color:var(--dim)}.meta{font-size:14px}
+.in{animation:in .46s var(--ease) calc(var(--i,0)*55ms) backwards}@keyframes in{from{opacity:0;transform:translateY(10px)}}
+.num{margin:18px 0 34px;color:var(--dim);font-size:17px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+.num b{font-size:clamp(54px,7vw,104px);font-weight:700;line-height:1;letter-spacing:-.04em;white-space:nowrap;font-variant-numeric:normal}
+.fact{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 28px;padding:20px 0;border-top:1px solid var(--line)}
+.fact>div:first-child{color:var(--dim)}.tag{display:block;color:var(--h);font-weight:600}.exceeds,.above{color:var(--over)}.cannot_tell{color:var(--dim)}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:4px 12px;font-size:15px;margin-top:12px}.bar span{text-align:right;color:var(--dim)}
+.bar i{grid-column:1/-1;height:4px;background:linear-gradient(var(--h),var(--h)) 0/var(--lo) 100% no-repeat,repeating-linear-gradient(90deg,#77777e 0 6px,transparent 6px 10px) 0/var(--hi) 100% no-repeat,var(--line);transform-origin:left;animation:grow .7s var(--ease) backwards}@keyframes grow{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+.src{font-size:14px;color:var(--dim);margin-top:10px}
+.go{min-height:46px;margin:16px 0 6px;padding:11px 18px;border:0;border-radius:4px;background:var(--h);color:#000;font-weight:650;transition:transform .16s var(--ease),opacity .16s}.go:active{transform:scale(.97)}.go:disabled{opacity:.55;cursor:progress}
+.card{padding:24px 0 8px;border-top:1px solid var(--line);margin-top:20px}.card h3{font-size:21px;line-height:1.25;margin-bottom:8px;text-wrap:balance}
+.note{color:var(--why);margin-top:12px}
+summary{min-height:44px;padding-block:10px;cursor:pointer;color:var(--dim);width:fit-content}summary:hover{color:var(--h)}
+details::details-content{height:0;overflow:clip;transition:height .28s var(--ease),content-visibility .28s allow-discrete}details[open]::details-content{height:auto}
+#out>details{border-top:1px solid var(--line);margin-top:14px;padding-top:6px;font-size:15px}
+.flag{display:grid;gap:8px;padding-bottom:12px}.flag select,.flag textarea{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:10px;width:100%;min-height:44px;font-size:16px}
+.flag button{justify-self:start;min-height:44px;background:var(--soft);color:var(--h);border:0;border-radius:4px;padding:8px 14px}.flag button:hover{background:var(--h);color:#000}
+.err{color:var(--over)}.pass{color:var(--h)}ul{margin:6px 0;padding-left:18px}blockquote{margin:0;padding:12px 0;border-top:1px solid var(--line);color:var(--dim)}blockquote b{color:var(--h)}
+/* Phones: the review comes before the facts it cites. */
+@media (max-width:1000px){header{grid-template-columns:minmax(0,1fr);padding:20px}#weeks{padding-inline:20px}main{grid-template-columns:minmax(0,1fr)}#review{order:-1;padding:26px 20px 36px}#factsec{padding:28px 20px 40px}.fact{grid-template-columns:minmax(0,1fr)}.tag{display:inline;margin-right:8px}}
+@media (prefers-reduced-motion:reduce){*,::details-content{animation:none!important;transition:none!important}}
 </style></head><body>
 <header><h1>Food Coach playground</h1>
-<p>A weekly AI food coach that may only say what its data supports. Pick a sample week: the backend has already computed the facts; the model words the advice from retrieved WHO guidance, and a deterministic checker accepts or rejects it. All weeks are synthetic.</p>
+<p>A weekly AI food coach that may only say what its data supports. The backend computes the facts, the model words the advice from retrieved WHO guidance, and a fixed checker accepts or rejects it. All weeks are synthetic.</p>
 <p class="figures">Measured on 24 Nov 2026 over 41 held-out weeks: all <b>39</b> weeks sent to the model got a review that passed the checker (<b>30</b> on the first try, the rest on the retry), and the checker rejected <b>20 of 20</b> planted bad outputs. <a href="https://github.com/Deimos2002/food-coach-ai/tree/main/docs/evals/runs-2026-11-24" target="_blank" rel="noreferrer">Run files</a></p></header>
+<nav id="weeks" aria-label="Sample weeks"></nav>
 <main>
-<section id="weeksec"><h2>Sample weeks</h2><div id="weeks"></div><p class="meta" id="left"></p></section>
-<section id="factsec"><h2>What the backend computed</h2><div id="facts">Pick a week.</div></section>
-<section id="review"><h2>AI review</h2><button class="go" id="go" disabled>Generate a new live review</button><div id="out"></div></section>
+<section id="factsec" aria-label="What the backend computed"><div id="facts"></div></section>
+<section id="review"><h2>AI review</h2><button class="go" id="go" disabled>Generate a new live review</button><p class="meta" id="left"></p><div id="out" aria-live="polite"></div></section>
 </main>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const REASONS={wrong_fact:'A number or fact is wrong',wrong_food:'Names the wrong food',bad_advice:'The advice does not fit this week',unsupported_source:'The cited source does not say this',other:'Something else'};
-let current=null,shown=null;
+const CLAIM={exceeds:'Over the limit',above:'Above target',below:'Below target',within:'Within the limit',around:'Around target',cannot_tell:"Can't tell yet"};
+const LABEL={energy_vs_target:'Energy',protein_vs_target:'Protein',sugars_daily:'Total sugars',salt_daily:'Salt'},nb=x=>Number(x).toLocaleString('en-GB');
+let current=null,shown=null,list=[];
 async function loadWeeks(){
   const d=await (await fetch('api/weeks')).json();
   $('left').textContent=d.live_left>0?`${d.live_left} live reviews left today · prompt ${d.prompt_version}`:'Live reviews are used up for today: stored reviews are shown.';
-  $('weeks').innerHTML=d.weeks.map(w=>`<button class="week" data-id="${w.id}" aria-pressed="${w.id===current}">${esc(w.title)}<small>${esc(w.about)}</small></button>`).join('');
+  $('weeks').innerHTML=d.weeks.map(w=>`<button class="week" data-id="${w.id}" aria-pressed="${w.id===current}">${esc(w.title)}</button>`).join('');
   document.querySelectorAll('.week').forEach(b=>b.onclick=()=>pick(b.dataset.id));
-  return d.weeks;
+  return list=d.weeks;
 }
 function render(d){
   shown=d;
   $('out').innerHTML=(d.mode==='cached'?`<p class="note">Stored review from ${esc(new Date(d.generated_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}))}. Generate a new live review to call the model now.</p>`:'')+
     (d.message?`<p class="note">${esc(d.message)}</p>`:'')+
-    d.suggestions.map((s,i)=>`<div class="card"><h3>${esc(s.title)}</h3><p>${esc(s.body)}</p>`+
+    d.suggestions.map((s,i)=>`<div class="card in" style="--i:${i}"><h3>${esc(s.title)}</h3><p>${esc(s.body)}</p>`+
       `<p class="src">Based on ${s.fact_ids.join(', ')}`+(s.sources.length?' · '+s.sources.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noreferrer">${esc(x.title)}</a> (${esc(x.locator)})`).join('; '):'')+`</p>`+
       `<details><summary>Flag as wrong</summary><form class="flag" data-card="${i}"><select name="reason">${Object.entries(REASONS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>`+
       `<textarea name="note" maxlength="280" rows="2" placeholder="What is wrong? (optional)"></textarea><button>Send flag</button></form></details></div>`).join('')+
@@ -72,13 +77,19 @@ function render(d){
   });
 }
 async function pick(id){
-  current=id;document.querySelectorAll('.week').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
+  current=id;document.querySelectorAll('.week').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.id===id);if(b.dataset.id===id&&shown)b.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest',inline:'center'})});
   $('out').innerHTML='';$('go').disabled=false;
   const [s,r]=await Promise.all([fetch('api/weeks/'+id).then(x=>x.json()),fetch('api/weeks/'+id+'/review')]);
   if(current!==id) return;
-  $('facts').innerHTML=`<p class="meta">Goal: ${esc(s.goal?.type??'none')} · ${esc(s.coverage)}</p>`+s.facts.map(f=>`<div class="fact"><span class="tag ${f.claim}">${f.claim.replace('_',' ')}</span><b>${f.id}</b> ${esc(f.message)}`+
-    f.contributors.map(c=>{const p=Math.round(100*(c.share[1]??c.share[0]));return `<div class="bar"><div>${esc(c.name)}${c.additions_undeclared?' (cooking additions not declared)':''}<i style="width:${p}%"></i></div><span>${c.share[1]===null?'?':p+'%'}</span></div>`}).join('')+
-    f.swaps.map(w=>`<p class="src">Swap on offer: ${esc(w.name)}</p>`).join('')+`</div>`).join('');
+  const w=list.find(x=>x.id===id),e=s.facts.find(f=>f.rule==='energy_vs_target'&&f.values.target),v=e?.values;
+  // The server rounds averages outwards to whole units, so a gap of one is rounding, not a range.
+  const avg=v&&(v.recorded_upper-v.recorded_lower<=1?(v.recorded_upper===v.recorded_lower?'':'≈ ')+nb(v.recorded_upper):nb(v.recorded_lower)+'–'+nb(v.recorded_upper));
+  $('facts').innerHTML=`<div class="in"><h2>${esc(w.title)}</h2><p class="about">${esc(w.about)}</p>`+
+    `<p class="num">${v?`<b>${avg}</b><span>kcal a day on average, target ${nb(v.target)}</span>`:`<b>${s.days_included.length}</b><span>of 7 days complete</span>`}</p></div>`+
+    s.facts.map((f,i)=>`<div class="fact in" style="--i:${i+1}"><div><span class="tag ${f.claim}">${CLAIM[f.claim]??esc(f.claim)}</span>${LABEL[f.rule]??esc(f.rule)}, ${f.id}</div><div>${esc(f.message)}`+
+    f.contributors.map(c=>{const lo=Math.round(100*c.share[0]),hi=c.share[1]===null?null:Math.round(100*c.share[1]);return `<div class="bar"><div>${esc(c.name)}${c.additions_undeclared?' (cooking additions not declared)':''}</div><span>${hi===null?'≥ '+lo:lo===hi?lo:lo+'–'+hi}%</span><i style="--lo:${lo}%;--hi:${hi??100}%"></i></div>`}).join('')+
+    f.swaps.map(w=>`<p class="src">Swap on offer: ${esc(w.name)}</p>`).join('')+`</div></div>`).join('')+
+    `<p class="meta">Goal: ${esc(s.goal?.type??'none')}. ${esc(s.coverage)}</p>`;
   if(r.ok) render(await r.json());
 }
 $('go').onclick=async()=>{

@@ -163,7 +163,8 @@ export function AddPage({ mealId, day, onClose, initialProduct, initialQuantity,
   const busy = mutation.isPending
 
   return (
-    <main className="add-page" aria-label="Add food">
+    <main className="add-page split" aria-label="Add food">
+      <div className="lead">
       <header>
         <h1>Add food</h1>
         <Button variant="secondary" type="button" onClick={onClose}>
@@ -198,6 +199,7 @@ export function AddPage({ mealId, day, onClose, initialProduct, initialQuantity,
           </Button>
         </form>
       )}
+      </div>
       <AddedTray items={added} day={day} onUndo={(id) => setAdded((items) => items.filter((item) => item.item_id !== id))} />
     </main>
   )

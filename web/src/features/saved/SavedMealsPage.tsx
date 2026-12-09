@@ -12,6 +12,7 @@ export function SavedMealsPage() {
     <main className="restyle-page ui-card">
       <PageHeader title="Saved meals" />
       {list.error && <p role="alert">{list.error.message}</p>}
+      {list.data?.length === 0 && <p>No saved meals yet. Open a meal's options on Today and choose Save as meal.</p>}
       <ul>
         {(list.data ?? []).map((m) => (
           <li key={m.id}>
