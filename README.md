@@ -14,6 +14,10 @@ checker's verdict. The page opens on a stored review; live calls are capped per 
 the stored review is shown, labelled. Any card can be flagged as wrong, with a reason; only the maintainer can read the flags, which are
 kept on an Azure Files share ([setup](docs/deploy.md#coach-playground)).
 
+![Adding a food to dinner in the web app: search, add, the day's totals update, then the weekly progress page](docs/img/walkthrough.gif)
+
+The full web app, running locally on synthetic data. [Today](docs/img/today.png) · [Add food](docs/img/add.png) · [Progress](docs/img/progress.png)
+
 > **Status.** Built for one user (the API accepts a single Entra account). The application, the
 > infrastructure code and the deploy pipeline are complete and run locally. The full app's Azure go-live
 > described in [docs/deploy.md](docs/deploy.md) has not been executed; the public instance is the coach
