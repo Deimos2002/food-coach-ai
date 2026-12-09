@@ -1,27 +1,14 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
-import { Ring } from './Ring'
 
 afterEach(cleanup)
 
-it('ring shows ? for unknown', () => {
-  render(<Ring value={null} target={2100} label="Energy" unit="kcal" />)
-  expect(screen.getByText('?')).toBeInTheDocument()
-  expect(screen.getByRole('img', { name: 'Energy ? of 2100 kcal' })).toBeInTheDocument()
-})
-
-it('ring caps at 100% and shows real value', () => {
-  render(<Ring value={2500} target={2000} label="Energy" unit="kcal" />)
-  expect(screen.getByText('2500')).toBeInTheDocument()
-  expect(screen.getByRole('img')).toHaveStyle({ background: 'conic-gradient(var(--accent) 100%, var(--border) 0)' })
-})
-
-it('macro bar exposes text value', async () => {
+it('macro bar shows the reading, and no target when there is none', async () => {
   const { MacroBar } = await import('./MacroBar')
-  const { rerender } = render(<MacroBar label="Protein" value={72} target={120} unit="g" tone="protein" />)
-  expect(screen.getByText('72 / 120 g')).toBeInTheDocument()
-  rerender(<MacroBar label="Protein" value={null} target={null} unit="g" tone="protein" />)
-  expect(screen.getByText('? / ? g')).toBeInTheDocument()
+  const { container, rerender } = render(<MacroBar label="Protein" text="72" value={72} target={120} unit="g" tone="protein" />)
+  expect(container).toHaveTextContent('Protein72 of 120 g')
+  rerender(<MacroBar label="Fat" text="?" value={null} target={null} unit="g" tone="fat" />)
+  expect(container).toHaveTextContent('Fat? g')
 })
 
 it('button variants render class and stay native buttons', async () => {

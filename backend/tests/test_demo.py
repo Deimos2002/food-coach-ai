@@ -29,6 +29,7 @@ def test_live_review_is_checked_then_capped_and_served_from_the_store(monkeypatc
 
     home = client.get("/")
     assert "Food Coach playground" in home.text and home.headers["cache-control"] == "no-cache"
+    assert client.get("/archivo.woff2").headers["content-type"] == "font/woff2"
     listing = client.get("/api/weeks").json()
     assert listing["live_left"] == 2 and len(listing["weeks"]) == len(demo.WEEKS)
     assert client.get("/api/weeks/competing").json()["facts"]

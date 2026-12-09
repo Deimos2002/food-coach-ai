@@ -16,8 +16,8 @@ export function ItemRow({ item, onEdit }: ItemRowProps) {
       <span>{item.name}</span> <span>{formatQuantity(item.quantity)}</span> <span>{energy}</span>
       {merged && <span role="status">product since merged / updated</span>}
       {onEdit && (
-        <Button variant="ghost" type="button" onClick={() => onEdit(item)}>
-          Edit
+        <Button variant="ghost" type="button" aria-label="Edit" title={`Edit ${item.name}`} onClick={() => onEdit(item)}>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z" /></svg>
         </Button>
       )}
     </li>

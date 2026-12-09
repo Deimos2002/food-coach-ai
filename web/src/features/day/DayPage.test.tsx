@@ -64,7 +64,7 @@ describe('DayPage', () => {
     renderDay()
     expect(await screen.findByText('Oats')).toBeInTheDocument()
     expect(screen.getByText('40 g')).toBeInTheDocument()
-    expect(screen.getByText('150 kcal')).toBeInTheDocument()
+    expect(screen.getAllByText('150 kcal')).toHaveLength(2) // the item and its meal
     expect(screen.getByText('Partial')).toBeInTheDocument()
     for (const m of ['Breakfast', 'Lunch', 'Dinner', 'Snack']) {
       expect(screen.getByRole('heading', { name: m })).toBeInTheDocument()
@@ -129,6 +129,7 @@ describe('DayPage', () => {
     renderDay()
     const user = userEvent.setup()
     await screen.findByText('Oats')
+    await user.click(within(screen.getByTestId('meal-breakfast')).getByRole('button', { name: 'Meal options' }))
     await user.click(within(screen.getByTestId('meal-breakfast')).getByRole('button', { name: 'Mark skipped' }))
     await waitFor(() => expect(body).toEqual({ skipped: true }))
   })

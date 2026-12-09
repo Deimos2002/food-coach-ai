@@ -1,4 +1,4 @@
-.ui-tabs { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius-pill); background: var(--track); max-width: 100%; overflow-x: auto; }
-.ui-tab { flex: 1; min-height: 44px; min-width: 44px; padding: 10px 16px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-secondary); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
-.ui-tab[aria-selected='true'] { background: var(--surface); color: var(--text-h); box-shadow: var(--shadow-card); }
+.ui-tabs { display: flex; gap: 24px; max-width: 100%; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border); }
+.ui-tab { flex: none; min-height: 44px; min-width: 44px; padding: 10px 0; border: 0; background: linear-gradient(var(--text-h), var(--text-h)) left bottom / 0 2px no-repeat; color: var(--muted); font: inherit; white-space: nowrap; cursor: pointer; transition: background-size 320ms var(--ease), color 160ms; }
+.ui-tab[aria-selected='true'] { background-size: 100% 2px; color: var(--text-h); font-weight: 600; }
 .ui-tab:hover { color: var(--text-h); }

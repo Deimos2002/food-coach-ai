@@ -1,29 +1,27 @@
 import { Link } from 'react-router-dom'
-import type { ReactNode } from 'react'
 import type { DayView, Targets } from '../../lib/types'
-import { nutrientDisplayValue } from '../../lib/format'
-import { Card } from '../../ui/Card'
-import { Ring } from '../../ui/Ring'
+import { formatDec, nutrientReading } from '../../lib/format'
 import { MacroBar } from '../../ui/MacroBar'
+import { DayBars } from './DayBars'
+import type { DayBar } from './daySeries'
 
-export function DaySummary({ nutrients, targets, children }: { nutrients: DayView['nutrients']; targets?: Targets; children?: ReactNode }) {
-  return <Card as="section" className="day-summary">
-    <div className="day-summary-heading">
-      <span className="day-summary-kicker">Your day, in balance</span>
-      <h2>Daily summary</h2>
+export function DaySummary({ day, nutrients, targets, bars }: { day: string; nutrients: DayView['nutrients']; targets?: Targets; bars: DayBar[] }) {
+  const energy = nutrientReading(nutrients.energy_kcal, 'kcal')
+  const target = targets ? formatDec(String(targets.kcal), 0) : null
+  const protein = nutrientReading(nutrients.protein, 'g')
+  const carbs = nutrientReading(nutrients.carbohydrate, 'g')
+  const fat = nutrientReading(nutrients.fat, 'g')
+  return <section aria-label="Daily summary">
+    <p className="reading">
+      <strong key={energy.text} className={energy.text.length > 7 ? 'long' : undefined}>{energy.text}</strong>
+      <span>{target === null ? 'kcal' : `of ${target} kcal`}</span>
+      {!targets && <Link to="/me">Set your targets</Link>}
+    </p>
+    <DayBars bars={bars} current={day} />
+    <div className="day-macros">
+      <MacroBar label="Protein" text={protein.text} value={protein.value} target={targets?.protein_g ?? null} unit="g" tone="protein" />
+      <MacroBar label="Carbs" text={carbs.text} value={carbs.value} target={null} unit="g" tone="carbs" />
+      <MacroBar label="Fat" text={fat.text} value={fat.value} target={null} unit="g" tone="fat" />
     </div>
-    <div className="day-summary-content">
-      <div className="day-summary-values">
-        <Ring value={nutrientDisplayValue(nutrients.energy_kcal, 0)} target={targets?.kcal ?? null} label="Energy" unit="kcal" />
-        <div className="day-summary-macros">
-          <MacroBar label="Protein" value={nutrientDisplayValue(nutrients.protein, 1)} target={targets?.protein_g ?? null} unit="g" tone="protein" />
-          <MacroBar label="Carbs" value={nutrientDisplayValue(nutrients.carbohydrate, 1)} target={null} unit="g" tone="carbs" />
-          <MacroBar label="Fat" value={nutrientDisplayValue(nutrients.fat, 1)} target={null} unit="g" tone="fat" />
-        </div>
-      </div>
-      {!targets && <Link className="day-target-link" to="/me">Set your targets</Link>}
-      {children}
-    </div>
-  </Card>
+  </section>
 }
-

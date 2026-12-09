@@ -131,3 +131,23 @@ export function trendChange(first: Dec | undefined, last: Dec | undefined): Dec 
   const change = Number(last) - Number(first)
   return Number.isFinite(change) ? String(change) : null
 }
+
+/**
+ * Display-only reading of a day total. `text` carries "≥" or a range when the total is not exact;
+ * `value` is the recorded lower bound, so a bar is never drawn taller than what was logged.
+ */
+export function nutrientReading(state: import('./types').NutrientState | undefined, unit: string): { text: string; value: number | null; exact: boolean } {
+  if (!state || state.recorded.lower === null) return { text: '?', value: null, exact: false }
+  const open = state.unresolved.length > 0 || state.unquantified.length > 0 || state.additions_undeclared.length > 0
+  const value = Number(state.recorded.lower)
+  return {
+    text: formatRange(state.recorded.lower, open ? null : state.recorded.upper, unit).replace(` ${unit}`, ''),
+    value: Number.isFinite(value) ? value : null,
+    exact: nutrientDisplayValue(state) !== null,
+  }
+}
+
+/** The server rounds weekly averages outwards to whole units, so a gap of one is rounding, not a range. */
+export function formatAverage(lower: Dec, upper: Dec | null, unit: string): string {
+  return upper !== null && Number(upper) - Number(lower) === 1 ? `≈ ${formatDec(upper, 0)} ${unit}` : formatRange(lower, upper, unit)
+}

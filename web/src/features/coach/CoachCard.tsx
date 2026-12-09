@@ -6,7 +6,10 @@ import type { CoachFeedbackValue, CoachResponse, CoachReview, CoachSuggestion } 
 
 import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
+import { Pill } from '../../ui/Pill'
 import './CoachPage.css'
+
+const FEEDBACK: [CoachFeedbackValue, string][] = [['up', 'Helpful'], ['down', 'Not helpful'], ['will_try', "I'll try this"]]
 
 function Suggestion({ suggestion, review, index }: {
   suggestion: CoachSuggestion; review: CoachReview; index: number
@@ -22,7 +25,7 @@ function Suggestion({ suggestion, review, index }: {
       <h3>{suggestion.title}</h3>
       <p>{suggestion.body}</p>
       <details>
-        <summary>Why?</summary>
+        <summary>Why this?</summary>
         <ul aria-label="Cited facts">
           {facts.map((fact) => <li key={fact.id}>
             <p>{fact.message}</p>
@@ -45,9 +48,8 @@ function Suggestion({ suggestion, review, index }: {
         </ul>}
       </details>
       <div role="group" aria-label={`Feedback: ${suggestion.title}`} className="coach-feedback">
-        <Button variant="secondary" disabled={feedback.isPending} onClick={() => feedback.mutate('up')}>Helpful</Button>
-        <Button variant="secondary" disabled={feedback.isPending} onClick={() => feedback.mutate('down')}>Not helpful</Button>
-        <Button variant="secondary" disabled={feedback.isPending} onClick={() => feedback.mutate('will_try')}>I'll try this</Button>
+        {FEEDBACK.map(([value, label]) => <Pill key={value} selected={feedback.isSuccess && feedback.variables === value}
+          onClick={() => { if (!feedback.isPending) feedback.mutate(value) }}>{label}</Pill>)}
       </div>
       {feedback.isSuccess && <p role="status">Thanks for your feedback</p>}
       {feedback.error && <p role="alert">{feedback.error.message}</p>}
@@ -95,7 +97,6 @@ function WeekCoach({ isoWeek, completeDays }: CoachCardProps) {
   return (
     <section aria-label="Weekly coach" className="coach-review">
       <h2>Weekly coach</h2>
-      <p>Week {isoWeek}</p>
       {insufficient ? <p>At least 3 complete days are needed for suggestions; this week has {count} complete days.</p> : <>
         {query.isPending && <p role="status">Loading coach review…</p>}
         {error && <p role="alert">{error.message}</p>}

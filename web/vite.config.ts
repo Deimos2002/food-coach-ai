@@ -13,8 +13,8 @@ export default defineConfig({
         name: 'Food Coach',
         short_name: 'Food Coach',
         display: 'standalone',
-        theme_color: '#23634f',
-        background_color: '#f2f5f3',
+        theme_color: '#0c0c0d',
+        background_color: '#0c0c0d',
         icons: [
           {
             src: 'icon-192.png',

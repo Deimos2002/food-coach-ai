@@ -119,6 +119,11 @@ def create_demo_app(client: LlmClient | None = None, settings: Settings | None =
         # Revalidate on every visit, or browsers keep showing the page from before a deploy.
         return FileResponse(PAGE, headers={"Cache-Control": "no-cache"})
 
+    @app.get("/archivo.woff2")
+    def font() -> FileResponse:
+        return FileResponse(PAGE.with_name("archivo.woff2"), media_type="font/woff2",
+                            headers={"Cache-Control": "public, max-age=604800"})
+
     @app.get("/healthz")
     def healthz() -> dict[str, str]:
         return {"status": "ok"}

@@ -32,7 +32,7 @@ it('keeps daily targets available behind chart details instead of crowding each 
     http.get('*/targets', () => HttpResponse.json({ kcal: 2100, protein_g: 120, maintenance_kcal: 2400 })),
   )
   renderWithProviders(<ProgressPage today="2026-10-15" />)
-  const details = screen.getByText('Targets & chart details')
+  const details = screen.getByText('Targets for each day')
   expect(await screen.findAllByText('2100 kcal')).toHaveLength(7)
   expect(screen.getAllByText('2100 kcal')[0]).not.toBeVisible()
   await userEvent.click(details)

@@ -7,14 +7,14 @@ function initialTheme(): Theme {
     const saved = localStorage.getItem('foodcoach-theme')
     if (saved === 'light' || saved === 'dark') return saved
   } catch { /* Browser storage can be disabled. */ }
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  return 'dark'
 }
 
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>(initialTheme)
   useEffect(() => {
     document.documentElement.dataset.theme = theme
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#111a16' : '#f2f5f3')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0c0c0d' : '#f3f3f4')
     try { localStorage.setItem('foodcoach-theme', theme) } catch { /* Switching still works without persistence. */ }
   }, [theme])
 

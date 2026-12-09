@@ -28,7 +28,7 @@ it('generate_shows_suggestions', async () => {
 it('why_lists_cited_facts_and_swaps_from_the_stored_review', async () => {
   server.use(http.get('*/coach/weeks/:week', () => HttpResponse.json(ready)))
   renderWithProviders(<CoachCard isoWeek="2026-W42" completeDays={3} />)
-  await userEvent.click(await screen.findByText('Why?'))
+  await userEvent.click(await screen.findByText('Why this?'))
   expect(screen.getByText(ready.review.fact_sheet.facts[0]!.message)).toBeVisible()
   expect(screen.getByText('Peach Drink Sugarfree')).toBeVisible()
   expect(screen.getByText(/11.*0.*g\/100ml/)).toBeVisible()

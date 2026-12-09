@@ -2,13 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { createMeal, getDay, getProduct, getTargets, setDayStatus, setSkipped } from '../../lib/api'
-import { localDay } from '../../lib/dates'
+import { addDays, localDay } from '../../lib/dates'
 import type { DayStatus, ItemView, MealType } from '../../lib/types'
 import { EditItemDialog } from './EditItemDialog'
 import { MealCard } from './MealCard'
 import { Button } from '../../ui/Button'
 import { DateSwitcher } from '../../ui/DateSwitcher'
 import { DaySummary } from './DaySummary'
+import { useDaySeries } from './daySeries'
 import './day.css'
 import { NutrientPanel } from './NutrientPanel'
 
@@ -60,6 +61,8 @@ export function DayPage({ onAdd: onAddProp }: DayPageProps) {
   const qc = useQueryClient()
   const query = useQuery({ queryKey: ['day', day], queryFn: () => getDay(day) })
   const targets = useQuery({ queryKey: ['targets', day], queryFn: () => getTargets(day), retry: false })
+  // The week before the viewed day, then the day itself.
+  const series = useDaySeries(Array.from({ length: 8 }, (_, i) => addDays(day, i - 7)))
   const invalidate = () => qc.invalidateQueries({ queryKey: ['day', day] })
 
   /**
@@ -132,32 +135,21 @@ export function DayPage({ onAdd: onAddProp }: DayPageProps) {
   const data = query.data
   const error = query.error ?? addMeal.error ?? status.error ?? skip.error
   return (
-    <div className="day-page">
-      <header className="day-header"><h1>Today</h1>
-        <DateSwitcher day={day} onChange={(value) => {
-          setToday(localDay())
-          navigate(value === localDay() ? '/' : `/day/${value}`)
-        }} />
-      </header>
-      {error && <p role="alert">{error.message}</p>}
-      {query.isPending && <p>Loading...</p>}
-      {data && (
-        <>
-          <DaySummary nutrients={data.nutrients} targets={targets.data}>
-          <p className="day-status">
-            <span>{STATUS_LABEL[data.status]}</span>{' '}
-            {data.status === 'complete' ? (
-              <Button variant="secondary" type="button" disabled={status.isPending} onClick={() => status.mutate('partial')}>
-                Reopen
-              </Button>
-            ) : (
-              <Button variant="secondary" type="button" disabled={status.isPending} onClick={() => status.mutate('complete')}>
-                Mark day complete
-              </Button>
-            )}
-          </p>
-          </DaySummary>
-          <div className="day-meals">
+    <div className="split">
+      <main className="lead">
+        <header className="day-header">
+          <h1>{day === localDay() ? 'Today' : new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long' })}</h1>
+          <DateSwitcher day={day} onChange={(value) => {
+            setToday(localDay())
+            navigate(value === localDay() ? '/' : `/day/${value}`)
+          }} />
+        </header>
+        {error && <p role="alert">{error.message}</p>}
+        {query.isPending && <p role="status">Loading...</p>}
+        {data && <DaySummary day={day} nutrients={data.nutrients} targets={targets.data} bars={series.bars} />}
+      </main>
+      <aside className="side" aria-label="Meals">
+        {data && <>
           {MEAL_TYPES.map((mt) => {
             const meal = data.meals.find((m) => m.meal_type === mt)
             return (
@@ -174,10 +166,21 @@ export function DayPage({ onAdd: onAddProp }: DayPageProps) {
               />
             )
           })}
-          </div>
+          <p className="day-status">
+            {data.status === 'complete' ? (
+              <Button variant="secondary" type="button" disabled={status.isPending} onClick={() => status.mutate('partial')}>
+                Reopen
+              </Button>
+            ) : (
+              <Button type="button" disabled={status.isPending} onClick={() => status.mutate('complete')}>
+                Mark day complete
+              </Button>
+            )}
+            <span>{STATUS_LABEL[data.status]}</span>
+          </p>
           <NutrientPanel nutrients={data.nutrients} />
-        </>
-      )}
+        </>}
+      </aside>
       {editingItem && <EditItemDialog item={editingItem} day={day} onClose={() => setEditingItem(null)} />}
     </div>
   )

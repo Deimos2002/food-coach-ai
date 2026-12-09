@@ -11,9 +11,8 @@ export function AddedTray({ items, day, onUndo }: { items: AddedItem[]; day: str
     await Promise.all([qc.invalidateQueries({ queryKey: ['day', day] }), qc.invalidateQueries({ queryKey: ['recent'] })])
   } })
   const total = scaledTotal(items.map((item) => ({ lower: item.nutrients.energy_kcal?.known ? item.nutrients.energy_kcal.lower : null, upper: item.nutrients.energy_kcal?.known ? item.nutrients.energy_kcal.upper : null, grams: '1', baseGrams: '1' })))
-  return <section className="added-tray" aria-label="Added">
+  return <section className="added-tray side" aria-label="Added">
     <h2>Added</h2><p aria-label="Added total">{items.length ? formatRange(total.lower, total.upper, 'kcal') : 'No items yet'}</p>
-    {!items.length && <p>Your additions will appear here.</p>}
     <ul>{items.map((item) => <li key={item.item_id}><span>{item.name}</span><Button variant="ghost" disabled={undo.isPending} onClick={() => undo.mutate(item.item_id)} aria-label={`Undo ${item.name}`}>Undo</Button></li>)}</ul>
     {undo.error && <p role="alert">{undo.error.message}</p>}
   </section>

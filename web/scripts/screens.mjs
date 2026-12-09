@@ -8,7 +8,7 @@ const day = process.env.SCREEN_DAY ?? '2026-10-15'
 const meal = process.env.SCREEN_MEAL_ID
 const product = process.env.SCREEN_PRODUCT_ID
 export const routes = [
-  ['today', '/', 'Today'], ['day', `/day/${day}`, 'Today'],
+  ['today', '/', 'Today'], ['day', `/day/${day}`, null],
   ['add', `/add/${day}/${meal}`, 'Add food'],
   ['progress', '/progress', 'Progress'], ['coach', '/coach', 'Coach'],
   ['me', '/me', 'Me'], ['advanced', '/me/advanced', 'Advanced'],
@@ -57,7 +57,7 @@ if (process.argv.includes('--check')) {
           return {
             width: document.documentElement.scrollWidth, viewport: innerWidth,
             navPosition: getComputedStyle(nav).position,
-            navBottom: rect.bottom, navWidth: rect.width,
+            navBottom: rect.bottom,
             links: [...nav.querySelectorAll('a')].map(a => a.textContent),
             clipped: [...document.querySelectorAll('.app-content button, .app-content input, .app-content h1, .app-content p')]
               .filter(element => {
@@ -71,15 +71,14 @@ if (process.argv.includes('--check')) {
           assert.ok(layout.width <= layout.viewport, `${label}: horizontal overflow (${layout.width})`)
           assert.deepEqual(layout.clipped, [], `${label}: content clipped beyond viewport`)
           assert.deepEqual(layout.links, ['Today', 'Progress', 'Coach', 'Me'])
-          assert.equal(layout.navPosition, viewport.width < 900 ? 'fixed' : 'sticky')
-          if (viewport.width < 900) assert.equal(Math.round(layout.navBottom), viewport.height)
-          else assert.equal(layout.navWidth, 180)
+          assert.equal(layout.navPosition, viewport.width < 700 ? 'fixed' : 'relative')
+          if (viewport.width < 700) assert.equal(Math.round(layout.navBottom), viewport.height)
           if (name === 'day') {
-            assert.match(await page.locator('.ui-macro--carbs').textContent(), /\?/, 'Unknown carbohydrate target stays unknown')
-            assert.match(await page.locator('.ui-macro--fat').textContent(), /\?/, 'Unknown fat target stays unknown')
+            assert.doesNotMatch(await page.locator('.ui-macro--carbs').textContent(), / of /, 'No carbohydrate target is invented')
+            assert.doesNotMatch(await page.locator('.ui-macro--fat').textContent(), / of /, 'No fat target is invented')
           }
           if (name === 'progress') {
-            assert.equal(await page.locator('progress').first().evaluate(bar => getComputedStyle(bar).appearance), 'none', 'Calorie bars replace browser default appearance')
+            assert.equal(await page.locator('.bar').count(), 7, 'One bar for each day of the week')
           }
           if (name === 'add') {
             const search = page.getByRole('searchbox', { name: 'Search food' })

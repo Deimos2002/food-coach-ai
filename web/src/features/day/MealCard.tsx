@@ -74,7 +74,7 @@ function UseSavedMealPanel({ mealId, day, onClose }: { mealId: number; day: IsoD
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Add saved meal">
+    <div className="edit-item-dialog" role="dialog" aria-modal="true" aria-label="Add saved meal">
       {list.error && <p role="alert">{list.error.message}</p>}
       {use.error && <p role="alert">{use.error.message}</p>}
       <ul aria-label="Saved meals">
@@ -161,7 +161,7 @@ export function MealCard({ mealType, meal, busy = false, onAdd, onSetSkipped, on
   return (
     <Card as="section" className="meal-card"><div data-testid={`meal-${mealType}`}>
       <h3>{LABELS[mealType]}</h3>
-      <p className="meal-energy" aria-label="Meal energy">Recorded: {energy ? formatRange(energy.lower, energy.upper, 'kcal') : '?'}</p>
+      {meal && meal.items.length > 0 && <p className="meal-energy" role="group" aria-label="Meal energy">{energy ? formatRange(energy.lower, energy.upper, 'kcal') : '?'}</p>}
       {meal?.skipped && <p>Skipped</p>}
       {meal && meal.items.length > 0 && (
         <ul>
@@ -187,18 +187,18 @@ export function MealCard({ mealType, meal, busy = false, onAdd, onSetSkipped, on
       }}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></Link> : <Button className="meal-add" variant="secondary" onClick={onAdd} disabled={busy} aria-label="Add"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></Button>}
       {meal && (
         <>
-          <Button variant="ghost" type="button" onClick={() => onSetSkipped(meal.meal_id, !meal.skipped)} disabled={busy}>
-            {meal.skipped ? 'Unmark skipped' : 'Mark skipped'}
-          </Button>
-          <Button variant="ghost" type="button" aria-label="Meal options" onClick={() => setMenuOpen((o) => !o)}>
+          <Button className="meal-menu" variant="ghost" type="button" aria-label="Meal options" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>
             ⋮
           </Button>
           {menuOpen && (
-            <div role="menu">
-              <Button variant="ghost" type="button" onClick={() => setDialog('save')}>
+            <div className="meal-actions">
+              <Button variant="secondary" type="button" onClick={() => onSetSkipped(meal.meal_id, !meal.skipped)} disabled={busy}>
+                {meal.skipped ? 'Unmark skipped' : 'Mark skipped'}
+              </Button>
+              <Button variant="secondary" type="button" onClick={() => setDialog('save')}>
                 Save as meal
               </Button>
-              <Button variant="ghost" type="button" onClick={() => setDialog('use')}>
+              <Button variant="secondary" type="button" onClick={() => setDialog('use')}>
                 Add saved meal
               </Button>
             </div>
