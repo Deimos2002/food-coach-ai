@@ -1,8 +1,11 @@
 # Weekly coach evaluation fixtures (Task 7b, part 1)
 
 This corpus is synthetic and contains no user data. Generation and tests are fully
-offline: no database, credentials, LLM client or network is used. The eval runner,
-recorded model responses, rubric and gate report are deferred to part 2.
+offline: no database, credentials, LLM client or network is used. The eval runner is
+`app/coach/eval.py`; recorded model responses for CI's replay are in `recorded/` (prompt v8,
+10 Dec 2026). `dev_mixed/`, `test_mixed/`, `dev_random/` and `test_random/` hold the realistic and
+randomly generated weeks, built by the same generator. Contributors carry their `recorded` amount
+over the fact's days, used by `app/domain/coach_stats.py` to compute a swap's weekly saving.
 
 From `backend/`, regenerate the committed files with:
 
