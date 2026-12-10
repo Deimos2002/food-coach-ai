@@ -1,3 +1,3 @@
 [
-  "{\"suggestions\":[{\"kind\":\"habit\",\"title\":\"Reduce sugars from Rivage Abricot Drink\",\"body\":\"Your recorded total sugars exceeded 50 g on all 7 days, mostly from Rivage Abricot Drink. Consider reducing this drink to lower your sugars next week.\",\"fact_ids\":[\"F2\"],\"swap_ids\":[]}]}"
+  "{\"suggestions\":[{\"kind\":\"habit\",\"title\":\"Cut back on Rivage Abricot Drink\",\"body\":\"Aim to bring your high sugar days from 7 to 3 next week. Your recorded total sugars were high every day, with Rivage Abricot Drink as the sole source. Reducing this will help lower your sugar intake.\",\"fact_ids\":[\"F2\"],\"swap_ids\":[],\"source_ids\":[]}]}"
 ]

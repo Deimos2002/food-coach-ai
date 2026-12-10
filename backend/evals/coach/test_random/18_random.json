@@ -26,7 +26,7 @@
         "2027-01-24"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 1960-1961 kcal a day over Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan, around your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 1960-1961 kcal a day over 7 complete days, around your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -46,6 +46,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Fournil Pizza Surgelée",
+          "recorded": [
+            "190",
+            "190"
+          ],
           "share": [
             "0.46",
             "0.46"
@@ -55,6 +59,10 @@
           "additions_undeclared": false,
           "id": "C2",
           "name": "Fournée Pain aux Graines",
+          "recorded": [
+            "63",
+            "63"
+          ],
           "share": [
             "0.15",
             "0.15"
@@ -64,6 +72,10 @@
           "additions_undeclared": false,
           "id": "C3",
           "name": "Moulin Céréales Croustillantes",
+          "recorded": [
+            "56",
+            "56"
+          ],
           "share": [
             "0.13",
             "0.13"
@@ -80,7 +92,7 @@
         "2027-01-24"
       ],
       "id": "F2",
-      "message": "Based on your completed log, your recorded protein averaged 59-60 g a day over Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan, below your target of 120 g.",
+      "message": "Based on your completed log, your recorded protein averaged 59-60 g a day over 7 complete days, below your target of 120 g.",
       "rule": "protein_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -100,6 +112,10 @@
           "additions_undeclared": false,
           "id": "C4",
           "name": "Moulin Céréales Croustillantes",
+          "recorded": [
+            "50",
+            "50"
+          ],
           "share": [
             "0.45",
             "0.45"
@@ -109,6 +125,10 @@
           "additions_undeclared": false,
           "id": "C5",
           "name": "Laiterie Yaourt Vanille",
+          "recorded": [
+            "32",
+            "32"
+          ],
           "share": [
             "0.29",
             "0.29"
@@ -118,6 +138,10 @@
           "additions_undeclared": false,
           "id": "C6",
           "name": "Sentier Barre aux Noix",
+          "recorded": [
+            "22",
+            "22"
+          ],
           "share": [
             "0.20",
             "0.20"
@@ -129,7 +153,7 @@
         "2027-01-24"
       ],
       "id": "F3",
-      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g (at least 55 g recorded on Sat 23 Jan, the highest of 2 days: Sat 23 Jan and Sun 24 Jan).",
+      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g at the weekend; the highest day was Sat 23 Jan, with at least 55 g recorded.",
       "rule": "sugars_daily",
       "swaps": [
         {
@@ -161,6 +185,10 @@
           "additions_undeclared": false,
           "id": "C7",
           "name": "Fournil Pizza Surgelée",
+          "recorded": [
+            "24.5",
+            "24.5"
+          ],
           "share": [
             "0.72",
             "0.72"
@@ -170,6 +198,10 @@
           "additions_undeclared": false,
           "id": "C8",
           "name": "Fournée Pain aux Graines",
+          "recorded": [
+            "6",
+            "6"
+          ],
           "share": [
             "0.18",
             "0.18"
@@ -179,6 +211,10 @@
           "additions_undeclared": false,
           "id": "C9",
           "name": "Moulin Céréales Croustillantes",
+          "recorded": [
+            "2.5",
+            "2.5"
+          ],
           "share": [
             "0.07",
             "0.07"
@@ -193,7 +229,7 @@
         "2027-01-22"
       ],
       "id": "F4",
-      "message": "Your recorded values exceed the WHO salt guideline of 5 g (at least 6.8 g recorded on Mon 18 Jan, the highest of 5 days: Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan and Fri 22 Jan).",
+      "message": "Your recorded values exceed the WHO salt guideline of 5 g on weekdays; the highest day was Mon 18 Jan, with at least 6.8 g recorded.",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -209,7 +245,7 @@
     "pace_pct_per_week": "0.5",
     "type": "gain"
   },
-  "hash": "75076d943b66b2c2e856b36365e7b428ed07a095dcb85edc9a365e4cfe96b980",
+  "hash": "225350ca691dd481ebd65f140b361c2aa75d09c15239ab55327331a7be17d4e7",
   "schema_version": 1,
   "trend": {
     "kg_end": "78.3",

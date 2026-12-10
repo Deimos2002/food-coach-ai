@@ -52,6 +52,7 @@ from app.coach.knowledge import (
 )
 from app.coach.llm import LlmClient, LlmError, LlmResult, cost_eur
 from app.config import BACKEND_DIR, Settings
+from app.domain.coach_stats import with_stats
 from app.domain.coach_validator import (
     KINDS,
     canon,
@@ -65,7 +66,7 @@ from app.services.search import normalize
 
 log = logging.getLogger(__name__)
 
-PROMPT_VERSION = "v7"
+PROMPT_VERSION = "v8"
 PROMPT_PATH = BACKEND_DIR / "prompts" / "coach" / f"{PROMPT_VERSION}.md"
 PENDING = "pending"
 PENDING_TIMEOUT = timedelta(minutes=2)
@@ -159,11 +160,20 @@ def strip_fence(text: str) -> str:
     return m.group(1) if m else text
 
 
+# "... instead. K3, K4" / "Source: K1, K2." at the end of a body: the ids belong in source_ids.
+_TRAILING_IDS = re.compile(
+    r"\s*(?:\((?:sources?|refs?)?:?\s*)?(?:(?:sources?|refs?)\s*:\s*)?"
+    r"\b[FCSK]\d+(?:\s*(?:,|;|and)?\s*\b[FCSK]\d+)*\)?\.?\s*$",
+    re.IGNORECASE,
+)
+
+
 def repair(text: str, sheet: dict) -> str | dict:
-    """Fix three slips that have one right answer, before validation, so they do not cost a
+    """Fix four slips that have one right answer, before validation, so they do not cost a
     retry or the whole review: an over-long title, a card that cites a swap but is not
-    marked as one, and advice about energy that is already in line with the goal (that card
-    is removed when another remains). Anything else is left for the validator to judge."""
+    marked as one, sheet ids appended to the end of a body, and advice about energy that is
+    already in line with the goal (that card is removed when another remains). Anything else
+    is left for the validator to judge."""
     try:
         data = json.loads(text)
         suggestions = [dict(s) for s in data["suggestions"]]
@@ -183,6 +193,8 @@ def repair(text: str, sheet: dict) -> str | dict:
             s["title"] = s["title"][:61].rsplit(" ", 1)[0].rstrip(" ,;:-")
         if s["swap_ids"] and s.get("kind") == "habit":
             s["kind"] = "swap"
+        if isinstance(s.get("body"), str) and (body := _TRAILING_IDS.sub("", s["body"])):
+            s["body"] = body if body == s["body"] or body[-1] in ".!?" else body + "."
         if s.get("kind") != "keep_going" and aligned & set(s["fact_ids"]):
             continue
         kept.append(s)
@@ -373,7 +385,7 @@ def _call_llm(
 ) -> tuple[list | None, str | None]:
     """Phase B. Returns (suggestions or None, fallback reason); cost and rows go to ``acc``."""
     system = load_prompt()
-    view = llm_view(sheet)
+    view = with_stats(llm_view(sheet))
     if settings.coach_knowledge_enabled:
         view = attach_knowledge(view, query_embedder(settings))
     messages: list[dict[str, Any]] = [

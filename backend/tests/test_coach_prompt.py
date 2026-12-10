@@ -1,23 +1,28 @@
-"""Prompt contract (v3: v2 rules plus explicit no-"intake" in titles)."""
+"""Prompt contract (v8: a dietitian's note built on computed stats, "intake" allowed)."""
 
 from app.coach import service
 
 
-def test_prompt_version_is_v7_and_file_loads():
-    assert service.PROMPT_VERSION == "v7"
-    assert service.PROMPT_PATH.name == "v7.md"
+def test_prompt_version_is_v8_and_file_loads():
+    assert service.PROMPT_VERSION == "v8"
+    assert service.PROMPT_PATH.name == "v8.md"
     assert service.load_prompt()
 
 
 def test_prompt_wording_rules_and_neutral_examples():
     text = service.load_prompt()
-    assert '"intake"' in text and '"apport"' in text and '"recorded"' in text
-    assert '"recommend"' in text
+    assert '"your recorded sugars"' in text and '"recommend"' in text
     for brand in ("Red Bull", "Coca", "Nutella", "Pepsi"):
         assert brand not in text, brand
 
 
-def test_prompt_v3_forbids_intake_in_titles():
+def test_prompt_no_longer_bans_intake():
+    # Review finding: "intake" is ordinary nutrition vocabulary.
+    assert "intake" not in service.load_prompt().lower()
+
+
+def test_prompt_uses_computed_stats_and_targets():
     text = service.load_prompt()
-    assert "including titles" in text
-    assert "Energy intake on target" in text  # quoted only as a not-allowed example
+    for key in ("stats", "when", "highest_day", "target_days", "share_pct",
+                "saving_per_week", "targets"):
+        assert f"`{key}`" in text or f"`stats.{key}`" in text, key

@@ -1,3 +1,3 @@
 [
-  "{\"suggestions\":[{\"kind\":\"habit\",\"title\":\"Reduce sugars from Rivage Abricot Drink\",\"body\":\"Your recorded sugars exceed the WHO guideline on all 7 days, mostly from Rivage Abricot Drink. Consider reducing this drink to lower your sugars closer to the guideline.\",\"fact_ids\":[\"F2\"],\"swap_ids\":[]}]}"
+  "{\"suggestions\":[{\"kind\":\"habit\",\"title\":\"Cut back Rivage Abricot Drink to 3 days\",\"body\":\"Aim to bring sugary days from 7 to 3. Your recorded sugars went over the WHO guideline every day, with Rivage Abricot Drink as the largest source at 100%. Choose fresh fruits or water instead to reduce sugar intake. Aim to bring that from 7 days to 3.\",\"fact_ids\":[\"F2\"],\"swap_ids\":[],\"source_ids\":[\"K1\",\"K2\"]}]}"
 ]

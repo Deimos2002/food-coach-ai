@@ -20,6 +20,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Hearthstone Frozen Pizza",
+          "recorded": [
+            "6482",
+            "6482"
+          ],
           "share": [
             "0.39",
             "0.39"
@@ -29,6 +33,10 @@
           "additions_undeclared": false,
           "id": "C2",
           "name": "Chicken Rice Bowl",
+          "recorded": [
+            "5187",
+            "5187"
+          ],
           "share": [
             "0.31",
             "0.31"
@@ -38,6 +46,10 @@
           "additions_undeclared": false,
           "id": "C3",
           "name": "Garden Chicken Salad",
+          "recorded": [
+            "3290",
+            "3290"
+          ],
           "share": [
             "0.20",
             "0.20"
@@ -54,7 +66,7 @@
         "2026-11-01"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 2380 kcal a day over Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov, above your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 2380 kcal a day over 7 complete days, above your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -80,7 +92,7 @@
         "2026-11-01"
       ],
       "id": "F2",
-      "message": "Based on your completed log, your recorded total sugars (a proxy) was within the WHO guideline of 50 g on each of Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov (at most 16 g recorded).",
+      "message": "Based on your completed log, your recorded total sugars (a proxy) was within the WHO guideline of 50 g on each of your 7 complete days (at most 16 g recorded).",
       "rule": "sugars_daily",
       "swaps": [],
       "unknown_for": [],
@@ -99,6 +111,10 @@
           "additions_undeclared": false,
           "id": "C4",
           "name": "Hearthstone Frozen Pizza",
+          "recorded": [
+            "31.5",
+            "31.5"
+          ],
           "share": [
             "0.69",
             "0.69"
@@ -108,6 +124,10 @@
           "additions_undeclared": false,
           "id": "C5",
           "name": "Chicken Rice Bowl",
+          "recorded": [
+            "7",
+            "7"
+          ],
           "share": [
             "0.15",
             "0.15"
@@ -117,6 +137,10 @@
           "additions_undeclared": false,
           "id": "C6",
           "name": "Garden Chicken Salad",
+          "recorded": [
+            "7",
+            "7"
+          ],
           "share": [
             "0.15",
             "0.15"
@@ -133,7 +157,7 @@
         "2026-11-01"
       ],
       "id": "F3",
-      "message": "Your recorded values exceed the WHO salt guideline of 5 g (at least 6.5 g recorded on Mon 26 Oct, the highest of 7 days: Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov).",
+      "message": "Your recorded values exceed the WHO salt guideline of 5 g every day; the highest day was Mon 26 Oct, with at least 6.5 g recorded.",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -149,7 +173,7 @@
     "pace_pct_per_week": "0.5",
     "type": "maintain"
   },
-  "hash": "fe6e819fb306eb6f00b9e80e0fe93ad5d14f4f94a88f8bd5d4a3e8e5215315fd",
+  "hash": "debd41d5e581cb9230ea601c5f033c363ec0bf106f32d957ec9051eebbf86c34",
   "schema_version": 1,
   "trend": {
     "kg_end": "82.2",

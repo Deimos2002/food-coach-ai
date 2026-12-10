@@ -26,7 +26,7 @@
         "2026-11-01"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 1957-1958 kcal a day over Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov, around your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 1957-1958 kcal a day over 7 complete days, around your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -46,6 +46,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Chicken Rice Bowl",
+          "recorded": [
+            "325",
+            "325"
+          ],
           "share": [
             "0.52",
             "0.52"
@@ -55,6 +59,10 @@
           "additions_undeclared": false,
           "id": "C2",
           "name": "Hearthstone Frozen Pizza",
+          "recorded": [
+            "200",
+            "200"
+          ],
           "share": [
             "0.32",
             "0.32"
@@ -64,6 +72,10 @@
           "additions_undeclared": false,
           "id": "C3",
           "name": "Plain Porridge Oats",
+          "recorded": [
+            "60",
+            "60"
+          ],
           "share": [
             "0.10",
             "0.10"
@@ -80,7 +92,7 @@
         "2026-11-01"
       ],
       "id": "F2",
-      "message": "Based on your completed log, your recorded protein averaged 88-89 g a day over Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov, below your target of 120 g.",
+      "message": "Based on your completed log, your recorded protein averaged 88-89 g a day over 7 complete days, below your target of 120 g.",
       "rule": "protein_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -100,6 +112,10 @@
           "additions_undeclared": false,
           "id": "C4",
           "name": "Orchard Peach Drink",
+          "recorded": [
+            "70",
+            "70"
+          ],
           "share": [
             "0.41",
             "0.41"
@@ -109,6 +125,10 @@
           "additions_undeclared": false,
           "id": "C5",
           "name": "Bistro Chocolate Cake",
+          "recorded": [
+            "66",
+            "66"
+          ],
           "share": [
             "0.38",
             "0.38"
@@ -118,6 +138,10 @@
           "additions_undeclared": false,
           "id": "C6",
           "name": "Dairy Lane Vanilla Yogurt",
+          "recorded": [
+            "30",
+            "30"
+          ],
           "share": [
             "0.17",
             "0.17"
@@ -129,7 +153,7 @@
         "2026-11-01"
       ],
       "id": "F3",
-      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g (at least 86 g recorded on Sat 31 Oct, the highest of 2 days: Sat 31 Oct and Sun 1 Nov).",
+      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g at the weekend; the highest day was Sat 31 Oct, with at least 86 g recorded.",
       "rule": "sugars_daily",
       "swaps": [],
       "unknown_for": [],
@@ -149,6 +173,10 @@
           "additions_undeclared": false,
           "id": "C7",
           "name": "Hearthstone Frozen Pizza",
+          "recorded": [
+            "25.5",
+            "25.5"
+          ],
           "share": [
             "0.82",
             "0.82"
@@ -158,6 +186,10 @@
           "additions_undeclared": false,
           "id": "C8",
           "name": "Chicken Rice Bowl",
+          "recorded": [
+            "5.5",
+            "5.5"
+          ],
           "share": [
             "0.18",
             "0.18"
@@ -167,6 +199,10 @@
           "additions_undeclared": false,
           "id": "C9",
           "name": "Orchard Peach Drink",
+          "recorded": [
+            "0",
+            "0"
+          ],
           "share": [
             "0.00",
             "0.00"
@@ -181,7 +217,7 @@
         "2026-10-30"
       ],
       "id": "F4",
-      "message": "Your recorded values exceed the WHO salt guideline of 5 g (at least 6.2 g recorded on Mon 26 Oct, the highest of 5 days: Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct and Fri 30 Oct).",
+      "message": "Your recorded values exceed the WHO salt guideline of 5 g on weekdays; the highest day was Mon 26 Oct, with at least 6.2 g recorded.",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -197,7 +233,7 @@
     "pace_pct_per_week": "0.5",
     "type": "gain"
   },
-  "hash": "c641de46b708592c8bc799cf3a62143c0717e8731472fc57578a7f4202727db2",
+  "hash": "48c87694fadd336165a2dd35fe90de3f47f1f58358950c8875eeeb61b2ba00e7",
   "schema_version": 1,
   "trend": {
     "kg_end": "72.4",

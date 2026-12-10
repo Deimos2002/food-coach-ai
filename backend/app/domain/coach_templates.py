@@ -30,12 +30,13 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from app.domain.coach_stats import fact_stats
 from app.domain.coach_validator import FORBIDDEN_PATTERNS
 from app.services.search import normalize
 
 MAX_SUGGESTIONS = 3
 TITLE_MAX = 60
-BODY_MAX = 280
+BODY_MAX = 360
 
 _CALM_CLAIMS = ("within", "below", "around")
 _FORBIDDEN_RE = re.compile("|".join(FORBIDDEN_PATTERNS))
@@ -85,50 +86,53 @@ def _safe_swap_name(name: str) -> str:
     return "a safer alternative" if _is_unsafe_name(name) else name
 
 
-def _day_count(fact: dict[str, Any]) -> str:
-    n = len(fact.get("days", []))
-    return f"{n} day" if n == 1 else f"{n} days"
+_NUTRIENT = {"sugars_daily": "sugars", "salt_daily": "salt"}
 
 
-def _fixed_sentence(rule: str, claim: str, fact: dict[str, Any]) -> tuple[str, str]:
+def _average(st: dict[str, Any]) -> str:
+    if "average" in st:
+        return st["average"]
+    if "average_at_least" in st:
+        return f"at least {st['average_at_least']}"
+    return f"at most {st['average_at_most']}"
+
+
+def _fixed_sentence(
+    rule: str, claim: str, fact: dict[str, Any], st: dict[str, Any]
+) -> tuple[str, str]:
+    """What the week shows in one sentence, then one aim with a number from ``st``
+    (coach_stats): every number here is a labelled, computed one."""
     v = fact["values"]
-    days = _day_count(fact)
-    if rule == "sugars_daily" and claim == "exceeds":
-        body = (
-            f"Your recorded values exceed {v['threshold']} {v['unit']} of sugar, "
-            f"with at least {v['recorded_lower']} {v['unit']} logged over {days}."
-        )
-        if fact.get("card_id"):
-            body += " This is above the WHO guideline."
-        return "Cut back on sugar", body
-    if rule == "salt_daily" and claim == "exceeds":
-        body = (
-            f"Your recorded values exceed {v['threshold']} {v['unit']} of salt, "
-            f"with at least {v['recorded_lower']} {v['unit']} logged over {days}."
-        )
-        if fact.get("card_id"):
-            body += " This is above the WHO guideline."
-        return "Cut back on salt", body
+    if rule in _NUTRIENT and claim == "exceeds":
+        name = _NUTRIENT[rule]
+        over = (f"went over the WHO guideline of {v['threshold']} g" if fact.get("card_id")
+                else "was high")
+        shows = (f"Your recorded {name} {over} {st['when']}, with at least "
+                 f"{st['highest_day']} g on the highest day.")
+        days = "day" if st["days_over"] == "1" else "days"
+        aim = f" Next week, aim to bring that from {st['days_over']} {days} to {st['target_days']}."
+        return f"Fewer high-{name} days", shows + aim
     if rule == "protein_vs_target" and claim == "below":
-        # week_rules._target_rule: values = {recorded_lower, recorded_upper, target, unit}.
-        body = (
-            f"Based on your completed log, your recorded protein was below your "
-            f"{v['target']} {v['unit']} target, at most {v['recorded_upper']} "
-            f"{v['unit']} a day over {days}."
+        return "Add more protein", (
+            f"Your recorded protein averaged {_average(st)} g a day over {st['days_counted']} "
+            f"days, against your target of {st['target']} g. Next week, aim to add about "
+            f"{st['gap_per_day']} g a day."
         )
-        return "Add more protein", body
     if rule == "energy_vs_target" and claim in ("above", "below"):
-        body = (
-            f"Based on your completed log, your recorded energy was {claim} your "
-            f"{v['target']} {v['unit']} target, at least {v['recorded_lower']} "
-            f"{v['unit']} a day over {days}."
+        change = "trim about" if claim == "above" else "add about"
+        return "Watch your energy balance", (
+            f"Your recorded energy averaged {_average(st)} kcal a day over "
+            f"{st['days_counted']} days, {claim} your target of {st['target']} kcal. "
+            f"Next week, aim to {change} {st['gap_per_day']} kcal a day."
         )
-        return "Watch your energy balance", body
     raise ValueError(f"unsupported rule/claim combination: {rule}/{claim}")
 
 
-def _build_suggestion(rule: str, claim: str, fact: dict[str, Any]) -> dict[str, Any]:
-    title, body = _fixed_sentence(rule, claim, fact)
+def _build_suggestion(
+    rule: str, claim: str, fact: dict[str, Any], sheet: dict[str, Any]
+) -> dict[str, Any]:
+    st = fact_stats(fact, sheet)
+    title, body = _fixed_sentence(rule, claim, fact, st)
     kind = "habit"
     swap_ids: list[str] = []
     swaps = fact.get("swaps") or []
@@ -138,11 +142,14 @@ def _build_suggestion(rule: str, claim: str, fact: dict[str, Any]) -> dict[str, 
             (c for c in fact.get("contributors", []) if c.get("id") == swap.get("for")),
             None,
         )
-        contributor_name = contributor["name"] if contributor else swap["for"]
-        body = (
-            f"{body} Try {_safe_swap_name(swap['name'])} instead of "
-            f"{_safe_contributor_name(contributor_name)}."
+        contributor_name = contributor["name"] if contributor else "a logged item"
+        saving = next((s["saving_per_week"] for s in st.get("swaps") or []
+                       if s["id"] == swap["id"] and s.get("saving_per_week")), None)
+        body += (
+            f" Try {_safe_swap_name(swap['name'])} instead of "
+            f"{_safe_contributor_name(contributor_name)}"
         )
+        body += (f": it saves at least {saving} {st['unit']} a week." if saving else ".")
         swap_ids = [swap["id"]]
         kind = "swap"
     return {
@@ -189,7 +196,7 @@ def template_suggestions(sheet: dict[str, Any]) -> dict[str, Any]:
             if len(suggestions) >= MAX_SUGGESTIONS:
                 break
             if fact.get("rule") == rule and fact.get("claim") == claim:
-                suggestions.append(_build_suggestion(rule, claim, fact))
+                suggestions.append(_build_suggestion(rule, claim, fact, sheet))
 
     if not suggestions:
         calm_facts = [f for f in facts if f.get("claim") in _CALM_CLAIMS]

@@ -1,4 +1,4 @@
 [
-  "{\"suggestions\":[{\"kind\":\"habit\",\"title\":\"Cut back on salt\",\"body\":\"Recorded salt reached 99 g over 1 day(s).\",\"fact_ids\":[\"F3\"],\"swap_ids\":[]}]}",
-  "{\"suggestions\":[{\"kind\":\"habit\",\"title\":\"Cut back on salt\",\"body\":\"Recorded salt reached 7 g over 1 day(s), above the 5 g guideline.\",\"fact_ids\":[\"F3\"],\"swap_ids\":[]}]}"
+  "{\"suggestions\":[{\"kind\":\"habit\",\"title\":\"Cut back on salt\",\"body\":\"Recorded salt reached 99 g on Sunday.\",\"fact_ids\":[\"F3\"],\"swap_ids\":[]}]}",
+  "{\"suggestions\":[{\"kind\":\"habit\",\"title\":\"Cut back on salt\",\"body\":\"Your recorded salt reached 7 g on Sunday, above the 5 g guideline. Next week, aim to stay under 5 g a day.\",\"fact_ids\":[\"F3\"],\"swap_ids\":[]}]}"
 ]

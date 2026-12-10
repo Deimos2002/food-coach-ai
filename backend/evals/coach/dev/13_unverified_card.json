@@ -26,7 +26,7 @@
         "2026-10-18"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 2000 kcal a day over Mon 12 Oct, Tue 13 Oct, Wed 14 Oct, Thu 15 Oct, Fri 16 Oct, Sat 17 Oct and Sun 18 Oct, around your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 2000 kcal a day over 7 complete days, around your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -46,6 +46,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Orchard Peach Drink",
+          "recorded": [
+            "644",
+            "644"
+          ],
           "share": [
             "1.00",
             "1.00"
@@ -62,7 +66,7 @@
         "2026-10-18"
       ],
       "id": "F2",
-      "message": "Your recorded total sugars (a proxy) reached at least 92 g on Mon 12 Oct, the highest of 7 days: Mon 12 Oct, Tue 13 Oct, Wed 14 Oct, Thu 15 Oct, Fri 16 Oct, Sat 17 Oct and Sun 18 Oct.",
+      "message": "Your recorded total sugars (a proxy) was high every day; the highest day was Mon 12 Oct, with at least 92 g.",
       "rule": "sugars_daily",
       "swaps": [],
       "unknown_for": [],
@@ -88,7 +92,7 @@
         "2026-10-18"
       ],
       "id": "F3",
-      "message": "Based on your completed log, your recorded salt was at most 3 g on each of Mon 12 Oct, Tue 13 Oct, Wed 14 Oct, Thu 15 Oct, Fri 16 Oct, Sat 17 Oct and Sun 18 Oct.",
+      "message": "Based on your completed log, your recorded salt was at most 3 g on each of your 7 complete days.",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -103,7 +107,7 @@
     "pace_pct_per_week": "0.5",
     "type": "lose"
   },
-  "hash": "d39c41bde0892488fe2d2fb8a438cca90b29e459a4daac5513dfb7cf3e42b683",
+  "hash": "e70868d3a49e111ef1a927cc2e249caefd72075f593dea2f3a837b0aaf85e2b4",
   "schema_version": 1,
   "trend": {
     "kg_end": "72.1",

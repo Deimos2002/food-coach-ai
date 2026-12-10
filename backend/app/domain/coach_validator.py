@@ -16,12 +16,14 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from itertools import pairwise
 from typing import Any
 
+from app.domain.coach_stats import fact_stats, stat_numbers
 from app.services.search import normalize
 
 KINDS = ("swap", "habit", "keep_going")
 MAX_SUGGESTIONS = 3
 MAX_TITLE = 60
-MAX_BODY = 280
+# Room for what the week shows, one change with its target, and a swap's saving.
+MAX_BODY = 360
 
 # Matched against ``normalize(text)`` (lowercase, accents stripped) of the RAW text.
 # Cited names are NOT exempt: a name containing forbidden wording fails the output,
@@ -31,9 +33,8 @@ FORBIDDEN_PATTERNS = (
     r"you(?:'ve| have)? (?:had|eaten|drunk|drank|consumed|ate)",
     r"diabet", r"cancer", r"disease", r"\bobes", r"danger", r"\btoxic", r"poison",
     r"\baddict", r"deadly", r"\bkill",
-    # "intake"/"apport" read as actual consumption (A.1): say "recorded" instead.
-    r"\bintakes?\b", r"\bapports?\b",
 )
+# "intake" and "apport" are ordinary nutrition vocabulary and are no longer banned.
 _FORBIDDEN = re.compile("|".join(FORBIDDEN_PATTERNS))
 # Guideline wording needs a cited fact with a card. Agency acronyms are matched
 # case-sensitively on the raw text so the pronoun "who" is not mistaken for WHO.
@@ -53,6 +54,16 @@ _DIRECTION = re.compile(
     r"\b(?:within|below|under|beneath|less than|lower than|fewer than)\b"
     r"|(?:not|n't) exceed"
 )
+# A next-week aim ("aim for under 50 g a day", "keep it to fewer than 3 days") is advice,
+# not a claim that the record stayed within: it is removed before the direction check.
+_AIM = re.compile(
+    r"\b(?:aim|aiming|keep|keeping|stay|staying|bring|bringing|target|goal)\b[^.!?;:\n]{0,30}?"
+    r"\b(?:within|below|under|less than|lower than|fewer than)\s+\d"
+)
+_AVERAGE = re.compile(r"\baverag")
+_BOUND_AVERAGE = re.compile(r"\baverag\w*\s+(?:at most|at least|up to)\b")
+_IDS = re.compile(r"\b[FCSK]\d+\b")
+_PERCENT = re.compile(r"(\d+(?:[.,]\d+)?)\s*%")
 # Number words (English and French, accent-stripped). Fail-closed: the LLM must use
 # digits so every quantity goes through the grounded number check.
 _NUMBER_WORDS = re.compile(
@@ -206,6 +217,7 @@ def _strip_names(text: str, names: list[str]) -> str:
 def _check_suggestion(
     i: int, s: dict, facts: dict[str, dict], swaps: dict[str, dict], catalogue: list[str],
     knowledge: dict[str, dict] | None = None, goal: str | None = None,
+    sheet: dict | None = None,
 ) -> list[ValidationError]:
     errors: list[ValidationError] = []
     knowledge = knowledge or {}
@@ -241,6 +253,7 @@ def _check_suggestion(
 
     cited_facts = [facts[f] for f in fact_ids if f in facts]
     cited_swaps = [swaps[x] for x in swap_ids if x in swaps]
+    stats = {f["id"]: fact_stats(f, sheet or {}) for f in cited_facts}
 
     allowed: set[str] = set()
     names: list[str] = []
@@ -254,10 +267,9 @@ def _check_suggestion(
                 allowed.add(dom)
         for c in f.get("contributors") or []:
             names.append(_canon(str(c.get("name", ""))))
-            for bound in c.get("share") or []:
-                d = _parse_decimal(bound)
-                if d is not None:
-                    allowed.add(_norm_number((d * 100).quantize(Decimal(1), ROUND_HALF_UP)))
+        # Computed in code: exact shares as percents (a [0.00, 0.46] share has none), the
+        # highest day, averages, day counts, targets and swap savings.
+        allowed |= stat_numbers(stats[f["id"]])
     for sw in cited_swaps:
         allowed |= _values_numbers(sw.get("values"))
         # "per 100 ml": the basis in a swap's unit ("g/100ml") is grounded, not invented.
@@ -388,10 +400,99 @@ def _check_suggestion(
             "wording", f"suggestion {i}: no cited fact has undeclared cooking additions"))
 
     # Direction.
-    if _DIRECTION.search(norm_raw) and not any(f.get("claim") in ("within", "below") for f in cited_facts):
+    if _DIRECTION.search(_AIM.sub(" ", norm_raw)) and not any(f.get("claim") in ("within", "below") for f in cited_facts):
         errors.append(
             ValidationError("direction", f"suggestion {i}: within/below wording needs such a fact")
         )
+    for m in _IDS.finditer(text):
+        errors.append(ValidationError(
+            "wording", f"suggestion {i}: {m.group(0)!r} is an id: ids go in fact_ids, swap_ids "
+            "and source_ids, never in the title or body"))
+    errors += _check_labels(i, s, cited_facts, stats, text, cited_sources)
+    return errors
+
+
+def _numbers_in(text: str) -> list[str]:
+    out = []
+    for m in _NUMBER.finditer(text):
+        d = _parse_decimal(m.group(0).lstrip("-").replace(",", "."))
+        if d is not None:
+            out.append(_norm_number(d))
+    return out
+
+
+def _check_labels(
+    i: int, s: dict, cited_facts: list[dict], stats: dict[str, dict], text: str,
+    cited_sources: list[dict],
+) -> list[ValidationError]:
+    """A grounded number can still be mislabelled, and advice can still name no target.
+    ``text`` has the cited names removed."""
+    errors: list[ValidationError] = []
+    norm = normalize(text)
+    averages: set[str] = set()
+    exact_average = False
+    for f in cited_facts:
+        st = stats[f["id"]]
+        averages |= {st[k] for k in ("average", "average_at_least", "average_at_most",
+                                     "target", "gap_per_day", "days_counted", "days_logged")
+                     if st.get(k)}
+        exact_average |= "average" in st
+    # 1. "averaged" goes with an average only: never with a highest day, a daily limit or
+    # a share, and never with "at most"/"at least" when the average is exact.
+    for sentence in re.split(r"[.!?;\n]", norm):
+        if not _AVERAGE.search(sentence):
+            continue
+        # A percentage carries its own label ("gives 46% of it"); rule 2 checks it.
+        for n in _numbers_in(_PERCENT.sub(" ", sentence)):
+            if n not in averages:
+                errors.append(ValidationError(
+                    "label", f"suggestion {i}: {n} is not an average; write it with its own label "
+                    "(the highest day, a share, a limit) in its own sentence"))
+        if exact_average and _BOUND_AVERAGE.search(sentence):
+            errors.append(ValidationError(
+                "label", f"suggestion {i}: the average is exact: write 'averaged N', "
+                "not 'averaged at most' or 'averaged at least'"))
+    # 2. A percentage is an exact share of a cited contributor (or a passage's number).
+    percents = {c["share_pct"] for st in stats.values() for c in st.get("contributors") or []
+                if c.get("share_pct")}
+    passage_numbers = {n for src in cited_sources for n in _numbers_in(str(src.get("text", "")))}
+    for m in _PERCENT.finditer(text):
+        d = _parse_decimal(m.group(1).replace(",", "."))
+        n = _norm_number(d) if d is not None else m.group(1)
+        if n not in percents and n not in passage_numbers:
+            errors.append(ValidationError(
+                "label", f"suggestion {i}: {n}% is not an exact share in the record; "
+                "leave the percentage out"))
+    if s.get("kind") == "keep_going":
+        return errors
+    # 3. Advice carries one checkable target taken from the record.
+    targets = {t for st in stats.values() for t in st.get("targets") or []}
+    found = set(_numbers_in(text)) & targets
+    for st in stats.values():
+        if st.get("daily_limit") and re.search(
+            r"\b(?:under|below|less than|no more than|at most|up to)\s+"
+            + re.escape(st["daily_limit"]) + r"\s*g\b", norm
+        ):
+            found.add(st["daily_limit"])
+    if targets and not found:
+        errors.append(ValidationError(
+            "target", f"suggestion {i}: give one target from the stats, e.g. "
+            f"{', '.join(sorted(targets))}"))
+    # 4. A swap on offer for a cited problem must be offered, with its weekly saving.
+    for f in cited_facts:
+        offered = [sw for sw in stats[f["id"]].get("swaps") or []]
+        if not offered or f.get("claim") not in ("exceeds", "above"):
+            continue
+        cited = [sw for sw in offered if sw["id"] in (s.get("swap_ids") or [])]
+        if not cited:
+            errors.append(ValidationError(
+                "swap", f"suggestion {i}: {f['id']} offers {offered[0]['name']!r}: name it, "
+                "cite it in swap_ids and use kind=swap"))
+        elif not any(sw.get("saving_per_week") in _numbers_in(text) for sw in cited
+                     if sw.get("saving_per_week")) and any(sw.get("saving_per_week") for sw in cited):
+            errors.append(ValidationError(
+                "swap", f"suggestion {i}: say what the swap saves over the week: "
+                f"{cited[0]['saving_per_week']} {stats[f['id']]['unit']}"))
     return errors
 
 
@@ -426,7 +527,7 @@ def validate_output(
     goal = (sheet.get("goal") or {}).get("type")
     for i, s in enumerate(data["suggestions"]):
         errors.extend(_check_suggestion(
-            i, s, facts, swaps, list(catalogue_names), knowledge, goal))
+            i, s, facts, swaps, list(catalogue_names), knowledge, goal, sheet))
     return (None, errors) if errors else (data, [])
 
 

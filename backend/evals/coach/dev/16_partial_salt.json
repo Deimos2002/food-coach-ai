@@ -25,7 +25,7 @@
         "2026-10-17"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 2000 kcal a day over Mon 12 Oct, Tue 13 Oct, Wed 14 Oct, Thu 15 Oct, Fri 16 Oct and Sat 17 Oct, around your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 2000 kcal a day over 6 complete days, around your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -50,7 +50,7 @@
         "2026-10-17"
       ],
       "id": "F2",
-      "message": "Based on your completed log, your recorded total sugars (a proxy) was within the WHO guideline of 50 g on each of Mon 12 Oct, Tue 13 Oct, Wed 14 Oct, Thu 15 Oct, Fri 16 Oct and Sat 17 Oct (at most 26 g recorded).",
+      "message": "Based on your completed log, your recorded total sugars (a proxy) was within the WHO guideline of 50 g on each of your 6 complete days (at most 26 g recorded).",
       "rule": "sugars_daily",
       "swaps": [],
       "unknown_for": [],
@@ -69,6 +69,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Orchard Peach Drink",
+          "recorded": [
+            "7",
+            "7"
+          ],
           "share": [
             "1.00",
             "1.00"
@@ -95,7 +99,7 @@
     "pace_pct_per_week": "0.5",
     "type": "lose"
   },
-  "hash": "52a9a13997d94ea7eb2976ddf7003657b1265f5fd941d111ce8fb362bfd9cfa9",
+  "hash": "cd96ac28d575ad16b857e47089272df10ff3df6ede671fd6289b1666404289e5",
   "schema_version": 1,
   "trend": {
     "kg_end": "72.1",

@@ -26,7 +26,7 @@
         "2026-10-25"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 2060 kcal a day over Mon 19 Oct, Tue 20 Oct, Wed 21 Oct, Thu 22 Oct, Fri 23 Oct, Sat 24 Oct and Sun 25 Oct, around your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 2060 kcal a day over 7 complete days, around your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -52,7 +52,7 @@
         "2026-10-25"
       ],
       "id": "F2",
-      "message": "Based on your completed log, your recorded total sugars (a proxy) was within the WHO guideline of 50 g on each of Mon 19 Oct, Tue 20 Oct, Wed 21 Oct, Thu 22 Oct, Fri 23 Oct, Sat 24 Oct and Sun 25 Oct (at most 37 g recorded).",
+      "message": "Based on your completed log, your recorded total sugars (a proxy) was within the WHO guideline of 50 g on each of your 7 complete days (at most 37 g recorded).",
       "rule": "sugars_daily",
       "swaps": [],
       "unknown_for": [],
@@ -73,6 +73,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Copper Pot Tomato Soup",
+          "recorded": [
+            "23.1",
+            "23.1"
+          ],
           "share": [
             "0.00",
             "0.46"
@@ -82,6 +86,10 @@
           "additions_undeclared": true,
           "id": "C2",
           "name": "Family Beef Stew",
+          "recorded": [
+            "10.5",
+            null
+          ],
           "share": [
             "0.00",
             null
@@ -91,6 +99,10 @@
           "additions_undeclared": false,
           "id": "C3",
           "name": "Bakehouse Seeded Bread",
+          "recorded": [
+            "9.1",
+            "9.1"
+          ],
           "share": [
             "0.00",
             "0.18"
@@ -107,7 +119,7 @@
         "2026-10-25"
       ],
       "id": "F3",
-      "message": "Your recorded values exceed the WHO salt guideline of 5 g (at least 7.2 g recorded on Mon 19 Oct, the highest of 7 days: Mon 19 Oct, Tue 20 Oct, Wed 21 Oct, Thu 22 Oct, Fri 23 Oct, Sat 24 Oct and Sun 25 Oct).",
+      "message": "Your recorded values exceed the WHO salt guideline of 5 g every day; the highest day was Mon 19 Oct, with at least 7.2 g recorded.",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -123,7 +135,7 @@
     "pace_pct_per_week": "0.5",
     "type": "lose"
   },
-  "hash": "1953ef4b8176d9a4d8b7eb0fde5533253ffb8422804ebe6e249b4c63ebb55570",
+  "hash": "c0f50efbb0ae278ad6c3c8424c82376327eb421affb767b7d57f97981187d803",
   "schema_version": 1,
   "trend": {
     "kg_end": "72.1",

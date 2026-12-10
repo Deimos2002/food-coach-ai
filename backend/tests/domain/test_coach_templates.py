@@ -209,7 +209,7 @@ def _assert_schema_shape(result: dict) -> None:
     for s in suggestions:
         assert s["kind"] in ("swap", "habit", "keep_going")
         assert isinstance(s["title"], str) and len(s["title"]) <= 60
-        assert isinstance(s["body"], str) and len(s["body"]) <= 280
+        assert isinstance(s["body"], str) and len(s["body"]) <= 360
         assert isinstance(s["fact_ids"], list) and s["fact_ids"], "must cite a fact"
         assert isinstance(s["swap_ids"], list)
         if s["kind"] == "swap":

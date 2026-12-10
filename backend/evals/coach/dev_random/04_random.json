@@ -20,6 +20,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Trailhead Nut Bar",
+          "recorded": [
+            "3556",
+            "3556"
+          ],
           "share": [
             "0.23",
             "0.23"
@@ -29,6 +33,10 @@
           "additions_undeclared": false,
           "id": "C2",
           "name": "Plain Porridge Oats",
+          "recorded": [
+            "2373",
+            "2373"
+          ],
           "share": [
             "0.16",
             "0.16"
@@ -38,6 +46,10 @@
           "additions_undeclared": false,
           "id": "C3",
           "name": "Millbrook Crunchy Cereal",
+          "recorded": [
+            "2338",
+            "2338"
+          ],
           "share": [
             "0.15",
             "0.15"
@@ -54,7 +66,7 @@
         "2026-11-01"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 2162-2163 kcal a day over Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov, above your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 2162-2163 kcal a day over 7 complete days, above your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -74,6 +86,10 @@
           "additions_undeclared": false,
           "id": "C4",
           "name": "Family Beef Stew",
+          "recorded": [
+            "145",
+            "145"
+          ],
           "share": [
             "0.26",
             "0.26"
@@ -83,6 +99,10 @@
           "additions_undeclared": false,
           "id": "C5",
           "name": "Chicken Rice Bowl",
+          "recorded": [
+            "96",
+            "96"
+          ],
           "share": [
             "0.18",
             "0.18"
@@ -92,6 +112,10 @@
           "additions_undeclared": false,
           "id": "C6",
           "name": "Plain Porridge Oats",
+          "recorded": [
+            "77",
+            "77"
+          ],
           "share": [
             "0.14",
             "0.14"
@@ -108,7 +132,7 @@
         "2026-11-01"
       ],
       "id": "F2",
-      "message": "Based on your completed log, your recorded protein averaged 78-79 g a day over Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov, below your target of 120 g.",
+      "message": "Based on your completed log, your recorded protein averaged 78-79 g a day over 7 complete days, below your target of 120 g.",
       "rule": "protein_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -128,6 +152,10 @@
           "additions_undeclared": false,
           "id": "C7",
           "name": "Orchard Peach Drink",
+          "recorded": [
+            "185",
+            "185"
+          ],
           "share": [
             "0.38",
             "0.38"
@@ -137,6 +165,10 @@
           "additions_undeclared": false,
           "id": "C8",
           "name": "Millbrook Crunchy Cereal",
+          "recorded": [
+            "105",
+            "105"
+          ],
           "share": [
             "0.22",
             "0.22"
@@ -146,6 +178,10 @@
           "additions_undeclared": false,
           "id": "C9",
           "name": "Trailhead Nut Bar",
+          "recorded": [
+            "85",
+            "85"
+          ],
           "share": [
             "0.18",
             "0.18"
@@ -160,7 +196,7 @@
         "2026-10-30"
       ],
       "id": "F3",
-      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g (at least 97 g recorded on Mon 26 Oct, the highest of 5 days: Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct and Fri 30 Oct).",
+      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g on weekdays; the highest day was Mon 26 Oct, with at least 97 g recorded.",
       "rule": "sugars_daily",
       "swaps": [],
       "unknown_for": [],
@@ -180,6 +216,10 @@
           "additions_undeclared": false,
           "id": "C10",
           "name": "Hearthstone Frozen Pizza",
+          "recorded": [
+            "9.6",
+            "9.6"
+          ],
           "share": [
             "0.77",
             "0.77"
@@ -189,6 +229,10 @@
           "additions_undeclared": false,
           "id": "C11",
           "name": "Chicken Rice Bowl",
+          "recorded": [
+            "1.6",
+            "1.6"
+          ],
           "share": [
             "0.13",
             "0.13"
@@ -198,6 +242,10 @@
           "additions_undeclared": false,
           "id": "C12",
           "name": "Millbrook Crunchy Cereal",
+          "recorded": [
+            "0.8",
+            "0.8"
+          ],
           "share": [
             "0.06",
             "0.06"
@@ -209,7 +257,7 @@
         "2026-11-01"
       ],
       "id": "F4",
-      "message": "Your recorded salt reached at least 6.2 g on Sat 31 Oct, the highest of 2 days: Sat 31 Oct and Sun 1 Nov.",
+      "message": "Your recorded salt was high at the weekend; the highest day was Sat 31 Oct, with at least 6.2 g.",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -225,7 +273,7 @@
     "pace_pct_per_week": "0.5",
     "type": "maintain"
   },
-  "hash": "cabf0b0ea5b2cd62b69c3f7b28c4ae8b551ae3498136663bedfaf915ce1ab50b",
+  "hash": "debf3bfb589c1db1878d96a1535cf199b3ad1415bb118635189531215ae1eee9",
   "schema_version": 1,
   "trend": {
     "kg_end": "78.8",

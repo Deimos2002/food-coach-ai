@@ -26,7 +26,7 @@
         "2026-10-25"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 2020 kcal a day over Mon 19 Oct, Tue 20 Oct, Wed 21 Oct, Thu 22 Oct, Fri 23 Oct, Sat 24 Oct and Sun 25 Oct, around your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 2020 kcal a day over 7 complete days, around your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -46,6 +46,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Bistro Chocolate Cake",
+          "recorded": [
+            "80",
+            "80"
+          ],
           "share": [
             "0.69",
             "0.69"
@@ -55,6 +59,10 @@
           "additions_undeclared": false,
           "id": "C2",
           "name": "Copper Pot Tomato Soup",
+          "recorded": [
+            "18",
+            "18"
+          ],
           "share": [
             "0.16",
             "0.16"
@@ -64,6 +72,10 @@
           "additions_undeclared": false,
           "id": "C3",
           "name": "Garden Chicken Salad",
+          "recorded": [
+            "8",
+            "8"
+          ],
           "share": [
             "0.07",
             "0.07"
@@ -75,7 +87,7 @@
         "2026-10-25"
       ],
       "id": "F2",
-      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g (at least 58 g recorded on Sat 24 Oct, the highest of 2 days: Sat 24 Oct and Sun 25 Oct).",
+      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g at the weekend; the highest day was Sat 24 Oct, with at least 58 g recorded.",
       "rule": "sugars_daily",
       "swaps": [],
       "unknown_for": [],
@@ -95,6 +107,10 @@
           "additions_undeclared": false,
           "id": "C4",
           "name": "Copper Pot Tomato Soup",
+          "recorded": [
+            "24.5",
+            "24.5"
+          ],
           "share": [
             "0.50",
             "0.50"
@@ -104,6 +120,10 @@
           "additions_undeclared": false,
           "id": "C5",
           "name": "Bakehouse Seeded Bread",
+          "recorded": [
+            "9.1",
+            "9.1"
+          ],
           "share": [
             "0.19",
             "0.19"
@@ -113,6 +133,10 @@
           "additions_undeclared": false,
           "id": "C6",
           "name": "Garden Chicken Salad",
+          "recorded": [
+            "7",
+            "7"
+          ],
           "share": [
             "0.14",
             "0.14"
@@ -129,7 +153,7 @@
         "2026-10-25"
       ],
       "id": "F3",
-      "message": "Your recorded values exceed the WHO salt guideline of 5 g (at least 7.1 g recorded on Sat 24 Oct, the highest of 7 days: Mon 19 Oct, Tue 20 Oct, Wed 21 Oct, Thu 22 Oct, Fri 23 Oct, Sat 24 Oct and Sun 25 Oct).",
+      "message": "Your recorded values exceed the WHO salt guideline of 5 g every day; the highest day was Sat 24 Oct, with at least 7.1 g recorded.",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -145,7 +169,7 @@
     "pace_pct_per_week": "0.5",
     "type": "lose"
   },
-  "hash": "25e1d7fb7249858073813e0f1361bd46edce835f8b46cec61b7482ca0d315f72",
+  "hash": "1b49e97e685f0f0b4d353f832a2ca34f55874e0c30081e166b30d0f1eacff322",
   "schema_version": 1,
   "trend": {
     "kg_end": "72.1",

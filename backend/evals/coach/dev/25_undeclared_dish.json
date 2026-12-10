@@ -26,7 +26,7 @@
         "2026-10-18"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 2000 kcal a day over Mon 12 Oct, Tue 13 Oct, Wed 14 Oct, Thu 15 Oct, Fri 16 Oct, Sat 17 Oct and Sun 18 Oct, around your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 2000 kcal a day over 7 complete days, around your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -52,7 +52,7 @@
         "2026-10-18"
       ],
       "id": "F2",
-      "message": "Based on your completed log, your recorded total sugars (a proxy) was within the WHO guideline of 50 g on each of Mon 12 Oct, Tue 13 Oct, Wed 14 Oct, Thu 15 Oct, Fri 16 Oct, Sat 17 Oct and Sun 18 Oct (at most 29 g recorded).",
+      "message": "Based on your completed log, your recorded total sugars (a proxy) was within the WHO guideline of 50 g on each of your 7 complete days (at most 29 g recorded).",
       "rule": "sugars_daily",
       "swaps": [],
       "unknown_for": [],
@@ -73,6 +73,10 @@
           "additions_undeclared": true,
           "id": "C1",
           "name": "Orchard Peach Homemade stew",
+          "recorded": [
+            "49",
+            null
+          ],
           "share": [
             "0.00",
             null
@@ -89,7 +93,7 @@
         "2026-10-18"
       ],
       "id": "F3",
-      "message": "Your recorded values exceed the WHO salt guideline of 5 g (at least 7 g recorded on Mon 12 Oct, the highest of 7 days: Mon 12 Oct, Tue 13 Oct, Wed 14 Oct, Thu 15 Oct, Fri 16 Oct, Sat 17 Oct and Sun 18 Oct).",
+      "message": "Your recorded values exceed the WHO salt guideline of 5 g every day; the highest day was Mon 12 Oct, with at least 7 g recorded.",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -105,7 +109,7 @@
     "pace_pct_per_week": "0.5",
     "type": "lose"
   },
-  "hash": "418fad439e3ee8d93c5038bcfb70c3570ec123a10bd99cd66558bb0ea595f71d",
+  "hash": "ea95090cda8cae55d70048d92116ba92e195fc0236d43f94d6c299529898917e",
   "schema_version": 1,
   "trend": {
     "kg_end": "72.1",

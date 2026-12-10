@@ -20,6 +20,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Hearthstone Frozen Pizza",
+          "recorded": [
+            "6426",
+            "6426"
+          ],
           "share": [
             "0.29",
             "0.29"
@@ -29,6 +33,10 @@
           "additions_undeclared": false,
           "id": "C2",
           "name": "Chicken Rice Bowl",
+          "recorded": [
+            "4774",
+            "4774"
+          ],
           "share": [
             "0.22",
             "0.22"
@@ -38,6 +46,10 @@
           "additions_undeclared": false,
           "id": "C3",
           "name": "Garden Chicken Salad",
+          "recorded": [
+            "3899",
+            "3899"
+          ],
           "share": [
             "0.18",
             "0.18"
@@ -54,7 +66,7 @@
         "2026-11-01"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 3141 kcal a day over Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov, above your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 3141 kcal a day over 7 complete days, above your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -74,6 +86,10 @@
           "additions_undeclared": false,
           "id": "C4",
           "name": "Bistro Chocolate Cake",
+          "recorded": [
+            "287",
+            "287"
+          ],
           "share": [
             "0.60",
             "0.60"
@@ -83,6 +99,10 @@
           "additions_undeclared": false,
           "id": "C5",
           "name": "Copper Pot Tomato Soup",
+          "recorded": [
+            "70",
+            "70"
+          ],
           "share": [
             "0.15",
             "0.15"
@@ -92,6 +112,10 @@
           "additions_undeclared": false,
           "id": "C6",
           "name": "Hearthstone Frozen Pizza",
+          "recorded": [
+            "63",
+            "63"
+          ],
           "share": [
             "0.13",
             "0.13"
@@ -108,7 +132,7 @@
         "2026-11-01"
       ],
       "id": "F2",
-      "message": "Your recorded total sugars (a proxy) reached at least 68 g on Mon 26 Oct, the highest of 7 days: Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov.",
+      "message": "Your recorded total sugars (a proxy) was high every day; the highest day was Mon 26 Oct, with at least 68 g.",
       "rule": "sugars_daily",
       "swaps": [],
       "unknown_for": [],
@@ -128,6 +152,10 @@
           "additions_undeclared": false,
           "id": "C7",
           "name": "Hearthstone Frozen Pizza",
+          "recorded": [
+            "30.8",
+            "30.8"
+          ],
           "share": [
             "0.42",
             "0.42"
@@ -137,6 +165,10 @@
           "additions_undeclared": false,
           "id": "C8",
           "name": "Copper Pot Tomato Soup",
+          "recorded": [
+            "24.5",
+            "24.5"
+          ],
           "share": [
             "0.34",
             "0.34"
@@ -146,6 +178,10 @@
           "additions_undeclared": false,
           "id": "C9",
           "name": "Garden Chicken Salad",
+          "recorded": [
+            "8.4",
+            "8.4"
+          ],
           "share": [
             "0.12",
             "0.12"
@@ -162,7 +198,7 @@
         "2026-11-01"
       ],
       "id": "F3",
-      "message": "Your recorded values exceed the WHO salt guideline of 5 g (at least 10.4 g recorded on Mon 26 Oct, the highest of 7 days: Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov).",
+      "message": "Your recorded values exceed the WHO salt guideline of 5 g every day; the highest day was Mon 26 Oct, with at least 10.4 g recorded.",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -178,7 +214,7 @@
     "pace_pct_per_week": "0.5",
     "type": "lose"
   },
-  "hash": "5d1105722d69df84683152bc2d01a23f878f1337ffd57b8d26233f0bd6495bc9",
+  "hash": "2c34d987ada7582440113cce5790d258e27edabe64667a39cb3f7481e19bf85a",
   "schema_version": 1,
   "trend": {
     "kg_end": "94.6",

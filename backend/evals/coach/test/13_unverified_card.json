@@ -26,7 +26,7 @@
         "2027-01-10"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 2000 kcal a day over Mon 4 Jan, Tue 5 Jan, Wed 6 Jan, Thu 7 Jan, Fri 8 Jan, Sat 9 Jan and Sun 10 Jan, around your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 2000 kcal a day over 7 complete days, around your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -46,6 +46,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Rivage Abricot Drink",
+          "recorded": [
+            "588",
+            "588"
+          ],
           "share": [
             "1.00",
             "1.00"
@@ -62,7 +66,7 @@
         "2027-01-10"
       ],
       "id": "F2",
-      "message": "Your recorded total sugars (a proxy) reached at least 84 g on Mon 4 Jan, the highest of 7 days: Mon 4 Jan, Tue 5 Jan, Wed 6 Jan, Thu 7 Jan, Fri 8 Jan, Sat 9 Jan and Sun 10 Jan.",
+      "message": "Your recorded total sugars (a proxy) was high every day; the highest day was Mon 4 Jan, with at least 84 g.",
       "rule": "sugars_daily",
       "swaps": [],
       "unknown_for": [],
@@ -88,7 +92,7 @@
         "2027-01-10"
       ],
       "id": "F3",
-      "message": "Based on your completed log, your recorded salt was at most 3 g on each of Mon 4 Jan, Tue 5 Jan, Wed 6 Jan, Thu 7 Jan, Fri 8 Jan, Sat 9 Jan and Sun 10 Jan.",
+      "message": "Based on your completed log, your recorded salt was at most 3 g on each of your 7 complete days.",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -103,7 +107,7 @@
     "pace_pct_per_week": "0.5",
     "type": "lose"
   },
-  "hash": "e6f9d7e08327d846d8c53a59deba961866fb2306e5fb2500c63fab1b3b8c840d",
+  "hash": "f30f75d84d7f16b3e13a4bfe44b852ec068bd79cfa6591dc8bf088d9b4f78435",
   "schema_version": 1,
   "trend": {
     "kg_end": "72.1",

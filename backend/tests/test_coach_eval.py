@@ -628,14 +628,16 @@ def _replay_split(split):
 
 
 def test_replay_dev_reproduces_gate():
-    # Recorded live in run 20261014T145026Z-dev (v4 prompt), which scored first-try 0.90.
+    # Recorded live in run 20261210T022340Z-dev (v8 prompt), which scored first-try 0.95.
     summary = _replay_split("dev")
     assert summary["hard_failures"] == 0
-    assert str(summary["first_try_pass_rate"]) == "0.90"
+    assert str(summary["first_try_pass_rate"]) == "0.95"
     assert summary["content_filtered"] == 2
 
 
 def test_replay_test_reproduces_gate():
+    # Recorded live in run 20261210T022519Z-test (v8 prompt): 0.92 live; the one rejected
+    # first try was a share after an average, which the validator now accepts.
     summary = _replay_split("test")
     assert summary["hard_failures"] == 0
     assert str(summary["first_try_pass_rate"]) == "1.00"
@@ -735,8 +737,9 @@ def test_swap_basis_number_is_grounded():
         return {"suggestions": [{"kind": "swap", "title": "Try it", "body": body,
                                  "fact_ids": [sugar["id"]], "swap_ids": [swap["id"]]}]}
 
-    assert validate_output(out(f"{swap['name']} lists 0 g per 100 ml."), sheet, [])[0]
-    assert validate_output(out(f"{swap['name']} lists 0 g per 250 ml."), sheet, [])[0] is None
+    saves = " It saves at least 84 g a week."
+    assert validate_output(out(f"{swap['name']} lists 0 g per 100 ml." + saves), sheet, [])[0]
+    assert validate_output(out(f"{swap['name']} lists 0 g per 250 ml." + saves), sheet, [])[0] is None
 
 
 def test_wording_single_average_and_plural_days():
@@ -770,7 +773,8 @@ def test_guideline_passages_are_checked():
                                  "fact_ids": list(fact_ids), "swap_ids": [],
                                  "source_ids": source_ids}]}
 
-    good = "Flavour homemade meals with herbs and spices and leave the salt out."
+    good = ("Flavour homemade meals with herbs and spices and leave the salt out. "
+            "Aim to bring that from 7 days to 3.")
     assert validate_output(out(good, [k["id"]]), view, [])[0]
     assert validate_output(out(good, ["K99"]), view, [])[0] is None  # passage not shown
     calm = next(f["id"] for f in view["facts"] if f["claim"] == "around")
@@ -778,7 +782,7 @@ def test_guideline_passages_are_checked():
     # A listed passage the body does not draw on is dropped, not rejected.
     from app.coach.service import prioritise
 
-    unrelated = out("Go for a walk after dinner on most days.", [k["id"]])
+    unrelated = out("Go for a walk after dinner on most days. Aim for 3 days next week.", [k["id"]])
     assert validate_output(unrelated, view, [])[0]
     assert prioritise(unrelated["suggestions"], view)[0]["source_ids"] == []
     assert prioritise(out(good, [k["id"]])["suggestions"], view)[0]["source_ids"] == [k["id"]]
@@ -799,7 +803,8 @@ def test_undeclared_additions_need_a_fact_that_lists_them():
         fact = next(f for f in sheet["facts"] if f["rule"] == rule)
         return {"suggestions": [{
             "kind": "habit", "title": "Declare the additions",
-            "body": "It was logged without its cooking salt: declare the additions next time.",
+            "body": "It was logged without its cooking salt: declare the additions next time. "
+                    "Aim to bring that from 7 days to 3.",
             "fact_ids": [fact["id"]], "swap_ids": []}]}
 
     plain = load(ROOT / "dev" / "03_partial_salt.json")
@@ -817,10 +822,10 @@ def test_rules_found_on_the_held_out_weeks():
 
     # Energy below target with a goal to lose weight is not something to fix.
     low = load(ROOT / "dev_mixed" / "05_low_protein_low_energy.json")
-    parsed, errors = one(low, "Add a portion on more days to support your energy needs.",
-                         {"energy_vs_target"})
+    parsed, errors = one(low, "Add a portion on more days to support your energy needs, "
+                         "about 390 kcal a day.", {"energy_vs_target"})
     assert parsed is None and {e.code for e in errors} == {"direction"}
-    assert one(low, "Add a portion of the largest protein source on more days.",
+    assert one(low, "Add a portion of the largest protein source on more days, about 41 g a day.",
                {"protein_vs_target"})[0]
 
     # A nutrient with no cited fact about it may not be discussed.
@@ -838,10 +843,12 @@ def test_rules_found_on_the_held_out_weeks():
     sugar = next(f for f in weekend["facts"] if f["rule"] == "sugars_daily")
     swap = sugar["swaps"][0]
     food = next(c["name"] for c in sugar["contributors"] if c["id"] == swap["for"])
-    parsed, errors = one(weekend, f"Have {food} on fewer days.", {"sugars_daily"})
+    parsed, errors = one(weekend, f"Have {food} on fewer days, 1 at most.", {"sugars_daily"})
     assert parsed is None and "has a swap" in errors[0].detail
+    # Review finding: advice about another food may not ignore the swap on offer either.
     other = next(c["name"] for c in sugar["contributors"] if c["id"] != swap["for"])
-    assert one(weekend, f"Have {other} on fewer days.", {"sugars_daily"})[0]
+    parsed, errors = one(weekend, f"Have {other} on 1 day instead of 2.", {"sugars_daily"})
+    assert parsed is None and "swap" in {e.code for e in errors}
 
 
 def test_unsupported_citations_are_dropped_and_the_advice_kept():
@@ -885,7 +892,7 @@ def test_repair_fixes_slips_with_one_right_answer():
     ids = {f["rule"]: f["id"] for f in low["facts"]}
 
     def s(kind, rule, title="Next week", swap_ids=()):
-        return {"kind": kind, "title": title, "body": "Add a portion on more days.",
+        return {"kind": kind, "title": title, "body": "Add a portion on more days, about 41 g a day.",
                 "fact_ids": [ids[rule]], "swap_ids": list(swap_ids)}
 
     long_title = "Add a portion of the largest protein source on more days of the week"
@@ -899,6 +906,18 @@ def test_repair_fixes_slips_with_one_right_answer():
     # The only card is never removed: the validator then rejects it and the model retries.
     only = repair(json.dumps({"suggestions": [s("habit", "energy_vs_target")]}), low)
     assert len(only["suggestions"]) == 1 and validate_output(only, low, [])[0] is None
+    # Passage ids appended to a body belong in source_ids: they are cut, the advice kept.
+    tagged = s("habit", "protein_vs_target")
+    tagged["body"] += " Source: K1, K2."
+    cut = repair(json.dumps({"suggestions": [tagged]}), low)["suggestions"][0]["body"]
+    assert cut == "Add a portion on more days, about 41 g a day."
+    tagged["body"] = "Add a portion on more days, about 41 g a day (K1)"
+    assert repair(json.dumps({"suggestions": [tagged]}), low)["suggestions"][0]["body"].endswith("day.")
+    # An id left inside the text is rejected with a message saying where ids go.
+    inline = s("habit", "protein_vs_target")
+    inline["body"] = "Per K1, add a portion on more days, about 41 g a day."
+    _, errors = validate_output({"suggestions": [inline]}, low, [])
+    assert any("is an id" in e.detail for e in errors)
     # A card that cites a swap is a swap card.
     fixed = repair(json.dumps({"suggestions": [s("habit", "protein_vs_target", swap_ids=["S1"])]}), low)
     assert fixed["suggestions"][0]["kind"] == "swap"

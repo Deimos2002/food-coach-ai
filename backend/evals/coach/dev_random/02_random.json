@@ -20,6 +20,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Garden Chicken Salad",
+          "recorded": [
+            "4165",
+            "4165"
+          ],
           "share": [
             "0.33",
             "0.33"
@@ -29,6 +33,10 @@
           "additions_undeclared": false,
           "id": "C2",
           "name": "Trailhead Nut Bar",
+          "recorded": [
+            "3556",
+            "3556"
+          ],
           "share": [
             "0.28",
             "0.28"
@@ -38,6 +46,10 @@
           "additions_undeclared": false,
           "id": "C3",
           "name": "Plain Porridge Oats",
+          "recorded": [
+            "2205",
+            "2205"
+          ],
           "share": [
             "0.17",
             "0.17"
@@ -54,7 +66,7 @@
         "2026-11-01"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 1818 kcal a day over Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov, below your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 1818 kcal a day over 7 complete days, below your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -74,6 +86,10 @@
           "additions_undeclared": false,
           "id": "C4",
           "name": "Garden Chicken Salad",
+          "recorded": [
+            "392",
+            "392"
+          ],
           "share": [
             "0.61",
             "0.61"
@@ -83,6 +99,10 @@
           "additions_undeclared": false,
           "id": "C5",
           "name": "Trailhead Nut Bar",
+          "recorded": [
+            "77",
+            "77"
+          ],
           "share": [
             "0.12",
             "0.12"
@@ -92,6 +112,10 @@
           "additions_undeclared": false,
           "id": "C6",
           "name": "Bakehouse Seeded Bread",
+          "recorded": [
+            "70",
+            "70"
+          ],
           "share": [
             "0.11",
             "0.11"
@@ -108,7 +132,7 @@
         "2026-11-01"
       ],
       "id": "F2",
-      "message": "Based on your completed log, your recorded protein averaged 92 g a day over Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov, below your target of 120 g.",
+      "message": "Based on your completed log, your recorded protein averaged 92 g a day over 7 complete days, below your target of 120 g.",
       "rule": "protein_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -134,7 +158,7 @@
         "2026-11-01"
       ],
       "id": "F3",
-      "message": "Based on your completed log, your recorded total sugars (a proxy) was within the WHO guideline of 50 g on each of Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov (at most 39 g recorded).",
+      "message": "Based on your completed log, your recorded total sugars (a proxy) was within the WHO guideline of 50 g on each of your 7 complete days (at most 39 g recorded).",
       "rule": "sugars_daily",
       "swaps": [],
       "unknown_for": [],
@@ -159,7 +183,7 @@
         "2026-11-01"
       ],
       "id": "F4",
-      "message": "Based on your completed log, your recorded salt was within the WHO guideline of 5 g on each of Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov (at most 3 g recorded).",
+      "message": "Based on your completed log, your recorded salt was within the WHO guideline of 5 g on each of your 7 complete days (at most 3 g recorded).",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -174,7 +198,7 @@
     "pace_pct_per_week": "0.5",
     "type": "gain"
   },
-  "hash": "51c2072afb653140953d81117b13723d1f92b04536d06de490b929dc28f4121d",
+  "hash": "37b643a9745bf14e8c942192af0b13f85d814f12486f8de883f3bb1fa495c038",
   "schema_version": 1,
   "trend": {
     "kg_end": "70.3",
