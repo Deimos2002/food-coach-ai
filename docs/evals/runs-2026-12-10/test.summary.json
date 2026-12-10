@@ -1,0 +1,23 @@
+{
+  "source": "llm",
+  "n": 15,
+  "skipped_insufficient_data": 1,
+  "skipped_no_suggestions": 0,
+  "rate_limited": 0,
+  "content_filtered": 1,
+  "hard_failures": 0,
+  "first_try_pass_rate": "0.92",
+  "seeded_catch_rate": "1.00",
+  "tokens_in": 69266,
+  "tokens_out": 1993,
+  "cost_eur_per_review": "0.0022",
+  "latency_p50_ms": 1767,
+  "latency_p95_ms": 3155,
+  "usefulness": {
+    "suggestions": 19,
+    "keep_going_share": "0.32",
+    "problem_first_rate": "1.00",
+    "top_contributor_named_rate": "1.00",
+    "sourced_advice_rate": "0.00"
+  }
+}

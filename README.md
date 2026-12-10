@@ -8,8 +8,9 @@ checker, or none.
 
 FastAPI · PostgreSQL · React PWA · Azure OpenAI · Azure Container Apps (Bicep)
 
-**[Try the coach playground](https://foodcoach-demo.ashyisland-fb3eded8.italynorth.azurecontainerapps.io)**: pick a
-sample week, see the facts the backend computed, and get a live AI review with its WHO sources and the
+**[Try the coach playground](https://foodcoach-demo.ashyisland-fb3eded8.italynorth.azurecontainerapps.io)**: pick one
+of 8 sample weeks (several foods, competing limits, a weekend-only problem, low protein, undeclared cooking
+salt, a good week, a prompt injection), see the facts the backend computed, and get a live AI review with its WHO sources and the
 checker's verdict. The page opens on a stored review; live calls are capped per day, and past the cap
 the stored review is shown, labelled. Any card can be flagged as wrong, with a reason; only the maintainer can read the flags, which are
 kept on an Azure Files share ([setup](docs/deploy.md#coach-playground)).
@@ -93,39 +94,54 @@ flowchart LR
 
 ## Evaluation
 
-**Prompt v8, 10 Dec 2026.** After a product review (vague advice, ignored swaps, mislabelled
-statistics, a log-like tone), prompt v8 and the computed stats replaced v7. Before and after for every
-playground week, and the live figures with their caveats, are in
-[`docs/evals/coach-review-2026-12-10.md`](docs/evals/coach-review-2026-12-10.md): first-try pass 0.95 on
-dev, 1.00 on the realistic held-out weeks and 0.65 on the random held-out weeks (v7: 0.85 to 0.95), with no
-review lost. The figures below are for v7.
+### Current code (prompt v8), measured 10 Dec 2026
 
-### Current code, measured 24 Nov 2026
-
-One live run of prompt v7 with the current validator, on the `gpt-4.1-mini` deployment the public
-playground uses, over every split. Each figure below comes from a summary file in
-[`docs/evals/runs-2026-11-24/`](docs/evals/runs-2026-11-24/), next to the per-week outputs it was computed
-from (`<split>.jsonl`). Reproduce with `python -m app.coach.eval --split <split> --source llm`.
+Live runs of prompt v8 on the `gpt-4.1-mini` deployment the public playground uses. Each figure comes
+from a summary file in [`docs/evals/runs-2026-12-10/`](docs/evals/runs-2026-12-10/), next to the per-week
+outputs it was computed from (`<split>.jsonl`). Reproduce with
+`python -m app.coach.eval --split <split> --source llm`, with the `AZURE_OPENAI_*` and `COACH_PRICE_*`
+settings from [docs/setup-azure-openai.md](docs/setup-azure-openai.md).
 
 | | single-food (`test`) | realistic (`test_mixed`) | random (`test_random`) |
 |---|---:|---:|---:|
 | Held-out weeks | 15 | 6 | 20 |
-| Weeks with a checked review / weeks sent to the model | 13 / 13 | 6 / 6 | 20 / 20 |
 | Hard failures (no review after the retry) | 0 | 0 | 0 |
-| First-try pass rate | 0.85 | 0.50 | 0.80 |
-| Problem comes first | 1.00 | 1.00 | 0.95 |
+| First-try pass rate | 0.92 | 1.00 | 0.65 |
+| Problem comes first | 1.00 | 1.00 | 0.89 |
 | Largest source named | 1.00 | 1.00 | 1.00 |
-| Advice citing a guideline passage | 0.55 | 0.38 | 0.09 |
-| Cost per review | €0.0023 | €0.0033 | €0.0030 |
-| Latency p95 | 3.3 s | 4.8 s | 5.0 s |
+| Advice citing a guideline passage | 0.00 | 0.00 | 0.16 |
+| Cost per review | €0.0022 | €0.0022 | €0.0038 |
+| Latency p95 | 3.2 s | 2.6 s | 6.7 s |
 
-Two `test` weeks are not sent to the model by design: one has too little data, and the prompt-injection
-week is blocked by Azure's content filter. The validator rejected all 20 seeded bad outputs. Across the
-41 held-out weeks, 30 of the 39 sent to the model passed the checker first try, and the other 9 passed on
-the retry. The dev splits (`dev`, `dev_mixed`, `dev_random`) are in the same folder: 0 hard failures,
-first-try 0.90 / 0.67 / 0.70. On the 20 labelled citation pairs the second-call check got 19 right: it
-kept one unsupported passage (`knowledge.json`). Retrieval on the 12 labelled queries reproduced the
-table below exactly.
+On `dev` (25 weeks) the same prompt passed 0.95 first try with 0 hard failures. Two `test` weeks are not
+sent to the model by design: one has too little data, and the prompt-injection week is blocked by Azure's
+content filter. The validator rejects all 20 seeded bad outputs. Before and after for all 8 playground
+weeks, v7 against v8, is in [`docs/evals/coach-review-2026-12-10.md`](docs/evals/coach-review-2026-12-10.md).
+
+What to know about these figures:
+
+- **Stricter checks cost first tries on weeks nobody designed.** On the random held-out weeks v8 passed
+  0.65 first try, against 0.80 for v7 on 24 Nov (0.85 to 0.95 in earlier v7 runs), and cost €0.0038 per
+  review against €0.0030. No review was lost: every rejected first try passed on the retry. The remaining
+  rejections are real slips (a swap's weekly saving left out, a swap ignored, an invented number, a range,
+  no target).
+- **The held-out weeks were seen during tuning.** After the first v8 run on `test` (0.85 first try), two
+  rejected outputs led to one prompt edit. A validator fix (a share after an average was wrongly read as a
+  mislabel) came from the first `test_random` run (0.40); the first `test_mixed` run, before that fix,
+  passed 0.67. These are not clean held-out numbers.
+- **The runs are not all on the final commit.** `dev` and `test` ran before that validator fix and before
+  the change that cuts ids such as "K3" from a body; `test_mixed` and `test_random` ran after the first and
+  before the second. The final playground run, on merged code, passed 7 of 7 reviewable weeks first try.
+- **Passage figures depend on the run.** `dev` and `test` were recorded without embeddings so that CI's
+  offline replay ranks the same passages the model saw; with keyword ranking only, no `test` suggestion
+  kept a citation after the second-call check.
+- CI replays the recorded `dev` and `test` responses with the current validator: 0 hard failures,
+  first try 0.95 and 1.00.
+
+Prompt v7 on the same held-out splits (24 Nov 2026, files in
+[`docs/evals/runs-2026-11-24/`](docs/evals/runs-2026-11-24/)) passed 0.85 / 0.50 / 0.80 first try at
+€0.0023 / €0.0033 / €0.0030 per review. It had no target rule, no swap-saving rule and no label checks,
+which is what the product review found missing.
 
 ### How the design got here
 
@@ -189,9 +205,9 @@ mistakes the checker let through (advice to add energy to someone trying to lose
 protein in a week with no protein fact, and an available swap ignored). Each is now a validator rule,
 written from the rule definitions and tested on dev weeks, not tuned on the held-out ones; prompt v7
 states them. With the stricter rules, first-try pass on dev is 0.90 / 0.67 with no review lost: every
-rejected first attempt passed on the retry. v7 has not been run on the held-out weeks.
+rejected first attempt passed on the retry. v7 was run on the held-out weeks later, on 24 Nov (figures above).
 
-**Unseen random weeks** (current code, prompt v7). The hand-designed weeks above are few and the prompt
+**Unseen random weeks** (prompt v7). The hand-designed weeks above are few and the prompt
 was tuned around them, so 20 dev and 20 held-out weeks were generated with menus, portions, swaps, goals
 and weight trends drawn at random. Held-out weeks, three live runs:
 
@@ -239,7 +255,8 @@ weeks are synthetic.
 Full report and method: [docs/evals/coach-gate.md](docs/evals/coach-gate.md). **No later prompt has completed
 this gate.** The fixed-sentence generator the rubric compares against
 ([`domain/coach_templates.py`](backend/app/domain/coach_templates.py)) is now an evaluation baseline only;
-the product never shows it.
+the product never shows it. Its sentences were rewritten with the v8 change (targets, grouped days), so a
+re-scored rubric would not compare against the same baseline as v4's.
 
 Limits: the rubric was scored by two AI raters with the author settling disagreements; all data is
 synthetic; the dev figures are single runs at temperature 0.3; and a paraphrase of a passage cannot be
@@ -294,7 +311,7 @@ Defined in [`infra/`](infra/) and described in [docs/deploy.md](docs/deploy.md):
 
 ## Run it locally
 
-Requirements: Python 3.12+, Node 20+, Docker.
+Requirements: Python 3.12+, Node 22+, Docker.
 
 ```bash
 docker compose up -d db
@@ -307,11 +324,12 @@ python -m alembic upgrade head
 The API also needs the catalogue import, a local token issuer and a few environment variables; the web app
 needs a dev token. The full sequence is in [docs/dev-setup.md](docs/dev-setup.md).
 
-Run the coach evaluation offline, from recorded responses:
+Run the coach evaluation offline, from recorded responses (the runner refuses to start without prices,
+so its cost figure is never silently zero; any positive value works for a replay):
 
 ```bash
 cd backend
-python -m app.coach.eval --split test --source llm --replay
+COACH_PRICE_IN_PER_1K=0.001 COACH_PRICE_OUT_PER_1K=0.001 python -m app.coach.eval --split test --source llm --replay
 ```
 
 ## Limitations
@@ -321,8 +339,11 @@ python -m app.coach.eval --split test --source llm --replay
   is public.
 - No distributed tracing or metrics export. Each model call is recorded in the database (tokens, cost,
   latency, outcome), and Azure alerts cover the platform, but there is no OpenTelemetry instrumentation.
-- The validator's wording and direction checks are pattern based. They are tuned to fail closed, so a
-  correct suggestion can be rejected; a week whose retry also fails gets no review.
+- The validator's wording, direction and label checks are pattern based. They are tuned to fail closed,
+  so a correct suggestion can be rejected; a week whose retry also fails gets no review. The banned list
+  keeps "you ate"/"you had" (the record is not proof of eating) and medical words; "intake" was removed.
+- A target is "halve the days over" or the guideline limit, computed the same way for everyone; it is a
+  checkable aim, not individual dietary advice.
 - The catalogue targets food sold in France.
 - With no static fallback, a week whose request Azure blocks (for example a product name that looks
   like a prompt injection) gets no review, only the reason.
