@@ -26,7 +26,7 @@
         "2027-01-10"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 2000 kcal a day over Mon 4 Jan, Tue 5 Jan, Wed 6 Jan, Thu 7 Jan, Fri 8 Jan, Sat 9 Jan and Sun 10 Jan, around your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 2000 kcal a day over 7 complete days, around your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -46,6 +46,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Rivage Abricot Drink",
+          "recorded": [
+            "658",
+            "658"
+          ],
           "share": [
             "1.00",
             "1.00"
@@ -62,7 +66,7 @@
         "2027-01-10"
       ],
       "id": "F2",
-      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g (at least 94 g recorded on Mon 4 Jan, the highest of 7 days: Mon 4 Jan, Tue 5 Jan, Wed 6 Jan, Thu 7 Jan, Fri 8 Jan, Sat 9 Jan and Sun 10 Jan).",
+      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g every day; the highest day was Mon 4 Jan, with at least 94 g recorded.",
       "rule": "sugars_daily",
       "swaps": [
         {
@@ -100,7 +104,7 @@
         "2027-01-10"
       ],
       "id": "F3",
-      "message": "Based on your completed log, your recorded salt was within the WHO guideline of 5 g on each of Mon 4 Jan, Tue 5 Jan, Wed 6 Jan, Thu 7 Jan, Fri 8 Jan, Sat 9 Jan and Sun 10 Jan (at most 3 g recorded).",
+      "message": "Based on your completed log, your recorded salt was within the WHO guideline of 5 g on each of your 7 complete days (at most 3 g recorded).",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -115,7 +119,7 @@
     "pace_pct_per_week": "0.5",
     "type": "lose"
   },
-  "hash": "efb89428b2895f4c4c3aa562999043b51b81958c33f049655ebb94e42319fc51",
+  "hash": "36a3446f946a986faca7957f35d458bdd633ac227e0d496a601006f20883ca80",
   "schema_version": 1,
   "trend": {
     "kg_end": "72.1",

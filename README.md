@@ -64,16 +64,22 @@ flowchart LR
    fact whose guideline card the user has not verified. If the embedding call fails, ranking falls back
    to BM25.
 4. **Structured call.** One module, [`coach/llm.py`](backend/app/coach/llm.py), is allowed to call the
-   model. The prompt ([`v7`](backend/prompts/coach/v7.md)) asks for one suggestion per problem: what the
-   record shows, the largest source with its share, and one concrete action, taken from a retrieved
-   passage when one fits the food.
+   model. The prompt ([`v8`](backend/prompts/coach/v8.md)) asks for a short dietitian's note: one
+   suggestion per problem that leads with the change and a number to aim for next week, then what the
+   record shows. The model never computes: [`domain/coach_stats.py`](backend/app/domain/coach_stats.py)
+   gives each fact labelled numbers (days grouped as "every day" or "on 4 of 7 days", the highest
+   day, the average, the gap to target, next week's target, an exact share or none, and what an
+   offered swap saves over the week).
 5. **Validation.** [`domain/coach_validator.py`](backend/app/domain/coach_validator.py) checks each
    suggestion only against the facts, swaps and passages it cites: schema, references, every number,
    every product name, forbidden wording ("you ate", disease words, uncited guideline claims, cooking
-   additions nobody left undeclared, a nutrient the week has no fact about) and claim direction. Advice
-   may not treat energy that is in line with the goal as a problem, a swap on offer for the named
-   food must be used, a food called the largest source must be the one ranked first, and a food named
-   in the title must be the one the body is about. A cited passage must belong to a cited fact; one
+   additions nobody left undeclared, a nutrient the week has no fact about, ids in the text) and claim
+   direction. Every number must be one of the computed ones and carry its label: a percentage only for
+   an exact share, "averaged" only with an average, never "at most" for an exact average. Every piece
+   of advice must contain a target from the stats, a swap on offer for a cited problem must be offered
+   with its weekly saving, energy in line with the goal is not a problem, a food called the largest
+   source must be the one ranked first, and a food named in the title must be the one the body is
+   about. "Intake" is ordinary vocabulary and allowed. A cited passage must belong to a cited fact; one
    the text does not draw on is dropped, and a second model call withdraws any citation the passage
    does not actually support. Slips with one right answer are repaired first; a failed output is
    retried once with the validator errors.
@@ -86,6 +92,13 @@ flowchart LR
    the reserved budget with the actual cost. Concurrent requests produce exactly one model call.
 
 ## Evaluation
+
+**Prompt v8, 10 Dec 2026.** After a product review (vague advice, ignored swaps, mislabelled
+statistics, a log-like tone), prompt v8 and the computed stats replaced v7. Before and after for every
+playground week, and the live figures with their caveats, are in
+[`docs/evals/coach-review-2026-12-10.md`](docs/evals/coach-review-2026-12-10.md): first-try pass 0.95 on
+dev, 1.00 on the realistic held-out weeks and 0.65 on the random held-out weeks (v7: 0.85 to 0.95), with no
+review lost. The figures below are for v7.
 
 ### Current code, measured 24 Nov 2026
 

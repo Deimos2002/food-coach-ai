@@ -20,6 +20,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Bol Riz Poulet",
+          "recorded": [
+            "4550",
+            "4550"
+          ],
           "share": [
             "0.30",
             "0.30"
@@ -29,6 +33,10 @@
           "additions_undeclared": false,
           "id": "C2",
           "name": "Fournil Pizza Surgelée",
+          "recorded": [
+            "3400",
+            "3400"
+          ],
           "share": [
             "0.22",
             "0.22"
@@ -38,6 +46,10 @@
           "additions_undeclared": false,
           "id": "C3",
           "name": "Sentier Barre aux Noix",
+          "recorded": [
+            "2940",
+            "2940"
+          ],
           "share": [
             "0.19",
             "0.19"
@@ -54,7 +66,7 @@
         "2027-01-17"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 2171-2172 kcal a day over Mon 11 Jan, Tue 12 Jan, Wed 13 Jan, Thu 14 Jan, Fri 15 Jan, Sat 16 Jan and Sun 17 Jan, above your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 2171-2172 kcal a day over 7 complete days, above your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -80,7 +92,7 @@
         "2027-01-17"
       ],
       "id": "F2",
-      "message": "Based on your completed log, your recorded total sugars (a proxy) was within the WHO guideline of 50 g on each of Mon 11 Jan, Tue 12 Jan, Wed 13 Jan, Thu 14 Jan, Fri 15 Jan, Sat 16 Jan and Sun 17 Jan (at most 43 g recorded).",
+      "message": "Based on your completed log, your recorded total sugars (a proxy) was within the WHO guideline of 50 g on each of your 7 complete days (at most 43 g recorded).",
       "rule": "sugars_daily",
       "swaps": [],
       "unknown_for": [],
@@ -99,6 +111,10 @@
           "additions_undeclared": false,
           "id": "C4",
           "name": "Fournil Pizza Surgelée",
+          "recorded": [
+            "16.4",
+            "16.4"
+          ],
           "share": [
             "0.61",
             "0.61"
@@ -108,6 +124,10 @@
           "additions_undeclared": false,
           "id": "C5",
           "name": "Fournée Pain aux Graines",
+          "recorded": [
+            "5.2",
+            "5.2"
+          ],
           "share": [
             "0.19",
             "0.19"
@@ -117,6 +137,10 @@
           "additions_undeclared": false,
           "id": "C6",
           "name": "Bol Riz Poulet",
+          "recorded": [
+            "3.6",
+            "3.6"
+          ],
           "share": [
             "0.13",
             "0.13"
@@ -130,7 +154,7 @@
         "2027-01-14"
       ],
       "id": "F3",
-      "message": "Your recorded values exceed the WHO salt guideline of 5 g (at least 6.7 g recorded on Mon 11 Jan, the highest of 4 days: Mon 11 Jan, Tue 12 Jan, Wed 13 Jan and Thu 14 Jan).",
+      "message": "Your recorded values exceed the WHO salt guideline of 5 g on 4 of 7 days; the highest day was Mon 11 Jan, with at least 6.7 g recorded.",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -146,7 +170,7 @@
     "pace_pct_per_week": "0.5",
     "type": "lose"
   },
-  "hash": "eee0c857fb70eb15ff15cd985d51e3710280c77ad5d26105c56a16027c2efbc3",
+  "hash": "87b3d0cff0b4e438b0a3e589881b498286dcb1486be525e0b0ffa719a26d719b",
   "schema_version": 1,
   "trend": {
     "kg_end": "72.9",

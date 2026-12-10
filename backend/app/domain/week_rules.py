@@ -22,6 +22,7 @@ from datetime import date, timedelta
 from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP, Decimal
 
 from app.domain.claims import Claim, LimitKind, Verdict, evaluate_limit
+from app.domain.coach_stats import group_days
 from app.domain.day_state import DayItem, DayNutrientState, day_nutrient_state
 from app.domain.day_status import DayStatus
 from app.domain.values import Nutrient, Range
@@ -90,6 +91,10 @@ def _days(ds: Sequence[date]) -> str:
     if len(names) <= 1:
         return "".join(names)
     return ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def _complete(ds: Sequence[date]) -> str:
+    return "on your 1 complete day" if len(ds) == 1 else f"on each of your {len(ds)} complete days"
 
 
 def _check_days(iso_week: str, days: Sequence[WeekDay]) -> list[date]:
@@ -162,7 +167,8 @@ def _target_rule(
     hi_s = _fmt(upper.quantize(Decimal(1), ROUND_CEILING))
     t_s = _fmt(target.quantize(Decimal(1), ROUND_HALF_UP))
     values = {"recorded_lower": lo_s, "recorded_upper": hi_s, "target": t_s, "unit": unit}
-    on = f"over {_days(dates)}"
+    # A count, not a list of seven dates: the dates are on the Week screen.
+    on = f"over {len(dates)} complete days"
     if claim == "cannot_tell":
         message = (
             f"Can't tell yet how your recorded {name} compares with your target of "
@@ -212,15 +218,25 @@ def _limit_rule(
         if len(exceeding) == 1:
             where = f"on {_day(top[0].day)}"
         else:
-            where = (f"on {_day(top[0].day)}, the highest of {len(exceeding)} days: "
-                     f"{_days(dates)}")
-        if verified:
+            where = None
+        group = group_days(list(dates), [e[0].day for e in evaluated])
+        if verified and where:
             message = (
                 f"Your recorded values exceed the WHO {label} guideline of {t_s} g "
                 f"(at least {lo_s} g recorded {where})."
             )
-        else:
+        elif verified:
+            message = (
+                f"Your recorded values exceed the WHO {label} guideline of {t_s} g {group}; "
+                f"the highest day was {_day(top[0].day)}, with at least {lo_s} g recorded."
+            )
+        elif where:
             message = f"Your recorded {label} reached at least {lo_s} g {where}."
+        else:
+            message = (
+                f"Your recorded {label} was high {group}; the highest day was "
+                f"{_day(top[0].day)}, with at least {lo_s} g."
+            )
         return {"claim": "exceeds", "values": values, "days": dates, "message": message}
 
     complete = [e for e in evaluated if e[0].status is DayStatus.COMPLETE]
@@ -232,13 +248,13 @@ def _limit_rule(
         if verified:
             message = (
                 f"Based on your completed log, your recorded {label} was within the "
-                f"WHO guideline of {t_s} g on each of {_days(dates)} "
+                f"WHO guideline of {t_s} g {_complete(dates)} "
                 f"(at most {hi_s} g recorded)."
             )
         else:
             message = (
                 f"Based on your completed log, your recorded {label} was at most {hi_s} g "
-                f"on each of {_days(dates)}."
+                f"{_complete(dates)}."
             )
         return {"claim": "within", "values": values, "days": dates, "message": message}
 

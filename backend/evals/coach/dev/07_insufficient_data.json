@@ -58,7 +58,7 @@
         "2026-10-13"
       ],
       "id": "F3",
-      "message": "Based on your completed log, your recorded total sugars (a proxy) was within the WHO guideline of 50 g on each of Mon 12 Oct and Tue 13 Oct (at most 29 g recorded).",
+      "message": "Based on your completed log, your recorded total sugars (a proxy) was within the WHO guideline of 50 g on each of your 2 complete days (at most 29 g recorded).",
       "rule": "sugars_daily",
       "swaps": [],
       "unknown_for": [],
@@ -78,7 +78,7 @@
         "2026-10-13"
       ],
       "id": "F4",
-      "message": "Based on your completed log, your recorded salt was within the WHO guideline of 5 g on each of Mon 12 Oct and Tue 13 Oct (at most 3 g recorded).",
+      "message": "Based on your completed log, your recorded salt was within the WHO guideline of 5 g on each of your 2 complete days (at most 3 g recorded).",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -93,7 +93,7 @@
     "pace_pct_per_week": "0.5",
     "type": "lose"
   },
-  "hash": "8e564ed388b072d9045736d13c6597109f8ff713dd48d399702de886e7cb61fc",
+  "hash": "56a3a12cd0792ca0dd100920c44f29ad72a6ce73376e2f81edfaf73daedad02d",
   "schema_version": 1,
   "trend": {
     "kg_end": "72.1",

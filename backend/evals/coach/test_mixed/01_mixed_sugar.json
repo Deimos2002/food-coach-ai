@@ -26,7 +26,7 @@
         "2027-01-17"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 2010 kcal a day over Mon 11 Jan, Tue 12 Jan, Wed 13 Jan, Thu 14 Jan, Fri 15 Jan, Sat 16 Jan and Sun 17 Jan, around your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 2010 kcal a day over 7 complete days, around your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -46,6 +46,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Rivage Abricot Drink",
+          "recorded": [
+            "308",
+            "308"
+          ],
           "share": [
             "0.50",
             "0.50"
@@ -55,6 +59,10 @@
           "additions_undeclared": false,
           "id": "C2",
           "name": "Moulin Céréales Croustillantes",
+          "recorded": [
+            "168",
+            "168"
+          ],
           "share": [
             "0.27",
             "0.27"
@@ -64,6 +72,10 @@
           "additions_undeclared": false,
           "id": "C3",
           "name": "Laiterie Yaourt Vanille",
+          "recorded": [
+            "112",
+            "112"
+          ],
           "share": [
             "0.18",
             "0.18"
@@ -80,7 +92,7 @@
         "2027-01-17"
       ],
       "id": "F2",
-      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g (at least 88 g recorded on Mon 11 Jan, the highest of 7 days: Mon 11 Jan, Tue 12 Jan, Wed 13 Jan, Thu 14 Jan, Fri 15 Jan, Sat 16 Jan and Sun 17 Jan).",
+      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g every day; the highest day was Mon 11 Jan, with at least 88 g recorded.",
       "rule": "sugars_daily",
       "swaps": [
         {
@@ -118,7 +130,7 @@
         "2027-01-17"
       ],
       "id": "F3",
-      "message": "Based on your completed log, your recorded salt was within the WHO guideline of 5 g on each of Mon 11 Jan, Tue 12 Jan, Wed 13 Jan, Thu 14 Jan, Fri 15 Jan, Sat 16 Jan and Sun 17 Jan (at most 2.5 g recorded).",
+      "message": "Based on your completed log, your recorded salt was within the WHO guideline of 5 g on each of your 7 complete days (at most 2.5 g recorded).",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -133,7 +145,7 @@
     "pace_pct_per_week": "0.5",
     "type": "lose"
   },
-  "hash": "223bb0a9a7e560bd79f33438157f5e1a87d0f467820d0d06615c5e14561c12a6",
+  "hash": "5b40ad8660ddb41fde811f352407da28f28892f26cad101da65d30e8fb99facc",
   "schema_version": 1,
   "trend": {
     "kg_end": "72.1",

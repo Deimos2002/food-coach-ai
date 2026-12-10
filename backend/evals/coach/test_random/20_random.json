@@ -20,6 +20,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Fournil Pizza Surgelée",
+          "recorded": [
+            "5656",
+            "5656"
+          ],
           "share": [
             "0.29",
             "0.29"
@@ -29,6 +33,10 @@
           "additions_undeclared": false,
           "id": "C2",
           "name": "Jardin Salade de Poulet",
+          "recorded": [
+            "4130",
+            "4130"
+          ],
           "share": [
             "0.21",
             "0.21"
@@ -38,6 +46,10 @@
           "additions_undeclared": false,
           "id": "C3",
           "name": "Maison Ragoût de Bœuf",
+          "recorded": [
+            "3969",
+            "3969"
+          ],
           "share": [
             "0.20",
             "0.20"
@@ -54,7 +66,7 @@
         "2027-01-24"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 2800 kcal a day over Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan, above your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 2800 kcal a day over 7 complete days, above your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -74,6 +86,10 @@
           "additions_undeclared": false,
           "id": "C4",
           "name": "Bistrot Gâteau au Chocolat",
+          "recorded": [
+            "245",
+            "245"
+          ],
           "share": [
             "0.49",
             "0.49"
@@ -83,6 +99,10 @@
           "additions_undeclared": false,
           "id": "C5",
           "name": "Laiterie Yaourt Vanille",
+          "recorded": [
+            "112",
+            "112"
+          ],
           "share": [
             "0.22",
             "0.22"
@@ -92,6 +112,10 @@
           "additions_undeclared": false,
           "id": "C6",
           "name": "Fournil Pizza Surgelée",
+          "recorded": [
+            "56",
+            "56"
+          ],
           "share": [
             "0.11",
             "0.11"
@@ -108,7 +132,7 @@
         "2027-01-24"
       ],
       "id": "F2",
-      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g (at least 72 g recorded on Mon 18 Jan, the highest of 7 days: Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan).",
+      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g every day; the highest day was Mon 18 Jan, with at least 72 g recorded.",
       "rule": "sugars_daily",
       "swaps": [
         {
@@ -153,6 +177,10 @@
           "additions_undeclared": false,
           "id": "C7",
           "name": "Fournil Pizza Surgelée",
+          "recorded": [
+            "27.3",
+            "27.3"
+          ],
           "share": [
             "0.00",
             "0.53"
@@ -162,6 +190,10 @@
           "additions_undeclared": true,
           "id": "C8",
           "name": "Maison Ragoût de Bœuf",
+          "recorded": [
+            "11.2",
+            null
+          ],
           "share": [
             "0.00",
             null
@@ -171,6 +203,10 @@
           "additions_undeclared": false,
           "id": "C9",
           "name": "Jardin Salade de Poulet",
+          "recorded": [
+            "8.4",
+            "8.4"
+          ],
           "share": [
             "0.00",
             "0.16"
@@ -187,7 +223,7 @@
         "2027-01-24"
       ],
       "id": "F3",
-      "message": "Your recorded values exceed the WHO salt guideline of 5 g (at least 7.3 g recorded on Mon 18 Jan, the highest of 7 days: Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan).",
+      "message": "Your recorded values exceed the WHO salt guideline of 5 g every day; the highest day was Mon 18 Jan, with at least 7.3 g recorded.",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -203,7 +239,7 @@
     "pace_pct_per_week": "0.5",
     "type": "lose"
   },
-  "hash": "b68ade0f45a7439ddc8c79866f3b8a24aed1f944597f1fa01375a2ea83315016",
+  "hash": "f3255b68a991b8599d369f815ccc1aebfc91adf562e6a4234d86077bc00a57da",
   "schema_version": 1,
   "trend": {
     "kg_end": "62.7",

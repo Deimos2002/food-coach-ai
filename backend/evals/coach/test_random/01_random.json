@@ -26,7 +26,7 @@
         "2027-01-24"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 2073 kcal a day over Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan, around your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 2073 kcal a day over 7 complete days, around your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -52,7 +52,7 @@
         "2027-01-24"
       ],
       "id": "F2",
-      "message": "Based on your completed log, your recorded total sugars (a proxy) was within the WHO guideline of 50 g on each of Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan (at most 21 g recorded).",
+      "message": "Based on your completed log, your recorded total sugars (a proxy) was within the WHO guideline of 50 g on each of your 7 complete days (at most 21 g recorded).",
       "rule": "sugars_daily",
       "swaps": [],
       "unknown_for": [],
@@ -73,6 +73,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Marmite Soupe Tomate",
+          "recorded": [
+            "20.3",
+            "20.3"
+          ],
           "share": [
             "0.00",
             "0.48"
@@ -82,6 +86,10 @@
           "additions_undeclared": false,
           "id": "C2",
           "name": "Jardin Salade de Poulet",
+          "recorded": [
+            "8.4",
+            "8.4"
+          ],
           "share": [
             "0.00",
             "0.20"
@@ -91,6 +99,10 @@
           "additions_undeclared": true,
           "id": "C3",
           "name": "Maison Ragoût de Bœuf",
+          "recorded": [
+            "8.4",
+            null
+          ],
           "share": [
             "0.00",
             null
@@ -107,7 +119,7 @@
         "2027-01-24"
       ],
       "id": "F3",
-      "message": "Your recorded values exceed the WHO salt guideline of 5 g (at least 6.1 g recorded on Mon 18 Jan, the highest of 7 days: Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan).",
+      "message": "Your recorded values exceed the WHO salt guideline of 5 g every day; the highest day was Mon 18 Jan, with at least 6.1 g recorded.",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -123,7 +135,7 @@
     "pace_pct_per_week": "0.5",
     "type": "maintain"
   },
-  "hash": "fe3661579834708c9eb35485fb53e68b9bdeee049fec4e9e1bb0d5be80803590",
+  "hash": "17fc50b7b3255b22c1962820a9aa149ec5a22f5800a54520765707dbab7672ec",
   "schema_version": 1,
   "trend": {
     "kg_end": "73.1",

@@ -20,6 +20,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Fournil Pizza Surgelée",
+          "recorded": [
+            "6426",
+            "6426"
+          ],
           "share": [
             "0.59",
             "0.59"
@@ -29,6 +33,10 @@
           "additions_undeclared": false,
           "id": "C2",
           "name": "Fournée Pain aux Graines",
+          "recorded": [
+            "1841",
+            "1841"
+          ],
           "share": [
             "0.17",
             "0.17"
@@ -38,6 +46,10 @@
           "additions_undeclared": false,
           "id": "C3",
           "name": "Rivage Abricot Drink",
+          "recorded": [
+            "1449",
+            "1449"
+          ],
           "share": [
             "0.13",
             "0.13"
@@ -54,7 +66,7 @@
         "2027-01-24"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 1552 kcal a day over Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan, below your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 1552 kcal a day over 7 complete days, below your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -74,6 +86,10 @@
           "additions_undeclared": false,
           "id": "C4",
           "name": "Fournil Pizza Surgelée",
+          "recorded": [
+            "245",
+            "245"
+          ],
           "share": [
             "0.69",
             "0.69"
@@ -83,6 +99,10 @@
           "additions_undeclared": false,
           "id": "C5",
           "name": "Fournée Pain aux Graines",
+          "recorded": [
+            "63",
+            "63"
+          ],
           "share": [
             "0.18",
             "0.18"
@@ -92,6 +112,10 @@
           "additions_undeclared": false,
           "id": "C6",
           "name": "Laiterie Yaourt Vanille",
+          "recorded": [
+            "49",
+            "49"
+          ],
           "share": [
             "0.14",
             "0.14"
@@ -108,7 +132,7 @@
         "2027-01-24"
       ],
       "id": "F2",
-      "message": "Based on your completed log, your recorded protein averaged 51 g a day over Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan, below your target of 120 g.",
+      "message": "Based on your completed log, your recorded protein averaged 51 g a day over 7 complete days, below your target of 120 g.",
       "rule": "protein_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -128,6 +152,10 @@
           "additions_undeclared": false,
           "id": "C7",
           "name": "Rivage Abricot Drink",
+          "recorded": [
+            "336",
+            "336"
+          ],
           "share": [
             "0.62",
             "0.62"
@@ -137,6 +165,10 @@
           "additions_undeclared": false,
           "id": "C8",
           "name": "Laiterie Yaourt Vanille",
+          "recorded": [
+            "119",
+            "119"
+          ],
           "share": [
             "0.22",
             "0.22"
@@ -146,6 +178,10 @@
           "additions_undeclared": false,
           "id": "C9",
           "name": "Fournil Pizza Surgelée",
+          "recorded": [
+            "63",
+            "63"
+          ],
           "share": [
             "0.12",
             "0.12"
@@ -162,7 +198,7 @@
         "2027-01-24"
       ],
       "id": "F3",
-      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g (at least 77 g recorded on Mon 18 Jan, the highest of 7 days: Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan).",
+      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g every day; the highest day was Mon 18 Jan, with at least 77 g recorded.",
       "rule": "sugars_daily",
       "swaps": [],
       "unknown_for": [],
@@ -182,6 +218,10 @@
           "additions_undeclared": false,
           "id": "C10",
           "name": "Fournil Pizza Surgelée",
+          "recorded": [
+            "30.8",
+            "30.8"
+          ],
           "share": [
             "0.75",
             "0.75"
@@ -191,6 +231,10 @@
           "additions_undeclared": false,
           "id": "C11",
           "name": "Fournée Pain aux Graines",
+          "recorded": [
+            "9.1",
+            "9.1"
+          ],
           "share": [
             "0.22",
             "0.22"
@@ -200,6 +244,10 @@
           "additions_undeclared": false,
           "id": "C12",
           "name": "Laiterie Yaourt Vanille",
+          "recorded": [
+            "1.4",
+            "1.4"
+          ],
           "share": [
             "0.03",
             "0.03"
@@ -216,7 +264,7 @@
         "2027-01-24"
       ],
       "id": "F4",
-      "message": "Your recorded values exceed the WHO salt guideline of 5 g (at least 5.9 g recorded on Mon 18 Jan, the highest of 7 days: Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan).",
+      "message": "Your recorded values exceed the WHO salt guideline of 5 g every day; the highest day was Mon 18 Jan, with at least 5.9 g recorded.",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -232,7 +280,7 @@
     "pace_pct_per_week": "0.5",
     "type": "lose"
   },
-  "hash": "264d7b88277a51b8245b88bf8a4b7432efcd96edf3e23506569ee1f73ff66805",
+  "hash": "6d782422200630255156bc7c66e9487520660dbf31e23df11fd5da8fbd04d91c",
   "schema_version": 1,
   "trend": {
     "kg_end": "62.0",

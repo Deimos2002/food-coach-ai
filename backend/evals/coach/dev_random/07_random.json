@@ -20,6 +20,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Garden Chicken Salad",
+          "recorded": [
+            "4102",
+            "4102"
+          ],
           "share": [
             "0.28",
             "0.28"
@@ -29,6 +33,10 @@
           "additions_undeclared": false,
           "id": "C2",
           "name": "Chicken Rice Bowl",
+          "recorded": [
+            "3780",
+            "3780"
+          ],
           "share": [
             "0.26",
             "0.26"
@@ -38,6 +46,10 @@
           "additions_undeclared": false,
           "id": "C3",
           "name": "Family Beef Stew",
+          "recorded": [
+            "3024",
+            "3024"
+          ],
           "share": [
             "0.20",
             "0.20"
@@ -54,7 +66,7 @@
         "2026-11-01"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 2117 kcal a day over Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov, above your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 2117 kcal a day over 7 complete days, above your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -74,6 +86,10 @@
           "additions_undeclared": false,
           "id": "C4",
           "name": "Orchard Peach Drink",
+          "recorded": [
+            "301",
+            "301"
+          ],
           "share": [
             "0.77",
             "0.77"
@@ -83,6 +99,10 @@
           "additions_undeclared": false,
           "id": "C5",
           "name": "Family Beef Stew",
+          "recorded": [
+            "35",
+            "35"
+          ],
           "share": [
             "0.09",
             "0.09"
@@ -92,6 +112,10 @@
           "additions_undeclared": false,
           "id": "C6",
           "name": "Garden Chicken Salad",
+          "recorded": [
+            "35",
+            "35"
+          ],
           "share": [
             "0.09",
             "0.09"
@@ -108,7 +132,7 @@
         "2026-11-01"
       ],
       "id": "F2",
-      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g (at least 56 g recorded on Mon 26 Oct, the highest of 7 days: Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov).",
+      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g every day; the highest day was Mon 26 Oct, with at least 56 g recorded.",
       "rule": "sugars_daily",
       "swaps": [
         {
@@ -159,7 +183,7 @@
     "pace_pct_per_week": "0.5",
     "type": "lose"
   },
-  "hash": "c472c4e49fca16e75700124648b68440cfcdbaeda7cca9c40a1d2ea158ac227c",
+  "hash": "65b2228612faaa96109c58dc04c5cf39e9cd82dc716084c5cc95208ab07a54ab",
   "schema_version": 1,
   "trend": {
     "kg_end": "62.5",

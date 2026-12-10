@@ -29,6 +29,7 @@ from app.coach.knowledge import attach_knowledge, query_embedder, with_sources
 from app.coach.llm import LlmClient, cost_eur
 from app.coach.service import PROMPT_VERSION, UNAVAILABLE, load_prompt
 from app.config import Settings
+from app.domain.coach_stats import with_stats
 
 log = logging.getLogger("app.demo")
 PAGE = Path(__file__).resolve().parent / "demo_static" / "index.html"
@@ -194,7 +195,7 @@ def create_demo_app(client: LlmClient | None = None, settings: Settings | None =
             if week_id in cache:
                 return {**cache[week_id], "mode": "cached"}
             raise HTTPException(status_code=429, detail="Today's live reviews are used up.")
-        view = attach_knowledge(sheet, embed)
+        view = with_stats(attach_knowledge(sheet, embed))
         suggestions, attempts, rate_limited = run_retrying(
             client, load_prompt(), view, sheet_catalogue(sheet, decoys),
         )

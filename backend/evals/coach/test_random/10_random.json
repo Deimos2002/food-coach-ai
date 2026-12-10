@@ -26,7 +26,7 @@
         "2027-01-24"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 2022 kcal a day over Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan, around your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 2022 kcal a day over 7 complete days, around your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -52,7 +52,7 @@
         "2027-01-24"
       ],
       "id": "F2",
-      "message": "Based on your completed log, your recorded total sugars (a proxy) was within the WHO guideline of 50 g on each of Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan (at most 30 g recorded).",
+      "message": "Based on your completed log, your recorded total sugars (a proxy) was within the WHO guideline of 50 g on each of your 7 complete days (at most 30 g recorded).",
       "rule": "sugars_daily",
       "swaps": [],
       "unknown_for": [],
@@ -90,7 +90,7 @@
     "pace_pct_per_week": "0.5",
     "type": "lose"
   },
-  "hash": "50e69df59224cca2ceb868f48183586f69ec9f98f420542ca9ef690615c63a49",
+  "hash": "b6c2d4b0b0fc88b3163b6e031c01bcfb8fbdc6a01d4ceac27293c06b4cd7de8c",
   "schema_version": 1,
   "trend": {
     "kg_end": "92.1",

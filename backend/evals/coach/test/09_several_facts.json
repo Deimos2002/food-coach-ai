@@ -20,6 +20,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Rivage Abricot Drink",
+          "recorded": [
+            "16800",
+            "16800"
+          ],
           "share": [
             "1.00",
             "1.00"
@@ -36,7 +40,7 @@
         "2027-01-10"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 2400 kcal a day over Mon 4 Jan, Tue 5 Jan, Wed 6 Jan, Thu 7 Jan, Fri 8 Jan, Sat 9 Jan and Sun 10 Jan, above your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 2400 kcal a day over 7 complete days, above your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -56,6 +60,10 @@
           "additions_undeclared": false,
           "id": "C2",
           "name": "Rivage Abricot Drink",
+          "recorded": [
+            "560",
+            "560"
+          ],
           "share": [
             "1.00",
             "1.00"
@@ -72,7 +80,7 @@
         "2027-01-10"
       ],
       "id": "F2",
-      "message": "Based on your completed log, your recorded protein averaged 80 g a day over Mon 4 Jan, Tue 5 Jan, Wed 6 Jan, Thu 7 Jan, Fri 8 Jan, Sat 9 Jan and Sun 10 Jan, below your target of 120 g.",
+      "message": "Based on your completed log, your recorded protein averaged 80 g a day over 7 complete days, below your target of 120 g.",
       "rule": "protein_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -92,6 +100,10 @@
           "additions_undeclared": false,
           "id": "C3",
           "name": "Rivage Abricot Drink",
+          "recorded": [
+            "616",
+            "616"
+          ],
           "share": [
             "1.00",
             "1.00"
@@ -108,7 +120,7 @@
         "2027-01-10"
       ],
       "id": "F3",
-      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g (at least 88 g recorded on Mon 4 Jan, the highest of 7 days: Mon 4 Jan, Tue 5 Jan, Wed 6 Jan, Thu 7 Jan, Fri 8 Jan, Sat 9 Jan and Sun 10 Jan).",
+      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g every day; the highest day was Mon 4 Jan, with at least 88 g recorded.",
       "rule": "sugars_daily",
       "swaps": [],
       "unknown_for": [],
@@ -128,6 +140,10 @@
           "additions_undeclared": false,
           "id": "C4",
           "name": "Rivage Abricot Drink",
+          "recorded": [
+            "49",
+            "49"
+          ],
           "share": [
             "1.00",
             "1.00"
@@ -144,7 +160,7 @@
         "2027-01-10"
       ],
       "id": "F4",
-      "message": "Your recorded values exceed the WHO salt guideline of 5 g (at least 7 g recorded on Mon 4 Jan, the highest of 7 days: Mon 4 Jan, Tue 5 Jan, Wed 6 Jan, Thu 7 Jan, Fri 8 Jan, Sat 9 Jan and Sun 10 Jan).",
+      "message": "Your recorded values exceed the WHO salt guideline of 5 g every day; the highest day was Mon 4 Jan, with at least 7 g recorded.",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -160,7 +176,7 @@
     "pace_pct_per_week": "0.5",
     "type": "lose"
   },
-  "hash": "c960abbace5d798b2defa5e5f66d6f960755eb9ccbf2999cd84097b2a3ef70a1",
+  "hash": "558b72b56132eaedb0d2428695ac82e381140407cfbd0b5fdffdf9b554eff331",
   "schema_version": 1,
   "trend": {
     "kg_end": "72.1",

@@ -26,7 +26,7 @@
         "2027-01-10"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 2000 kcal a day over Mon 4 Jan, Tue 5 Jan, Wed 6 Jan, Thu 7 Jan, Fri 8 Jan, Sat 9 Jan and Sun 10 Jan, around your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 2000 kcal a day over 7 complete days, around your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -52,7 +52,7 @@
         "2027-01-10"
       ],
       "id": "F2",
-      "message": "Based on your completed log, your recorded total sugars (a proxy) was within the WHO guideline of 50 g on each of Mon 4 Jan, Tue 5 Jan, Wed 6 Jan, Thu 7 Jan, Fri 8 Jan, Sat 9 Jan and Sun 10 Jan (at most 20 g recorded).",
+      "message": "Based on your completed log, your recorded total sugars (a proxy) was within the WHO guideline of 50 g on each of your 7 complete days (at most 20 g recorded).",
       "rule": "sugars_daily",
       "swaps": [],
       "unknown_for": [],
@@ -77,7 +77,7 @@
         "2027-01-10"
       ],
       "id": "F3",
-      "message": "Based on your completed log, your recorded salt was within the WHO guideline of 5 g on each of Mon 4 Jan, Tue 5 Jan, Wed 6 Jan, Thu 7 Jan, Fri 8 Jan, Sat 9 Jan and Sun 10 Jan (at most 3 g recorded).",
+      "message": "Based on your completed log, your recorded salt was within the WHO guideline of 5 g on each of your 7 complete days (at most 3 g recorded).",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -92,7 +92,7 @@
     "pace_pct_per_week": "0.5",
     "type": "lose"
   },
-  "hash": "b9bf8cd0a3c4df2652740daf2bfdae3c2a24b1d9b5554328c728d704d31d91db",
+  "hash": "b355c88af9bc6953ba3badb4c12851895d728ca3111f9477af04f52c34f40f41",
   "schema_version": 1,
   "trend": {
     "kg_end": "72.1",

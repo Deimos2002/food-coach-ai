@@ -20,6 +20,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Millbrook Crunchy Cereal",
+          "recorded": [
+            "3220",
+            "3220"
+          ],
           "share": [
             "0.29",
             "0.29"
@@ -29,6 +33,10 @@
           "additions_undeclared": false,
           "id": "C2",
           "name": "Family Beef Stew",
+          "recorded": [
+            "3206",
+            "3206"
+          ],
           "share": [
             "0.29",
             "0.29"
@@ -38,6 +46,10 @@
           "additions_undeclared": false,
           "id": "C3",
           "name": "Plain Porridge Oats",
+          "recorded": [
+            "1770",
+            "1770"
+          ],
           "share": [
             "0.16",
             "0.16"
@@ -54,7 +66,7 @@
         "2026-11-01"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 1587-1588 kcal a day over Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov, below your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 1587-1588 kcal a day over 7 complete days, below your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -74,6 +86,10 @@
           "additions_undeclared": false,
           "id": "C4",
           "name": "Family Beef Stew",
+          "recorded": [
+            "217",
+            "217"
+          ],
           "share": [
             "0.42",
             "0.42"
@@ -83,6 +99,10 @@
           "additions_undeclared": false,
           "id": "C5",
           "name": "Garden Chicken Salad",
+          "recorded": [
+            "108",
+            "108"
+          ],
           "share": [
             "0.21",
             "0.21"
@@ -92,6 +112,10 @@
           "additions_undeclared": false,
           "id": "C6",
           "name": "Millbrook Crunchy Cereal",
+          "recorded": [
+            "70",
+            "70"
+          ],
           "share": [
             "0.13",
             "0.13"
@@ -108,7 +132,7 @@
         "2026-11-01"
       ],
       "id": "F2",
-      "message": "Based on your completed log, your recorded protein averaged 74-75 g a day over Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov, below your target of 120 g.",
+      "message": "Based on your completed log, your recorded protein averaged 74-75 g a day over 7 complete days, below your target of 120 g.",
       "rule": "protein_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -128,6 +152,10 @@
           "additions_undeclared": false,
           "id": "C7",
           "name": "Millbrook Crunchy Cereal",
+          "recorded": [
+            "203",
+            "203"
+          ],
           "share": [
             "0.51",
             "0.51"
@@ -137,6 +165,10 @@
           "additions_undeclared": false,
           "id": "C8",
           "name": "Dairy Lane Vanilla Yogurt",
+          "recorded": [
+            "105",
+            "105"
+          ],
           "share": [
             "0.26",
             "0.26"
@@ -146,6 +178,10 @@
           "additions_undeclared": false,
           "id": "C9",
           "name": "Copper Pot Tomato Soup",
+          "recorded": [
+            "40",
+            "40"
+          ],
           "share": [
             "0.10",
             "0.10"
@@ -162,7 +198,7 @@
         "2026-11-01"
       ],
       "id": "F3",
-      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g (at least 58 g recorded on Mon 26 Oct, the highest of 7 days: Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov).",
+      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g every day; the highest day was Mon 26 Oct, with at least 58 g recorded.",
       "rule": "sugars_daily",
       "swaps": [
         {
@@ -213,7 +249,7 @@
     "pace_pct_per_week": "0.5",
     "type": "maintain"
   },
-  "hash": "fa1adfda82eb41665f152d7cf5734284805a768fc3ea87f52d21355d9bdf6cb3",
+  "hash": "b65e94cbb83285a2b6767eefd12dc3a3201e684e2c1e584929d134aad211512f",
   "schema_version": 1,
   "trend": {
     "kg_end": "86.0",

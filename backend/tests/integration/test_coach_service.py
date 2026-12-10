@@ -28,6 +28,7 @@ from app.coach.llm import FakeLlmClient, LlmContentFiltered, LlmError, LlmResult
 from app.config import Settings
 from app.db import catalogue
 from app.db.engine import make_engine
+from app.domain.coach_stats import fact_stats
 from app.domain.identity import ProductState, Status
 from app.domain.quantity import Unit
 from app.domain.values import Nutrient, NutrientValue, Source
@@ -176,11 +177,14 @@ def _sugar_fact(sheet) -> dict:
 def _valid(sheet) -> str:
     fact = _sugar_fact(sheet)
     swap = fact["swaps"][0]
+    st = fact_stats(fact, sheet)  # the target and saving the validator requires
+    saving = next(s["saving_per_week"] for s in st["swaps"] if s["id"] == swap["id"])
     return json.dumps({"suggestions": [{
         "kind": "swap",
         "title": "Try Red Bull Peach Edition Sugarfree",
         "body": "Red Bull Peach Edition Sugarfree lists 0 g sugars where "
-                "Red Bull Peach Edition lists 11 g.",
+                f"Red Bull Peach Edition lists 11 g: it saves at least {saving} g a week. "
+                f"Aim for {st['target_days']} days over next week.",
         "fact_ids": [fact["id"]],
         "swap_ids": [swap["id"]],
     }]})

@@ -51,6 +51,7 @@ from app.coach.service import (
     strip_fence,
 )
 from app.config import Settings
+from app.domain.coach_stats import with_stats
 from app.domain.coach_templates import NoSuggestions, template_suggestions
 from app.domain.coach_validator import validate_output
 
@@ -307,7 +308,7 @@ def _evaluate_sheet(
 
     system = load_prompt()
     # The passages the coach was shown; an offline replay ranks them by keywords only.
-    view = attach_knowledge(sheet, embed) if knowledge else sheet
+    view = with_stats(attach_knowledge(sheet, embed) if knowledge else sheet)
     suggestions, attempts, rate_limited = run_retrying(
         sheet_client, system, view, catalogue, sleep_fn=sleep_fn,
     )

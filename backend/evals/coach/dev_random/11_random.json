@@ -20,6 +20,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Bistro Chocolate Cake",
+          "recorded": [
+            "2996",
+            "2996"
+          ],
           "share": [
             "0.33",
             "0.33"
@@ -29,6 +33,10 @@
           "additions_undeclared": false,
           "id": "C2",
           "name": "Garden Chicken Salad",
+          "recorded": [
+            "2856",
+            "2856"
+          ],
           "share": [
             "0.32",
             "0.32"
@@ -38,6 +46,10 @@
           "additions_undeclared": false,
           "id": "C3",
           "name": "Bakehouse Seeded Bread",
+          "recorded": [
+            "1967",
+            "1967"
+          ],
           "share": [
             "0.22",
             "0.22"
@@ -54,7 +66,7 @@
         "2026-11-01"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 1289-1290 kcal a day over Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov, below your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 1289-1290 kcal a day over 7 complete days, below your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -74,6 +86,10 @@
           "additions_undeclared": false,
           "id": "C4",
           "name": "Garden Chicken Salad",
+          "recorded": [
+            "266",
+            "266"
+          ],
           "share": [
             "0.69",
             "0.69"
@@ -83,6 +99,10 @@
           "additions_undeclared": false,
           "id": "C5",
           "name": "Bakehouse Seeded Bread",
+          "recorded": [
+            "70",
+            "70"
+          ],
           "share": [
             "0.18",
             "0.18"
@@ -92,6 +112,10 @@
           "additions_undeclared": false,
           "id": "C6",
           "name": "Bistro Chocolate Cake",
+          "recorded": [
+            "35",
+            "35"
+          ],
           "share": [
             "0.09",
             "0.09"
@@ -108,7 +132,7 @@
         "2026-11-01"
       ],
       "id": "F2",
-      "message": "Based on your completed log, your recorded protein averaged 55 g a day over Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov, below your target of 120 g.",
+      "message": "Based on your completed log, your recorded protein averaged 55 g a day over 7 complete days, below your target of 120 g.",
       "rule": "protein_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -128,6 +152,10 @@
           "additions_undeclared": false,
           "id": "C7",
           "name": "Bistro Chocolate Cake",
+          "recorded": [
+            "252",
+            "252"
+          ],
           "share": [
             "0.50",
             "0.50"
@@ -137,6 +165,10 @@
           "additions_undeclared": false,
           "id": "C8",
           "name": "Orchard Peach Drink",
+          "recorded": [
+            "190",
+            "190"
+          ],
           "share": [
             "0.38",
             "0.38"
@@ -146,6 +178,10 @@
           "additions_undeclared": false,
           "id": "C9",
           "name": "Bakehouse Seeded Bread",
+          "recorded": [
+            "21",
+            "21"
+          ],
           "share": [
             "0.04",
             "0.04"
@@ -162,7 +198,7 @@
         "2026-11-01"
       ],
       "id": "F3",
-      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g (at least 80 g recorded on Mon 26 Oct, the highest of 7 days: Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov).",
+      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g every day; the highest day was Mon 26 Oct, with at least 80 g recorded.",
       "rule": "sugars_daily",
       "swaps": [],
       "unknown_for": [],
@@ -182,6 +218,10 @@
           "additions_undeclared": false,
           "id": "C10",
           "name": "Copper Pot Tomato Soup",
+          "recorded": [
+            "7",
+            "7"
+          ],
           "share": [
             "0.57",
             "0.57"
@@ -191,6 +231,10 @@
           "additions_undeclared": false,
           "id": "C11",
           "name": "Bakehouse Seeded Bread",
+          "recorded": [
+            "2.8",
+            "2.8"
+          ],
           "share": [
             "0.23",
             "0.23"
@@ -200,6 +244,10 @@
           "additions_undeclared": false,
           "id": "C12",
           "name": "Garden Chicken Salad",
+          "recorded": [
+            "1.6",
+            "1.6"
+          ],
           "share": [
             "0.13",
             "0.13"
@@ -211,7 +259,7 @@
         "2026-11-01"
       ],
       "id": "F4",
-      "message": "Your recorded values exceed the WHO salt guideline of 5 g (at least 6.1 g recorded on Sat 31 Oct, the highest of 2 days: Sat 31 Oct and Sun 1 Nov).",
+      "message": "Your recorded values exceed the WHO salt guideline of 5 g at the weekend; the highest day was Sat 31 Oct, with at least 6.1 g recorded.",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -227,7 +275,7 @@
     "pace_pct_per_week": "0.5",
     "type": "lose"
   },
-  "hash": "7315b1ecfaa0421aa7110d4ff13a5924c271459a9ec1185f9208604a94d29a1d",
+  "hash": "d8891d2d4392f2277140bc374571ecf9cafc60b3f805e81c24a2340ede185133",
   "schema_version": 1,
   "trend": {
     "kg_end": "70.7",

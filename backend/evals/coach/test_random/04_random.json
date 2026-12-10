@@ -20,6 +20,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Fournil Pizza Surgelée",
+          "recorded": [
+            "7021",
+            "7021"
+          ],
           "share": [
             "0.43",
             "0.43"
@@ -29,6 +33,10 @@
           "additions_undeclared": false,
           "id": "C2",
           "name": "Bistrot Gâteau au Chocolat",
+          "recorded": [
+            "2961",
+            "2961"
+          ],
           "share": [
             "0.18",
             "0.18"
@@ -38,6 +46,10 @@
           "additions_undeclared": false,
           "id": "C3",
           "name": "Moulin Céréales Croustillantes",
+          "recorded": [
+            "2604",
+            "2604"
+          ],
           "share": [
             "0.16",
             "0.16"
@@ -54,7 +66,7 @@
         "2027-01-24"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 2348 kcal a day over Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan, above your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 2348 kcal a day over 7 complete days, above your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -74,6 +86,10 @@
           "additions_undeclared": false,
           "id": "C4",
           "name": "Fournil Pizza Surgelée",
+          "recorded": [
+            "266",
+            "266"
+          ],
           "share": [
             "0.54",
             "0.54"
@@ -83,6 +99,10 @@
           "additions_undeclared": false,
           "id": "C5",
           "name": "Flocons d'Avoine Nature",
+          "recorded": [
+            "84",
+            "84"
+          ],
           "share": [
             "0.17",
             "0.17"
@@ -92,6 +112,10 @@
           "additions_undeclared": false,
           "id": "C6",
           "name": "Moulin Céréales Croustillantes",
+          "recorded": [
+            "56",
+            "56"
+          ],
           "share": [
             "0.11",
             "0.11"
@@ -108,7 +132,7 @@
         "2027-01-24"
       ],
       "id": "F2",
-      "message": "Based on your completed log, your recorded protein averaged 70 g a day over Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan, below your target of 120 g.",
+      "message": "Based on your completed log, your recorded protein averaged 70 g a day over 7 complete days, below your target of 120 g.",
       "rule": "protein_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -128,6 +152,10 @@
           "additions_undeclared": false,
           "id": "C7",
           "name": "Bistrot Gâteau au Chocolat",
+          "recorded": [
+            "252",
+            "252"
+          ],
           "share": [
             "0.45",
             "0.45"
@@ -137,6 +165,10 @@
           "additions_undeclared": false,
           "id": "C8",
           "name": "Moulin Céréales Croustillantes",
+          "recorded": [
+            "168",
+            "168"
+          ],
           "share": [
             "0.30",
             "0.30"
@@ -146,6 +178,10 @@
           "additions_undeclared": false,
           "id": "C9",
           "name": "Marmite Soupe Tomate",
+          "recorded": [
+            "70",
+            "70"
+          ],
           "share": [
             "0.12",
             "0.12"
@@ -162,7 +198,7 @@
         "2027-01-24"
       ],
       "id": "F3",
-      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g (at least 80 g recorded on Mon 18 Jan, the highest of 7 days: Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan).",
+      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g every day; the highest day was Mon 18 Jan, with at least 80 g recorded.",
       "rule": "sugars_daily",
       "swaps": [
         {
@@ -194,6 +230,10 @@
           "additions_undeclared": false,
           "id": "C10",
           "name": "Fournil Pizza Surgelée",
+          "recorded": [
+            "33.6",
+            "33.6"
+          ],
           "share": [
             "0.52",
             "0.52"
@@ -203,6 +243,10 @@
           "additions_undeclared": false,
           "id": "C11",
           "name": "Marmite Soupe Tomate",
+          "recorded": [
+            "25.2",
+            "25.2"
+          ],
           "share": [
             "0.39",
             "0.39"
@@ -212,6 +256,10 @@
           "additions_undeclared": false,
           "id": "C12",
           "name": "Moulin Céréales Croustillantes",
+          "recorded": [
+            "3.5",
+            "3.5"
+          ],
           "share": [
             "0.05",
             "0.05"
@@ -228,7 +276,7 @@
         "2027-01-24"
       ],
       "id": "F4",
-      "message": "Your recorded salt reached at least 9.3 g on Mon 18 Jan, the highest of 7 days: Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan.",
+      "message": "Your recorded salt was high every day; the highest day was Mon 18 Jan, with at least 9.3 g.",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -244,7 +292,7 @@
     "pace_pct_per_week": "0.5",
     "type": "gain"
   },
-  "hash": "e0d1faaa78e44071217b524a934a283e116731669ad2964c3684502726084e5e",
+  "hash": "9a78121f2c1f71e4461c92ef2537207acf3a1294363508e21413df932d4a3efa",
   "schema_version": 1,
   "trend": {
     "kg_end": "73.9",

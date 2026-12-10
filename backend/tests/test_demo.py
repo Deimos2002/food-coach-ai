@@ -17,7 +17,8 @@ def _valid(week_id="competing"):
     salt = next(f for f in sheet["facts"] if f["rule"] == "salt_daily")
     return json.dumps({"suggestions": [{
         "kind": "habit", "title": "Take a smaller portion",
-        "body": f"Your recorded salt exceeds the guideline on {len(salt['days'])} days.",
+        "body": f"Your recorded salt exceeds the guideline on {len(salt['days'])} days. "
+                f"Aim to bring that to {len(salt['days']) // 2}.",
         "fact_ids": [salt["id"]], "swap_ids": [], "source_ids": []}]})
 
 

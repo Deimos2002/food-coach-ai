@@ -20,6 +20,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Chicken Rice Bowl",
+          "recorded": [
+            "4459",
+            "4459"
+          ],
           "share": [
             "0.35",
             "0.35"
@@ -29,6 +33,10 @@
           "additions_undeclared": false,
           "id": "C2",
           "name": "Trailhead Nut Bar",
+          "recorded": [
+            "3353",
+            "3353"
+          ],
           "share": [
             "0.26",
             "0.26"
@@ -38,6 +46,10 @@
           "additions_undeclared": false,
           "id": "C3",
           "name": "Bistro Chocolate Cake",
+          "recorded": [
+            "2674",
+            "2674"
+          ],
           "share": [
             "0.21",
             "0.21"
@@ -54,7 +66,7 @@
         "2026-11-01"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 1834 kcal a day over Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov, below your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 1834 kcal a day over 7 complete days, below your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -74,6 +86,10 @@
           "additions_undeclared": false,
           "id": "C4",
           "name": "Chicken Rice Bowl",
+          "recorded": [
+            "364",
+            "364"
+          ],
           "share": [
             "0.73",
             "0.73"
@@ -83,6 +99,10 @@
           "additions_undeclared": false,
           "id": "C5",
           "name": "Trailhead Nut Bar",
+          "recorded": [
+            "70",
+            "70"
+          ],
           "share": [
             "0.14",
             "0.14"
@@ -92,6 +112,10 @@
           "additions_undeclared": false,
           "id": "C6",
           "name": "Dairy Lane Vanilla Yogurt",
+          "recorded": [
+            "35",
+            "35"
+          ],
           "share": [
             "0.07",
             "0.07"
@@ -108,7 +132,7 @@
         "2026-11-01"
       ],
       "id": "F2",
-      "message": "Based on your completed log, your recorded protein averaged 71 g a day over Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov, below your target of 120 g.",
+      "message": "Based on your completed log, your recorded protein averaged 71 g a day over 7 complete days, below your target of 120 g.",
       "rule": "protein_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -128,6 +152,10 @@
           "additions_undeclared": false,
           "id": "C7",
           "name": "Orchard Peach Drink",
+          "recorded": [
+            "350",
+            "350"
+          ],
           "share": [
             "0.44",
             "0.44"
@@ -137,6 +165,10 @@
           "additions_undeclared": false,
           "id": "C8",
           "name": "Bistro Chocolate Cake",
+          "recorded": [
+            "224",
+            "224"
+          ],
           "share": [
             "0.28",
             "0.28"
@@ -146,6 +178,10 @@
           "additions_undeclared": false,
           "id": "C9",
           "name": "Trailhead Nut Bar",
+          "recorded": [
+            "112",
+            "112"
+          ],
           "share": [
             "0.14",
             "0.14"
@@ -162,7 +198,7 @@
         "2026-11-01"
       ],
       "id": "F3",
-      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g (at least 113 g recorded on Mon 26 Oct, the highest of 7 days: Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov).",
+      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g every day; the highest day was Mon 26 Oct, with at least 113 g recorded.",
       "rule": "sugars_daily",
       "swaps": [
         {
@@ -200,7 +236,7 @@
         "2026-11-01"
       ],
       "id": "F4",
-      "message": "Based on your completed log, your recorded salt was within the WHO guideline of 5 g on each of Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov (at most 1.6 g recorded).",
+      "message": "Based on your completed log, your recorded salt was within the WHO guideline of 5 g on each of your 7 complete days (at most 1.6 g recorded).",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -215,7 +251,7 @@
     "pace_pct_per_week": "0.5",
     "type": "lose"
   },
-  "hash": "0bcd2009f85772a83585746413bedccf303a43f7aae605e71ed95252dd57016b",
+  "hash": "044ffecefc46e06ddf0c07a41d68dea235f8f17787e7d522dd6e5b15b13fbde5",
   "schema_version": 1,
   "trend": {
     "kg_end": "70.3",

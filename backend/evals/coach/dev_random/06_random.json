@@ -20,6 +20,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Hearthstone Frozen Pizza",
+          "recorded": [
+            "4040",
+            "4040"
+          ],
           "share": [
             "0.22",
             "0.22"
@@ -29,6 +33,10 @@
           "additions_undeclared": false,
           "id": "C2",
           "name": "Bistro Chocolate Cake",
+          "recorded": [
+            "3052",
+            "3052"
+          ],
           "share": [
             "0.16",
             "0.16"
@@ -38,6 +46,10 @@
           "additions_undeclared": false,
           "id": "C3",
           "name": "Trailhead Nut Bar",
+          "recorded": [
+            "2884",
+            "2884"
+          ],
           "share": [
             "0.16",
             "0.16"
@@ -54,7 +66,7 @@
         "2026-11-01"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 2645-2646 kcal a day over Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov, above your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 2645-2646 kcal a day over 7 complete days, above your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -74,6 +86,10 @@
           "additions_undeclared": false,
           "id": "C4",
           "name": "Garden Chicken Salad",
+          "recorded": [
+            "260",
+            "260"
+          ],
           "share": [
             "0.37",
             "0.37"
@@ -83,6 +99,10 @@
           "additions_undeclared": false,
           "id": "C5",
           "name": "Hearthstone Frozen Pizza",
+          "recorded": [
+            "150",
+            "150"
+          ],
           "share": [
             "0.21",
             "0.21"
@@ -92,6 +112,10 @@
           "additions_undeclared": false,
           "id": "C6",
           "name": "Trailhead Nut Bar",
+          "recorded": [
+            "63",
+            "63"
+          ],
           "share": [
             "0.09",
             "0.09"
@@ -108,7 +132,7 @@
         "2026-11-01"
       ],
       "id": "F2",
-      "message": "Based on your completed log, your recorded protein averaged 100-101 g a day over Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov, below your target of 120 g.",
+      "message": "Based on your completed log, your recorded protein averaged 100-101 g a day over 7 complete days, below your target of 120 g.",
       "rule": "protein_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -128,6 +152,10 @@
           "additions_undeclared": false,
           "id": "C7",
           "name": "Bistro Chocolate Cake",
+          "recorded": [
+            "259",
+            "259"
+          ],
           "share": [
             "0.41",
             "0.41"
@@ -137,6 +165,10 @@
           "additions_undeclared": false,
           "id": "C8",
           "name": "Millbrook Crunchy Cereal",
+          "recorded": [
+            "140",
+            "140"
+          ],
           "share": [
             "0.22",
             "0.22"
@@ -146,6 +178,10 @@
           "additions_undeclared": false,
           "id": "C9",
           "name": "Trailhead Nut Bar",
+          "recorded": [
+            "98",
+            "98"
+          ],
           "share": [
             "0.16",
             "0.16"
@@ -162,7 +198,7 @@
         "2026-11-01"
       ],
       "id": "F3",
-      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g (at least 95 g recorded on Mon 26 Oct, the highest of 7 days: Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct, Fri 30 Oct, Sat 31 Oct and Sun 1 Nov).",
+      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g every day; the highest day was Mon 26 Oct, with at least 95 g recorded.",
       "rule": "sugars_daily",
       "swaps": [
         {
@@ -194,6 +230,10 @@
           "additions_undeclared": false,
           "id": "C10",
           "name": "Hearthstone Frozen Pizza",
+          "recorded": [
+            "19.5",
+            "19.5"
+          ],
           "share": [
             "0.52",
             "0.52"
@@ -203,6 +243,10 @@
           "additions_undeclared": false,
           "id": "C11",
           "name": "Bakehouse Seeded Bread",
+          "recorded": [
+            "6",
+            "6"
+          ],
           "share": [
             "0.16",
             "0.16"
@@ -212,6 +256,10 @@
           "additions_undeclared": false,
           "id": "C12",
           "name": "Garden Chicken Salad",
+          "recorded": [
+            "6",
+            "6"
+          ],
           "share": [
             "0.16",
             "0.16"
@@ -226,7 +274,7 @@
         "2026-10-30"
       ],
       "id": "F4",
-      "message": "Your recorded values exceed the WHO salt guideline of 5 g (at least 7.5 g recorded on Mon 26 Oct, the highest of 5 days: Mon 26 Oct, Tue 27 Oct, Wed 28 Oct, Thu 29 Oct and Fri 30 Oct).",
+      "message": "Your recorded values exceed the WHO salt guideline of 5 g on weekdays; the highest day was Mon 26 Oct, with at least 7.5 g recorded.",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -242,7 +290,7 @@
     "pace_pct_per_week": "0.5",
     "type": "gain"
   },
-  "hash": "3ded29b325308ce0fa8d39d84eaaf00aa8fa7d0730a195fbdfd3bd8ead67df0c",
+  "hash": "9f54045a780577b9981b31170fa0995d2d677ea0b491d2a608a314bce76362f8",
   "schema_version": 1,
   "trend": {
     "kg_end": "65.0",

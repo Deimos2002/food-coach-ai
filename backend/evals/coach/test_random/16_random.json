@@ -20,6 +20,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Maison Ragoût de Bœuf",
+          "recorded": [
+            "4550",
+            "4550"
+          ],
           "share": [
             "0.30",
             "0.30"
@@ -29,6 +33,10 @@
           "additions_undeclared": false,
           "id": "C2",
           "name": "Bol Riz Poulet",
+          "recorded": [
+            "4004",
+            "4004"
+          ],
           "share": [
             "0.26",
             "0.26"
@@ -38,6 +46,10 @@
           "additions_undeclared": false,
           "id": "C3",
           "name": "Bistrot Gâteau au Chocolat",
+          "recorded": [
+            "3178",
+            "3178"
+          ],
           "share": [
             "0.21",
             "0.21"
@@ -54,7 +66,7 @@
         "2027-01-24"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 2179 kcal a day over Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan, above your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 2179 kcal a day over 7 complete days, above your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -74,6 +86,10 @@
           "additions_undeclared": false,
           "id": "C4",
           "name": "Bol Riz Poulet",
+          "recorded": [
+            "329",
+            "329"
+          ],
           "share": [
             "0.44",
             "0.44"
@@ -83,6 +99,10 @@
           "additions_undeclared": false,
           "id": "C5",
           "name": "Maison Ragoût de Bœuf",
+          "recorded": [
+            "308",
+            "308"
+          ],
           "share": [
             "0.41",
             "0.41"
@@ -92,6 +112,10 @@
           "additions_undeclared": false,
           "id": "C6",
           "name": "Flocons d'Avoine Nature",
+          "recorded": [
+            "84",
+            "84"
+          ],
           "share": [
             "0.11",
             "0.11"
@@ -108,7 +132,7 @@
         "2027-01-24"
       ],
       "id": "F2",
-      "message": "Based on your completed log, your recorded protein averaged 108 g a day over Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan, below your target of 120 g.",
+      "message": "Based on your completed log, your recorded protein averaged 108 g a day over 7 complete days, below your target of 120 g.",
       "rule": "protein_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -128,6 +152,10 @@
           "additions_undeclared": false,
           "id": "C7",
           "name": "Bistrot Gâteau au Chocolat",
+          "recorded": [
+            "266",
+            "266"
+          ],
           "share": [
             "0.44",
             "0.44"
@@ -137,6 +165,10 @@
           "additions_undeclared": false,
           "id": "C8",
           "name": "Rivage Abricot Drink",
+          "recorded": [
+            "259",
+            "259"
+          ],
           "share": [
             "0.43",
             "0.43"
@@ -146,6 +178,10 @@
           "additions_undeclared": false,
           "id": "C9",
           "name": "Maison Ragoût de Bœuf",
+          "recorded": [
+            "56",
+            "56"
+          ],
           "share": [
             "0.09",
             "0.09"
@@ -162,7 +198,7 @@
         "2027-01-24"
       ],
       "id": "F3",
-      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g (at least 86 g recorded on Mon 18 Jan, the highest of 7 days: Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan).",
+      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g every day; the highest day was Mon 18 Jan, with at least 86 g recorded.",
       "rule": "sugars_daily",
       "swaps": [],
       "unknown_for": [],
@@ -201,7 +237,7 @@
     "pace_pct_per_week": "0.5",
     "type": "gain"
   },
-  "hash": "ac1b3646945bec9fb11d066a2d6090b90c5a4cec0464f58e3bf33418d75994aa",
+  "hash": "79cc72dea935c439daac4d3047e244a1b10e58cbacfea059d45d788035d2bf80",
   "schema_version": 1,
   "trend": {
     "kg_end": "67.3",

@@ -26,7 +26,7 @@
         "2026-10-25"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 2010 kcal a day over Mon 19 Oct, Tue 20 Oct, Wed 21 Oct, Thu 22 Oct, Fri 23 Oct, Sat 24 Oct and Sun 25 Oct, around your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 2010 kcal a day over 7 complete days, around your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -46,6 +46,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Orchard Peach Drink",
+          "recorded": [
+            "280",
+            "280"
+          ],
           "share": [
             "0.48",
             "0.48"
@@ -55,6 +59,10 @@
           "additions_undeclared": false,
           "id": "C2",
           "name": "Millbrook Crunchy Cereal",
+          "recorded": [
+            "168",
+            "168"
+          ],
           "share": [
             "0.29",
             "0.29"
@@ -64,6 +72,10 @@
           "additions_undeclared": false,
           "id": "C3",
           "name": "Dairy Lane Vanilla Yogurt",
+          "recorded": [
+            "112",
+            "112"
+          ],
           "share": [
             "0.19",
             "0.19"
@@ -80,7 +92,7 @@
         "2026-10-25"
       ],
       "id": "F2",
-      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g (at least 84 g recorded on Mon 19 Oct, the highest of 7 days: Mon 19 Oct, Tue 20 Oct, Wed 21 Oct, Thu 22 Oct, Fri 23 Oct, Sat 24 Oct and Sun 25 Oct).",
+      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g every day; the highest day was Mon 19 Oct, with at least 84 g recorded.",
       "rule": "sugars_daily",
       "swaps": [
         {
@@ -118,7 +130,7 @@
         "2026-10-25"
       ],
       "id": "F3",
-      "message": "Based on your completed log, your recorded salt was within the WHO guideline of 5 g on each of Mon 19 Oct, Tue 20 Oct, Wed 21 Oct, Thu 22 Oct, Fri 23 Oct, Sat 24 Oct and Sun 25 Oct (at most 2.5 g recorded).",
+      "message": "Based on your completed log, your recorded salt was within the WHO guideline of 5 g on each of your 7 complete days (at most 2.5 g recorded).",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -133,7 +145,7 @@
     "pace_pct_per_week": "0.5",
     "type": "lose"
   },
-  "hash": "87639de0c028d249952673a4b6369a75430d39cef94ea03b5c5f25ca19176e43",
+  "hash": "7434e62d4da770be122d701f3f6d70d35f015541577b8450d70e31d504d13bde",
   "schema_version": 1,
   "trend": {
     "kg_end": "72.1",

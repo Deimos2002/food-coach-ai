@@ -25,7 +25,7 @@
         "2027-01-09"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 2000 kcal a day over Mon 4 Jan, Tue 5 Jan, Wed 6 Jan, Thu 7 Jan, Fri 8 Jan and Sat 9 Jan, around your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 2000 kcal a day over 6 complete days, around your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -50,7 +50,7 @@
         "2027-01-09"
       ],
       "id": "F2",
-      "message": "Based on your completed log, your recorded total sugars (a proxy) was within the WHO guideline of 50 g on each of Mon 4 Jan, Tue 5 Jan, Wed 6 Jan, Thu 7 Jan, Fri 8 Jan and Sat 9 Jan (at most 28 g recorded).",
+      "message": "Based on your completed log, your recorded total sugars (a proxy) was within the WHO guideline of 50 g on each of your 6 complete days (at most 28 g recorded).",
       "rule": "sugars_daily",
       "swaps": [],
       "unknown_for": [],
@@ -69,6 +69,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Rivage Abricot Drink",
+          "recorded": [
+            "7",
+            "7"
+          ],
           "share": [
             "1.00",
             "1.00"
@@ -95,7 +99,7 @@
     "pace_pct_per_week": "0.5",
     "type": "lose"
   },
-  "hash": "beba0de6cdd266271fd0046a6e9d5c89a6d3727308422c1f4844bdc3ef3c971f",
+  "hash": "9d84903080a94c9abcd0cf61e1772035d1aee41ee9a0e7b8e588829d3946385f",
   "schema_version": 1,
   "trend": {
     "kg_end": "72.1",

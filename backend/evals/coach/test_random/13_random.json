@@ -20,6 +20,10 @@
           "additions_undeclared": false,
           "id": "C1",
           "name": "Jardin Salade de Poulet",
+          "recorded": [
+            "3493",
+            "3493"
+          ],
           "share": [
             "0.28",
             "0.28"
@@ -29,6 +33,10 @@
           "additions_undeclared": false,
           "id": "C2",
           "name": "Maison Ragoût de Bœuf",
+          "recorded": [
+            "3276",
+            "3276"
+          ],
           "share": [
             "0.26",
             "0.26"
@@ -38,6 +46,10 @@
           "additions_undeclared": false,
           "id": "C3",
           "name": "Sentier Barre aux Noix",
+          "recorded": [
+            "3143",
+            "3143"
+          ],
           "share": [
             "0.25",
             "0.25"
@@ -54,7 +66,7 @@
         "2027-01-24"
       ],
       "id": "F1",
-      "message": "Based on your completed log, your recorded energy averaged 1774 kcal a day over Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan, below your target of 2000 kcal.",
+      "message": "Based on your completed log, your recorded energy averaged 1774 kcal a day over 7 complete days, below your target of 2000 kcal.",
       "rule": "energy_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -74,6 +86,10 @@
           "additions_undeclared": false,
           "id": "C4",
           "name": "Jardin Salade de Poulet",
+          "recorded": [
+            "329",
+            "329"
+          ],
           "share": [
             "0.46",
             "0.46"
@@ -83,6 +99,10 @@
           "additions_undeclared": false,
           "id": "C5",
           "name": "Maison Ragoût de Bœuf",
+          "recorded": [
+            "224",
+            "224"
+          ],
           "share": [
             "0.31",
             "0.31"
@@ -92,6 +112,10 @@
           "additions_undeclared": false,
           "id": "C6",
           "name": "Sentier Barre aux Noix",
+          "recorded": [
+            "70",
+            "70"
+          ],
           "share": [
             "0.10",
             "0.10"
@@ -108,7 +132,7 @@
         "2027-01-24"
       ],
       "id": "F2",
-      "message": "Based on your completed log, your recorded protein averaged 102 g a day over Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan, below your target of 120 g.",
+      "message": "Based on your completed log, your recorded protein averaged 102 g a day over 7 complete days, below your target of 120 g.",
       "rule": "protein_vs_target",
       "swaps": [],
       "unknown_for": [],
@@ -128,6 +152,10 @@
           "additions_undeclared": false,
           "id": "C7",
           "name": "Laiterie Yaourt Vanille",
+          "recorded": [
+            "112",
+            "112"
+          ],
           "share": [
             "0.31",
             "0.31"
@@ -137,6 +165,10 @@
           "additions_undeclared": false,
           "id": "C8",
           "name": "Sentier Barre aux Noix",
+          "recorded": [
+            "105",
+            "105"
+          ],
           "share": [
             "0.29",
             "0.29"
@@ -146,6 +178,10 @@
           "additions_undeclared": false,
           "id": "C9",
           "name": "Marmite Soupe Tomate",
+          "recorded": [
+            "77",
+            "77"
+          ],
           "share": [
             "0.22",
             "0.22"
@@ -162,7 +198,7 @@
         "2027-01-24"
       ],
       "id": "F3",
-      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g (at least 51 g recorded on Mon 18 Jan, the highest of 7 days: Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan).",
+      "message": "Your recorded values exceed the WHO total sugars (a proxy) guideline of 50 g every day; the highest day was Mon 18 Jan, with at least 51 g recorded.",
       "rule": "sugars_daily",
       "swaps": [],
       "unknown_for": [],
@@ -184,6 +220,10 @@
           "additions_undeclared": false,
           "id": "C10",
           "name": "Marmite Soupe Tomate",
+          "recorded": [
+            "26.6",
+            "26.6"
+          ],
           "share": [
             "0.00",
             "0.58"
@@ -193,6 +233,10 @@
           "additions_undeclared": true,
           "id": "C11",
           "name": "Maison Ragoût de Bœuf",
+          "recorded": [
+            "9.8",
+            null
+          ],
           "share": [
             "0.00",
             null
@@ -202,6 +246,10 @@
           "additions_undeclared": false,
           "id": "C12",
           "name": "Jardin Salade de Poulet",
+          "recorded": [
+            "7",
+            "7"
+          ],
           "share": [
             "0.00",
             "0.15"
@@ -218,7 +266,7 @@
         "2027-01-24"
       ],
       "id": "F4",
-      "message": "Your recorded values exceed the WHO salt guideline of 5 g (at least 6.6 g recorded on Mon 18 Jan, the highest of 7 days: Mon 18 Jan, Tue 19 Jan, Wed 20 Jan, Thu 21 Jan, Fri 22 Jan, Sat 23 Jan and Sun 24 Jan).",
+      "message": "Your recorded values exceed the WHO salt guideline of 5 g every day; the highest day was Mon 18 Jan, with at least 6.6 g recorded.",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -234,7 +282,7 @@
     "pace_pct_per_week": "0.5",
     "type": "lose"
   },
-  "hash": "c127ed039414dfcd91b8e4eef3d14cd51cb20749aa1d9b2b8e659ba4773d8882",
+  "hash": "7f80acca76ba1b16941cc461f1279bbac5c635c05bc749e76fb872ec71a3d2d6",
   "schema_version": 1,
   "trend": {
     "kg_end": "65.9",

@@ -256,6 +256,9 @@ def _fact_json(
             "name": c.name,
             # Shares keep their two places ("0.38"), as quantized by top_contributors.
             "share": [_share(c.share[0]), None if c.share[1] is None else _share(c.share[1])],
+            # Its recorded amount over the fact's days, so a swap's weekly saving can be
+            # computed in code (coach_stats) instead of by the model.
+            "recorded": [dec(c.lower), dec(c.upper)],
             "additions_undeclared": c.product_id in undeclared_ids,
             "item_refs": [
                 {"day": it["day"].isoformat(), "meal_id": it["meal_id"], "item_id": it["item_id"]}
