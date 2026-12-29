@@ -29,7 +29,7 @@ from app.domain.quantity import Unit
 from app.domain.revisions import Action
 from app.domain.values import Nutrient, Source
 from app.main import create_app
-from app.services.search import normalize, search, search_text_for
+from app.services.search import normalize, refresh_search_text, search, search_text_for
 
 pytestmark = pytest.mark.integration
 
@@ -228,6 +228,163 @@ def test_history_boost_orders_results(conn):
     ids = [r["product_id"] for r in results]
     assert p1 in ids and p2 in ids
     assert ids.index(p2) < ids.index(p1)
+
+
+def _foods(conn, *foods: tuple[str, str | None], kcal: int = 50) -> list[int]:
+    """One live food per (name, brand). A brand makes it a packet, with a barcode."""
+    ids = [_catalogue_product(conn, name, brand) for name, brand in foods]
+    _publish_all(conn, {i: {Nutrient.ENERGY_KCAL: catalogue.NutrientValue.point(
+        Decimal(kcal), Source.CIQUAL)} for i in ids})
+    for i, (_, brand) in zip(ids, foods, strict=True):
+        if brand:
+            conn.execute(sa.text("UPDATE product SET barcode = :b WHERE id = :p"),
+                         {"b": f"300{i:010d}", "p": i})
+    return ids
+
+
+def _everyday_name(conn, product_id: int, *names: str) -> None:
+    conn.execute(
+        sa.text("INSERT INTO everyday_food (product_id, names, portion) VALUES (:p, :n, 100)"),
+        {"p": product_id, "n": list(names)},
+    )
+    refresh_search_text(conn, [product_id])
+
+
+def _found(conn, q: str) -> list[int]:
+    return [r["product_id"] for r in search(conn, q)]
+
+
+def test_words_match_in_any_order(conn):
+    dish, other = _foods(conn, ("Riz au poulet", None), ("Riz au lait", None))
+    assert _found(conn, "poulet riz") == _found(conn, "riz poulet") == [dish]
+    assert other in _found(conn, "riz")
+
+
+@pytest.mark.parametrize("q", ["jus d orange", "jus d'orange", "jus d’orange", "jus orange", "JUS ORANGES"])
+def test_apostrophes_small_words_and_plurals_do_not_matter(conn, q):
+    (juice,) = _foods(conn, ("Jus d’orange pressé", "Joker"))
+    assert _found(conn, q) == [juice]
+
+
+@pytest.mark.parametrize(("typed", "name"), [
+    ("yaort", "Yaourt nature"), ("bananne", "Banane"), ("poullet roti", "Poulet rôti"),
+    ("sauman", "Saumon fumé"), ("brocolli", "Brocoli cuit"),
+])
+def test_a_typing_mistake_still_finds_the_food(conn, typed, name):
+    food, _ = _foods(conn, (name, None), ("Semoule", None))
+    assert _found(conn, typed) == [food]
+
+
+def test_a_rare_misspelling_in_the_catalogue_does_not_hide_the_food(conn):
+    wrong, *right = _foods(conn, ("Mozarella", "Marque"), *((f"Mozzarella {n}", None) for n in "abcdefghijk"))
+    found = _found(conn, "mozarella")
+    assert found[0] == wrong and set(right) <= set(found)
+
+
+def test_a_word_no_food_has_is_ignored(conn):
+    (ham,) = _foods(conn, ("Jambon de dinde", None))
+    assert _found(conn, "jambon dinde xqzwv") == [ham]
+    assert _found(conn, "xqzwv") == []
+
+
+def test_when_no_food_has_every_word_the_nearest_come(conn):
+    tuna, sardines, _ = _foods(
+        conn, ("Thon au naturel", None), ("Sardines en boite", None), ("Semoule", None))
+    assert set(_found(conn, "thon boite")) == {tuna, sardines}
+
+
+def test_a_search_for_halal_never_falls_back_to_food_that_does_not_say_so(conn):
+    halal, _, _ = _foods(conn, ("Saucisse de volaille halal", "A"), ("Viande hachée", "B"), ("Viande de porc hachée", "C"))
+    assert _found(conn, "viande hachee halal") == [halal]
+    assert _found(conn, "hallal viande") == [halal]
+
+
+def test_a_word_far_from_any_other_is_not_turned_into_it(conn):
+    _foods(conn, ("Pain de seigle", "Mémé"))
+    assert _found(conn, "msemen") == []
+
+
+def test_a_digit_can_be_part_of_a_name(conn):
+    soda, _ = _foods(conn, ("7 Up", None), ("Pick up", None))
+    assert _found(conn, "7 up") == [soda]
+
+
+def test_a_sentence_is_not_searched_word_by_word(conn):
+    _foods(conn, ("Pain", None), ("Beurre", None))
+    trips = []
+
+    def count(*args):
+        trips.append(args[2])
+
+    sa.event.listen(conn, "before_cursor_execute", count)
+    try:
+        assert _found(conn, "ce matin deux tartines de pain grille du beurre et un grand cafe " * 6) == []
+    finally:
+        sa.event.remove(conn, "before_cursor_execute", count)
+    assert len(trips) <= 4
+
+
+def test_a_word_is_matched_from_its_start(conn):
+    tea, _ = _foods(conn, ("Thé vert", None), ("Menthe", None))
+    assert _found(conn, "the") == [tea]
+
+
+def test_the_plain_food_comes_before_packets_and_mentions(conn):
+    _, _, plain = _foods(conn, ("Huile d'amande", None), ("Amandes", "Sun"), ("Amande, avec peau", None))
+    _everyday_name(conn, plain, "amande", "almond")
+    for q in ("amandes", "amande", "almonds"):
+        assert _found(conn, q)[0] == plain, q
+
+
+def test_a_packet_eaten_often_beats_the_plain_food_of_the_same_name(conn):
+    plain, packet = _foods(conn, ("Skyr", None), ("Skyr", "Danone"))
+    _everyday_name(conn, plain, "skyr")
+    assert _found(conn, "skyr") == [plain, packet]
+    revision = conn.execute(sa.text("SELECT max(id) FROM profile_revision WHERE product_id = :p"), {"p": packet}).scalar_one()
+    _log_meal_item(conn, packet, revision)
+    assert _found(conn, "skyr") == [plain, packet], "once is not often"
+    for _ in range(5):
+        _log_meal_item(conn, packet, revision)
+    assert _found(conn, "skyr") == [packet, plain]
+
+
+def test_a_food_eaten_often_does_not_answer_for_another_word_of_its_name(conn):
+    chickpeas, water = _foods(conn, ("Pois chiche, cuit à l'eau", None), ("Eau de source, embouteillée", None))
+    revision = conn.execute(sa.text(
+        "SELECT max(id) FROM profile_revision WHERE product_id = :p"), {"p": chickpeas}).scalar_one()
+    for _ in range(9):
+        _log_meal_item(conn, chickpeas, revision)
+    assert _found(conn, "eau") == [water, chickpeas]
+
+
+def test_an_everyday_name_counts_as_the_name_of_the_food(conn):
+    packet, plain = _foods(conn, ("Skyr", "Danone"), ("Lait fermenté, riche en protéines", None))
+    _everyday_name(conn, plain, "skyr")
+    assert _found(conn, "skyr") == [plain, packet]
+
+
+def test_the_same_packet_listed_twice_shows_once(conn):
+    _foods(conn, ("Pain complet", "Leclerc"), ("Pain complet", "leclerc"), ("Pain Complet", "Leclerc"))
+    assert len(_found(conn, "pain complet")) == 1
+    other = _foods(conn, ("Pain de mie", "Leclerc"), ("Pain de mie", "Leclerc"))
+    conn.execute(sa.text("UPDATE nutrient_value SET lower = 90, upper = 90 WHERE revision_id = "
+                         "(SELECT max(id) FROM profile_revision WHERE product_id = :p)"), {"p": other[0]})
+    assert set(other) == set(_found(conn, "pain de mie")), "another recipe is another food"
+
+
+def test_a_search_makes_few_trips_to_the_database(conn):
+    _foods(conn, *((f"Yaourt {n}", "Marque") for n in "abcdefghijklmnopqrstuvwxy"))
+    trips = []
+
+    def count(*args):
+        trips.append(args[2])
+
+    sa.event.listen(conn, "before_cursor_execute", count)
+    try:
+        assert len(search(conn, "yaourt")) == 20
+    finally:
+        sa.event.remove(conn, "before_cursor_execute", count)
+    assert len(trips) <= 4
 
 
 def test_dish_defaults_cooking_additions_unanswered(client, conn):
