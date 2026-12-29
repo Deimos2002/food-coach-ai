@@ -77,19 +77,6 @@ export function formatQuantity(q: Quantity): string {
   return formatRange(q.value, q.value, q.unit)
 }
 
-/** Display-only SVG coordinates. Never used for stored weights, trends or targets. */
-export function sparklinePoints(values: Dec[]): string {
-  const numbers = values.map((value) => Number(value))
-  if (!numbers.length || numbers.some((value) => !Number.isFinite(value))) return ''
-  const low = Math.min(...numbers)
-  const high = Math.max(...numbers)
-  return numbers.map((value, index) => {
-    const x = numbers.length === 1 ? 150 : 10 + index * 280 / (numbers.length - 1)
-    const y = high === low ? 30 : 50 - (value - low) * 40 / (high - low)
-    return `${x},${y}`
-  }).join(' ')
-}
-
 /**
  * Display-only total of ingredient values after the user changes their grams: each part's
  * lower/upper is scaled by grams/baseGrams and summed. Unknown (null lower) in any part makes
@@ -117,41 +104,11 @@ export function scaledGrams(grams: Dec, scale: Dec): Dec {
   return Number(scale) === 1 ? grams : String(Math.max(1, Math.round(Number(grams) * Number(scale))))
 }
 
-/** Display-only exact total; an open range or unresolved contribution is unknown. */
-export function nutrientDisplayValue(state: import('./types').NutrientState | undefined, digits?: number): number | null {
-  if (!state || state.unresolved.length || state.unquantified.length || state.additions_undeclared.length || state.recorded.lower === null || state.recorded.upper === null || !sameDecimal(state.recorded.lower, state.recorded.upper)) return null
-  const value = Number(state.recorded.lower)
-  if (!Number.isFinite(value)) return null
-  return digits === undefined ? value : Number(value.toFixed(digits))
-}
-
-/** Display-only average; missing days never silently disappear from the denominator. */
-export function progressAverage(values: (number | null)[]): Dec | null {
-  return !values.length || values.some(value => value === null) ? null : String(values.reduce<number>((sum, value) => sum + (value ?? 0), 0) / values.length)
-}
-
 /** Display-only change in the smoothed trend, never sent to the API. */
 export function trendChange(first: Dec | undefined, last: Dec | undefined): Dec | null {
   if (first === undefined || last === undefined) return null
   const change = Number(last) - Number(first)
   return Number.isFinite(change) ? String(change) : null
-}
-
-/**
- * Display-only reading of a day total. `text` carries "≥" or a range when the total is not exact;
- * `value` is the recorded lower bound, so a bar is never drawn taller than what was logged.
- */
-export function nutrientReading(state: import('./types').NutrientState | undefined, unit: string): { text: string; value: number | null; exact: boolean } {
-  if (!state || state.recorded.lower === null) return { text: '?', value: null, exact: false }
-  const open = state.unresolved.length > 0 || state.unquantified.length > 0 || state.additions_undeclared.length > 0
-  const value = Number(state.recorded.lower)
-  const whole = [state.recorded.lower, state.recorded.upper].map((x) => (x === null || open ? '' : formatDec(x, 0)))
-  return {
-    // A range is only as precise as its width: whole units, "146–149" and not "145,6–149,1".
-    text: whole[0] !== whole[1] ? whole.join('–') : formatRange(state.recorded.lower, open ? null : state.recorded.upper, unit).replace(` ${unit}`, ''),
-    value: Number.isFinite(value) ? value : null,
-    exact: nutrientDisplayValue(state) !== null,
-  }
 }
 
 /** The server rounds weekly averages outwards to whole units, so a gap of one is rounding, not a range. */

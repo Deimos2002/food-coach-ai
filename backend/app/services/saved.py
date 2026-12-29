@@ -23,8 +23,12 @@ from sqlalchemy.engine import Connection
 from app.db import catalogue
 from app.db.tables import product
 from app.domain.identity import SavedItemRef, Status, resolve
+from app.domain.plate import PlateFood, plate
 from app.domain.quantity import QuantitySource, Unit
+from app.domain.values import Range
+from app.services import food_info
 from app.services import logging as logging_svc
+from app.services.day_picture import plate_json
 from app.services.search import refresh_search_text
 
 metadata = sa.MetaData()
@@ -105,7 +109,7 @@ def dec(d: Decimal) -> str:
 
 
 def list_saved_meals(conn: Connection) -> list[dict[str, Any]]:
-    """All saved meals with their items, ordered by name (Task 0: web saved-meal list)."""
+    """All saved meals with their items and their plate, ordered by name."""
     meals = conn.execute(
         sa.select(saved_meal.c.id, saved_meal.c.name).order_by(saved_meal.c.name)
     ).all()
@@ -124,8 +128,12 @@ def list_saved_meals(conn: Connection) -> list[dict[str, Any]]:
         .where(saved_meal_item.c.saved_meal_id.in_(meal_ids))
         .order_by(saved_meal_item.c.id)
     ).all()
+    infos = food_info.load(conn, [r.product_id for r in item_rows])
     items_by_meal: dict[int, list[dict[str, Any]]] = {mid: [] for mid in meal_ids}
+    foods: dict[int, list[PlateFood]] = {mid: [] for mid in meal_ids}
     for row in item_rows:
+        foods[row.saved_meal_id].append(PlateFood(
+            row.name, infos[row.product_id].group, Range.point(row.amount), row.unit))
         items_by_meal[row.saved_meal_id].append(
             {
                 "product_id": row.product_id,
@@ -135,7 +143,8 @@ def list_saved_meals(conn: Connection) -> list[dict[str, Any]]:
             }
         )
     return [
-        {"id": m.id, "name": m.name, "items": items_by_meal[m.id]}
+        {"id": m.id, "name": m.name, "items": items_by_meal[m.id],
+         "plate": plate_json(plate(foods[m.id]))}
         for m in meals
     ]
 

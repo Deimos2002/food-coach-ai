@@ -1,0 +1,26 @@
+.weight-now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; color: var(--soft); font-size: 15px; }
+.weight-now strong { color: var(--ink); font-size: 46px; font-weight: 640; font-stretch: 96%; font-variant-numeric: normal; line-height: 1.1; letter-spacing: -.03em; white-space: nowrap; }
+.weight-form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-top: 14px; }
+.weight-form label { display: grid; gap: 4px; color: var(--soft); font-size: 14px; }
+.weight-form input { width: 150px; padding: 8px 12px; border: 0; border-radius: 10px; background: var(--weft); color: var(--ink); }
+.weight-replace, .weight-more td > div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.weight-replace p, .weight-more p { flex-basis: 100%; }
+
+.weight-chart { height: 156px; margin: 26px 8px 0 38px; }
+.weight-chart u { position: absolute; left: 0; right: -8px; border-top: 1px solid var(--weft); }
+.weight-chart u span { position: absolute; left: -38px; translate: 0 -50%; color: var(--soft); font-size: 13px; line-height: 1; }
+.weight-chart polyline { stroke-width: 2.5; }
+.weigh-in { width: 7px; height: 7px; border-radius: 50%; background: var(--rest); }
+.weight-chart .weigh-in { position: absolute; translate: -50% 50%; }
+.weight-axis { position: relative; height: 22px; margin: 8px 8px 0 38px; color: var(--soft); font-size: 13px; }
+.weight-axis span { position: absolute; }
+.weight-key { display: flex; gap: 18px; margin: 6px 0 0; padding: 0; list-style: none; color: var(--soft); font-size: 14px; }
+.weight-key li { display: flex; align-items: center; gap: 7px; }
+.weight-key .line { width: 16px; height: 2px; background: var(--ink); }
+
+.weight-table td:last-child { width: 1%; padding-right: 0; }
+.weight-table .ui-button { min-width: 44px; padding: 6px 4px; }
+.weight-table .weight-more { border-top: 0; }
+.weight-table .weight-more td { padding: 0 0 14px; text-align: left; white-space: normal; }
+.weight-table .weight-more .ui-button { padding: 10px 16px; }
+.weight-table .weight-form { margin-top: 4px; }

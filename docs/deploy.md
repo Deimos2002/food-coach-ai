@@ -35,7 +35,7 @@ PostgreSQL database, version 18 or older (Neon's free plan is enough: about 140 
    ```
 
 3. Data: `az containerapp job start -g rg-foodcoach-prod -n job-migrate`, then `job-import`, then
-   `job-backup`. Wait for each to succeed before the next. The import takes about 100 minutes.
+   `job-backup`. Wait for each to succeed before the next. The import takes about 70 minutes.
 4. Sign-in: add `https://<app address>/` as a single-page-app redirect address on `Food Coach Web`.
 5. Check: `python backend/scripts/smoke.py https://<app address>`.
 

@@ -15,6 +15,7 @@ class WeightEntry:
 @dataclass(frozen=True)
 class TrendPoint:
     day: date
+    kg: Decimal
     trend: Decimal
     flagged: bool
     suggest_confirm: bool
@@ -39,6 +40,7 @@ def compute_trend(entries: Sequence[WeightEntry]) -> list[TrendPoint]:
         result.append(
             TrendPoint(
                 entry.day,
+                entry.kg,
                 trend.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
                 flagged,
                 suggest_confirm,

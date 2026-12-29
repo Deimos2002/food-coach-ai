@@ -10,6 +10,7 @@ import type {
   MealIdeas,
   ParsedFood,
   SearchResult,
+  Trends,
   ExportResult,
   IsoDay,
   ItemResult,
@@ -247,7 +248,7 @@ export const getProfile = () => apiFetch<Profile>('/profile')
 
 export const putProfile = (body: Profile) => apiFetch<Profile>('/profile', { method: 'PUT', body })
 
-/** 404 when no profile or no weight on or before `day`. */
+/** 404 when no profile or no weight was ever logged. */
 export const getTargets = (day: IsoDay) => apiFetch<Targets>('/targets', { query: { day } })
 
 // --- Saved meals and aliases -------------------------------------------------------------
@@ -277,6 +278,9 @@ export const updateAlias = (id: number, text: string, productId: number) =>
 // --- Week and cards --------------------------------------------------------------------
 
 export const getWeek = (isoWeek: string) => apiFetch<WeekResponse>(`/week/${enc(isoWeek)}`)
+
+/** Twelve weeks, the one of `day` last. */
+export const getTrends = (day: IsoDay) => apiFetch<Trends>('/trends', { query: { day, weeks: 12 } })
 
 /** Reads the ingredients of the best swap candidates on Open Food Facts. */
 export const checkSwaps = (isoWeek: string) =>

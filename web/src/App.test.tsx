@@ -39,14 +39,14 @@ describe('App shell', () => {
     await user.click(screen.getByRole('link', { name: 'Me' }))
 
     expect(
-      await screen.findByRole('heading', { name: 'Me' }),
+      await screen.findByRole('heading', { name: 'Eat healthier.' }),
     ).toBeInTheDocument()
   })
 })
 
 it.each([
   ['/coach', '/week', 'Your coach'], ['/week/2026-W42', '/week', 'Your coach'],
-  ['/progress', '/trends', 'Trends'], ['/weight', '/trends', 'Trends'], ['/settings', '/me', 'Me'],
+  ['/progress', '/trends', 'Weight'], ['/weight', '/trends', 'Weight'], ['/settings', '/me', 'Food rules'],
 ])('redirects the old address %s to %s', async (path, to, heading) => {
   window.history.replaceState(null, '', path)
   render(<App />)

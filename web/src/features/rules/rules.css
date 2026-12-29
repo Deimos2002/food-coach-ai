@@ -4,12 +4,25 @@
 .rule-note--avoid strong { color: var(--danger); }
 .rule-note--unsure { border-color: var(--why); }
 .rule-note--unsure strong { color: var(--why); }
-.food-rules { display: grid; justify-items: start; gap: 12px; }
-.food-rules > p { color: var(--muted); }
-.food-rules fieldset { display: flex; flex-wrap: wrap; gap: 0 24px; min-width: 0; margin: 0; padding: 0; border: 0; }
-.food-rules legend { padding: 0; color: var(--text-h); font-weight: 600; }
-.food-rules label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
-.food-rules fieldset + fieldset label { flex: 1 1 140px; }
-.food-rules input[type="checkbox"] { flex: none; }
-.food-rules .store { display: grid; gap: 6px; }
-.food-rules .store input { min-height: 44px; padding: 10px 12px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+/* Settings: one ruled row each, saved as soon as they are touched. */
+.rules-head { display: flex; align-items: baseline; justify-content: space-between; }
+.rules-head p { color: var(--soft); font-size: 14px; }
+.rows { margin-top: 10px; border-bottom: 1px solid var(--weft); }
+.row, .switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 54px; padding: 5px 0; border: 0; border-top: 1px solid var(--weft); background: none; color: var(--ink); text-align: left; }
+.switch { cursor: pointer; }
+.switch i { flex: none; width: 52px; height: 30px; padding: 3px; border-radius: 15px; background: var(--weft2); transition: background-color 200ms; }
+.switch i::before { content: ''; display: block; width: 24px; height: 24px; border-radius: 50%; background: var(--cloth); transition: transform 200ms var(--ease); }
+.switch[aria-checked="true"] i { background: var(--ink); }
+.switch[aria-checked="true"] i::before { transform: translateX(22px); }
+.row select { max-width: 60%; padding: 0 12px; border: 0; border-radius: 12px; background: var(--weft); color: var(--ink); }
+.allergies { margin-top: 16px; }
+.allergies h3 { margin: 0; font-size: 16px; font-weight: 400; letter-spacing: 0; }
+.allergies p { margin-top: 12px; color: var(--soft); font-size: 15px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.chips button { display: inline-block; padding: 0 14px; border: 0; border-radius: 14px; background: var(--weft); color: var(--ink); font-size: 15px; text-align: left; cursor: pointer; transition: background-color 160ms, color 160ms; }
+.chips button::first-letter { text-transform: uppercase; }
+.chips [aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+@media (forced-colors: active) {
+  .switch i { border: 1px solid; }
+  .switch[aria-checked="true"] i, .chips [aria-pressed="true"] { background: Highlight; }
+}

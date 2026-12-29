@@ -13,28 +13,68 @@ beforeAll(() => server.listen({ onUnhandledRequest: 'error' } as Parameters<type
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 
-it('me shows profile, saved meals, your data, advanced link', async () => {
-  server.use(
-    http.get('*/profile', () => HttpResponse.json({ sex: 'male', birth_year: 1996, height_cm: '178', activity: '1.2', goal: 'lose', pace_pct_per_week: '0.5' })),
-    http.get('*/targets', () => HttpResponse.json({ maintenance_kcal: 2400, kcal: 2100, protein_g: 135 })),
-  )
+const profile = (goal: string) => http.get('*/profile', () => HttpResponse.json({ sex: 'male', birth_year: 1996, height_cm: '178', activity: '1.2', goal, pace_pct_per_week: '0.5' }))
+
+it('opens on the goal and what it means for a day', async () => {
+  server.use(profile('lose'), http.get('*/targets', () => HttpResponse.json({ maintenance_kcal: 2400, kcal: 2100, protein_g: 135 })))
   renderWithProviders(<MePage />)
-  expect(await screen.findByText('Lose')).toBeInTheDocument()
-  expect(await screen.findByText('2100 kcal')).toBeInTheDocument()
-  expect(screen.getByText('135 g')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Edit profile' })).toHaveAttribute('href', '/profile')
-  expect(screen.getByRole('link', { name: /Saved meals/ })).toHaveAttribute('href', '/saved')
+  expect(await screen.findByRole('heading', { level: 1, name: 'Eat healthier and lose weight.' })).toBeInTheDocument()
+  expect(await screen.findByText(/^2\s100 kcal and 135 g of protein a day\.$/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Change goal' })).toHaveAttribute('href', '/profile')
   expect(screen.getByRole('region', { name: 'Your data' })).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: /Advanced/ })).toHaveAttribute('href', '/me/advanced')
+  expect(screen.getByRole('link', { name: 'Advanced' })).toHaveAttribute('href', '/me/advanced')
   expect(screen.queryByRole('region', { name: 'Coach ops' })).not.toBeInTheDocument()
 })
 
-it('missing profile and targets stay unknown with a setup link', async () => {
+it('a steady weight needs no mention', async () => {
+  server.use(profile('maintain'))
   renderWithProviders(<MePage />)
+  expect(await screen.findByRole('heading', { level: 1, name: 'Eat healthier.' })).toBeInTheDocument()
+})
+
+it('without a profile, or without a weight, it says what is missing', async () => {
+  const first = renderWithProviders(<MePage />)
   expect(await screen.findByRole('link', { name: 'Set your targets' })).toHaveAttribute('href', '/profile')
-  const profile = screen.getByRole('region', { name: 'Profile' })
-  expect(within(profile).getByText('? kcal')).toBeInTheDocument()
-  expect(within(profile).getByText('? g')).toBeInTheDocument()
+  first.unmount()
+  server.use(profile('maintain'))
+  renderWithProviders(<MePage />)
+  expect(await screen.findByRole('link', { name: 'Add your weight' })).toHaveAttribute('href', '/profile')
+})
+
+it('touching a rule leaves the rest of the page still', async () => {
+  let asked = 0
+  const rules = { halal: false, no_pork: false, no_alcohol: false, allergens: [] as string[], store: null }
+  let saved = 0
+  server.use(
+    http.get('*/profile', () => { asked++; return HttpResponse.json({ detail: 'no profile' }, { status: 404 }) }),
+    http.get('*/food-rules', () => HttpResponse.json({ ...rules, no_pork: saved > 0, options: [] })),
+    http.put('*/food-rules', () => { saved++; return HttpResponse.json({ ...rules, no_pork: true, options: [] }) }),
+  )
+  renderWithProviders(<MePage />)
+  await screen.findByRole('link', { name: 'Set your targets' })
+  await userEvent.click(await screen.findByRole('switch', { name: 'No pork' }))
+  expect(await screen.findByText('Saved')).toBeInTheDocument()
+  await new Promise((done) => setTimeout(done, 50))
+  expect(asked).toBe(1)
+  expect(screen.getByRole('switch', { name: 'No pork' })).toBeChecked()
+})
+
+it('shows each saved meal with its plate and foods', async () => {
+  server.use(http.get('*/saved-meals', () => HttpResponse.json([{
+    id: 1, name: 'Usual breakfast', items: [{ product_id: 1, name: 'Oats', amount: '60', unit: 'g' }, { product_id: 2, name: 'Banana, raw', amount: '120', unit: 'g' }],
+    plate: { fill: '0.4', slices: [{ name: 'Banana', family: 'veg', group: 'fruit_veg', lower: '120', upper: '120', share: '1', foods: 1, fresh: false }] },
+  }])))
+  const { container } = renderWithProviders(<MePage />)
+  const meal = await screen.findByRole('link', { name: /Usual breakfast/ })
+  expect(meal).toHaveAttribute('href', '/saved')
+  expect(meal).toHaveTextContent('Oats, Banana')
+  // Sized for one meal: 120 g is about half the radius, not the dot it would be on the day's plate.
+  expect(container.querySelector('.small-plate .plate-cut')!.getAttribute('d')).toMatch(/^M0 -49A/)
+})
+
+it('says how to save a meal while there is none', async () => {
+  renderWithProviders(<MePage />)
+  expect(await screen.findByText("None yet. Open a meal's options on Today and choose Save as meal.")).toBeInTheDocument()
 })
 
 it('delete all keeps its confirmation and danger style', async () => {

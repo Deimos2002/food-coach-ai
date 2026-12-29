@@ -29,6 +29,7 @@ from app.domain.identity import ProductState, Status
 from app.domain.quantity import Unit
 from app.domain.values import NutrientValue, Source
 from app.main import create_app
+from app.services import food_info
 
 pytestmark = pytest.mark.integration
 
@@ -234,7 +235,7 @@ def test_a19_edit_typo_recomputes_trend(client):
     assert r2.status_code == 200
     trend = client.get("/weights/trend").json()
     assert len(trend) == 1
-    assert trend[0]["trend"] == "72.50"
+    assert (trend[0]["trend"], trend[0]["kg"]) == ("72.50", "72.5")
 
 
 def test_targets_endpoint_matches_domain_example(client):
@@ -253,6 +254,34 @@ def test_targets_endpoint_matches_domain_example(client):
     body = r.json()
     assert body["kcal"] == 2319
     assert body["protein_g"] == 144
+
+
+def test_days_before_the_first_weigh_in_use_it(client):
+    client.put("/profile", json={
+        "sex": "male", "birth_year": 1996, "height_cm": "180", "activity": "1.55",
+        "goal": "lose", "pace_pct_per_week": "0.5"})
+    assert client.get("/targets", params={"day": "2026-10-01"}).status_code == 404
+    client.put("/weights/2026-10-12", json={"kg": "80"})
+    client.put("/weights/2026-10-13", json={"kg": "90"})
+    earlier = client.get("/targets", params={"day": "2026-10-01"})
+    assert earlier.status_code == 200, earlier.text
+    assert (earlier.json()["kcal"], earlier.json()["protein_g"]) == (2319, 144)
+
+
+def test_saved_meals_come_with_their_plate(client, engine):
+    apple = _catalogue_product(engine, "Pomme", Unit.G, {})
+    lentils = _catalogue_product(engine, "Lentilles", Unit.G, {})
+    with engine.begin() as c:
+        food_info.save(c, [
+            {"product_id": apple, "food_group": "fruit_veg"},
+            {"product_id": lentils, "food_group": "pulses"},
+        ])
+    items = [{"product_id": apple, "amount": "100", "unit": "g"},
+             {"product_id": lentils, "amount": "300", "unit": "g"}]
+    assert client.post("/saved-meals", json={"name": "Mon repas", "items": items}).status_code == 201
+    (meal,) = client.get("/saved-meals").json()
+    assert [(s["family"], s["share"]) for s in meal["plate"]["slices"]] == [
+        ("veg", "0.25"), ("seed", "0.75")]
 
 
 def test_a12_saved_meal_use_blocks_retired_adds_others(client, engine):

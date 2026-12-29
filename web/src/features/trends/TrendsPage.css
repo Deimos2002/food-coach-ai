@@ -1,0 +1,44 @@
+.trends-page section { margin-top: 34px; }
+.split.trends-page > .side { padding-top: 0; }
+.trends-page h1 { margin-top: 8px; }
+.trends-page h2 + p { margin-top: -4px; }
+.trends-error { display: grid; justify-items: start; gap: 16px; margin-top: 18px; }
+
+/* Twelve weeks of the food guide. */
+.weave { font-size: 14px; }
+.weave h3 { margin: 16px 0 4px; color: var(--soft); font-size: 15px; font-weight: 620; }
+.weave-row, .weave-axis { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; gap: 12px; }
+.weave-row > div { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; }
+.weave-row i { position: relative; aspect-ratio: 1; background: radial-gradient(circle, var(--c) calc(var(--q) - .5px), transparent var(--q)), radial-gradient(circle, var(--weft) 69%, transparent 71%); }
+.weave-row i.gap { border-radius: 50%; background: none; box-shadow: inset 0 0 0 1.5px var(--weft); }
+.weave-row i.over::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--ink); border-radius: 50%; }
+.weave-axis { grid-template-columns: 1fr auto; margin-left: 116px; color: var(--soft); font-size: 13px; }
+
+.burn { margin-top: 12px; }
+.burn p { color: var(--soft); font-size: 13px; }
+.burn > div > span { position: relative; display: block; height: 24px; }
+.burn i { position: absolute; top: 7px; height: 10px; background: var(--rest); }
+.burn b { position: absolute; top: 3px; width: 18px; height: 18px; translate: -50% 0; border: 2px solid var(--cloth); border-radius: 50%; background: var(--soft); }
+.burn .yours p { margin-top: 6px; color: var(--ink); font-size: 14px; font-weight: 660; }
+.burn .yours :is(i, b) { background: var(--ink); }
+.burn-axis { position: relative; height: 20px; }
+.burn-axis span { position: absolute; translate: -50% 0; }
+
+.four { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 22px; margin-top: 14px; }
+.four h3 { margin: 0; font-size: 15px; font-weight: 620; }
+.four-goal { display: flex; align-items: center; gap: 7px; color: var(--soft); font-size: 13px; }
+.four-goal::before { content: ''; width: 16px; border-top: 1.5px dashed var(--soft); }
+/* The figure stands to the right of the last week. */
+.four .chart { height: 74px; margin: 4px 46px 0 4px; }
+.four u { position: absolute; inset-inline: 0; border-top: 1.5px dashed var(--soft); }
+.chart-end { position: absolute; max-width: none; margin-left: 10px; translate: 0 50%; font-size: 14px; font-weight: 660; line-height: 1; white-space: nowrap; }
+.chart-axis { display: flex; justify-content: space-between; margin-inline: 4px 46px; border-top: 1px solid var(--weft2); color: var(--soft); font-size: 13px; }
+.open-key { display: flex; align-items: center; gap: 9px; margin-top: 14px; }
+.open-key .chart-dot { position: static; flex: none; translate: none; }
+
+@media (min-width: 960px) {
+  .weave-row { grid-template-columns: 150px minmax(0, 1fr); }
+  .weave-axis { margin-left: 162px; }
+  .trends-page h1 { margin-top: 16px; }
+  .trends-page .side section:first-child { margin-top: 20px; }
+}

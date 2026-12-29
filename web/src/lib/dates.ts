@@ -62,3 +62,7 @@ export function weekLabel(isoWeek: IsoWeek): string {
   const [first, last] = [0, 6].map((i) => new Date(`${daysOfWeek(isoWeek)[i]}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))
   return `${first} – ${last}`
 }
+
+/** A day as a person writes it: "5 Jan", or as `options` ask. */
+export const dateText = (day: IsoDay, options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) =>
+  new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', options)

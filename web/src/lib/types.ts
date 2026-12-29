@@ -301,6 +301,8 @@ export interface WeightEntry {
 
 export interface WeightTrendPoint {
   day: IsoDay
+  /** What the scale said that day; `trend` is the smoothed line through all of them. */
+  kg: Dec
   trend: Dec
   flagged: boolean
   suggest_confirm: boolean
@@ -330,6 +332,7 @@ export interface Targets {
     weigh_ins: number
     plus_minus_kcal: number
     formula_kcal: number
+    formula_plus_minus_kcal: number
   }
 }
 
@@ -405,6 +408,7 @@ export interface SavedMealItem {
 export interface SavedMeal {
   id: number
   name: string
+  plate: PlateView
   items: SavedMealItem[]
 }
 
@@ -539,6 +543,30 @@ export interface WeekResponse {
   guide: { source_url: string; lines: GuideLine[] }
   /** Swap candidates whose ingredients must be read before they can be offered. */
   swaps_to_check?: number
+}
+
+// --- Trends: matches services/trends.py ---------------------------------------------------
+
+export type AverageKey = 'fibre' | 'sugars' | 'saturated_fat' | 'salt'
+
+export interface TrendsWeek {
+  iso_week: IsoWeekStr
+  /** Its Monday. */
+  start: IsoDay
+  logged: boolean
+  complete_days: number
+  guide: Omit<GuideLine, 'days'>[]
+  /** Grams a day over the complete days; null without one. `sure` false: a food's value is unknown. */
+  averages: Record<AverageKey, { lower: Dec; sure: boolean }> | null
+}
+
+export interface Trends {
+  weeks: TrendsWeek[]
+  /** null: needs a profile. */
+  targets: Record<AverageKey, Dec | null>
+  /** The first week compared; null when it is too early to compare. */
+  since: IsoDay | null
+  changes: Partial<Record<AverageKey, 'up' | 'down' | 'unclear'>>
 }
 
 // --- Coach: matches routes_coach.py and coach/service.py -------------------------------
