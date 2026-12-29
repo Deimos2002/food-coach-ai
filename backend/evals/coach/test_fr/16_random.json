@@ -259,7 +259,7 @@
         "2027-01-31"
       ],
       "id": "F4",
-      "message": "Your recorded sugars (milk sugars not counted) was high at the weekend; the highest day was Sat 30 Jan, with at least 101 g.",
+      "message": "Your recorded sugars (milk sugars not counted) went over 100 g at the weekend; the highest day was Sat 30 Jan, with at least 101 g.",
       "rule": "sugars_daily",
       "swaps": [
         {
@@ -312,7 +312,7 @@
     "pace_pct_per_week": "0.5",
     "type": "lose"
   },
-  "hash": "d79d9a8902e5e828485209aaaf1b91015b9a0366aaf8bb256eb4f186997d2006",
+  "hash": "b4cf87fcbb94646a50674463e0c76acb5852df769baed008ba6a71c565925eb2",
   "schema_version": 1,
   "trend": {
     "kg_end": "65.9",

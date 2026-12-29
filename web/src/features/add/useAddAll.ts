@@ -34,7 +34,7 @@ export function useAddAll({ mealId, day, onAdded, onDone }: {
     try {
       for (const row of rows) {
         if (added.has(row.id)) continue
-        const k = `${row.id}:${JSON.stringify(row.payload)}`
+        const k = `${mealId}:${row.id}:${JSON.stringify(row.payload)}`
         if (!keys.current.has(k)) keys.current.set(k, newKey())
         const result = await addItem(mealId, row.payload, keys.current.get(k)!)
         onAdded?.({ ...result, name: row.name })

@@ -12,6 +12,8 @@ import { ProgressPage } from './features/progress/ProgressPage'
 import { localDay } from './lib/dates'
 import type { PickedProduct } from './features/add/ProductSearch'
 import { AddPage } from './features/add/AddPage'
+import { LogBar } from './features/add/LogBar'
+import { FoodTextures } from './features/day/Plate'
 import { CoachPage } from './features/coach/CoachPage'
 import { AppShell } from './ui/AppShell'
 
@@ -21,12 +23,13 @@ function AddRoute() {
   const { day = localDay(), meal = '' } = useParams<{ day: string; meal: string }>()
   const navigate = useNavigate()
   const location = useLocation()
-  const initialProduct = (location.state as { initialProduct?: PickedProduct } | null)?.initialProduct
+  const { initialProduct, scan } = (location.state ?? {}) as { initialProduct?: PickedProduct; scan?: boolean }
   const mealId = Number(meal)
   if (!/^[1-9]\d*$/.test(meal) || !Number.isSafeInteger(mealId)) {
     return <Navigate to={`/day/${day}`} replace />
   }
-  return <AddPage initialProduct={initialProduct} mealId={mealId} day={day} onClose={() => navigate(`/day/${day}`)} />
+  return <AddPage initialProduct={initialProduct} mealId={mealId} day={day} scan={scan}
+    onMeal={(id) => navigate(`/add/${day}/${id}`, { replace: true })} onClose={() => navigate(`/day/${day}`)} />
 }
 
 function AppRoutes() {
@@ -35,11 +38,12 @@ function AppRoutes() {
       <Route path="/" element={<DayPage />} />
       <Route path="/day/:day" element={<DayPage />} />
       <Route path="/add/:day/:meal" element={<AddRoute />} />
-      <Route path="/progress" element={<ProgressPage />} />
-      <Route path="/week" element={<Navigate to="/progress" replace />} />
-      <Route path="/week/:isoWeek" element={<Navigate to="/progress" replace />} />
-      <Route path="/weight" element={<Navigate to="/progress" replace />} />
-      <Route path="/coach" element={<CoachPage />} />
+      <Route path="/week" element={<CoachPage />} />
+      <Route path="/week/:isoWeek" element={<Navigate to="/week" replace />} />
+      <Route path="/coach" element={<Navigate to="/week" replace />} />
+      <Route path="/trends" element={<ProgressPage />} />
+      <Route path="/progress" element={<Navigate to="/trends" replace />} />
+      <Route path="/weight" element={<Navigate to="/trends" replace />} />
       <Route path="/me" element={<MePage />} />
       <Route path="/me/advanced" element={<AdvancedPage />} />
       <Route path="/profile" element={<ProfilePage />} />
@@ -56,7 +60,8 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <AppShell>
+        <FoodTextures />
+        <AppShell bar={<LogBar />}>
           <AppRoutes />
         </AppShell>
       </BrowserRouter>

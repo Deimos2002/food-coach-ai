@@ -111,10 +111,12 @@ def _p(v: str) -> NutrientValue:
     return NutrientValue.point(Decimal(v), Source.LABEL)
 
 
-def _catalogue(engine, products) -> list[int]:
+def _catalogue(engine, products, *, more: bool = False) -> list[int]:
+    """A new catalogue, or with ``more`` further products in the active one."""
     ids = []
     with engine.begin() as c:
-        release = catalogue.create_release(c, f"release {uuid.uuid4().hex[:6]}")
+        release = (c.execute(sa.text("SELECT release_id FROM active_release")).scalar_one() if more
+                   else catalogue.create_release(c, f"release {uuid.uuid4().hex[:6]}"))
         for name, brand, basis, values in products:
             pid = catalogue.insert_product(
                 c, owner="catalogue", kind="product", name=name, brand=brand,
@@ -127,7 +129,8 @@ def _catalogue(engine, products) -> list[int]:
             ids.append(pid)
             if basis is Unit.ML:  # the importer stores a drink's group from its category
                 food_info.save(c, [{"product_id": pid, "food_group": "sugary_drink"}])
-        catalogue.activate_release(c, release)
+        if not more:
+            catalogue.activate_release(c, release)
     return ids
 
 
@@ -447,6 +450,33 @@ def test_feedback_and_ops_stats(seeded, engine):
     assert client.get("/coach/ops?month=2026-13").status_code == 422
 
 
+def test_today_has_the_newest_advice_with_the_last_answer_to_it(seeded, engine):
+    client = _make_client(engine, _settings(), FakeLlmClient(responses=[_valid(seeded)]))
+    # Nothing asked yet: last week has enough complete days to ask about, this one has none.
+    assert client.get("/coach/today?day=2026-10-21").json() == {
+        "iso_week": WEEK, "complete_days": 3, "review": None}
+    review = client.post(f"/coach/weeks/{WEEK}").json()["review"]
+    assert client.get("/coach/today?day=2026-10-21").json()["review"]["feedback"] == [None]
+    for value in ("up", "will_try"):
+        client.post(f"/coach/reviews/{review['id']}/feedback",
+                    json={"suggestion_index": 0, "value": value})
+    for day in ("2026-10-18", "2026-10-21"):  # its own week, and the week after
+        today = client.get(f"/coach/today?day={day}").json()
+        assert today["iso_week"] == WEEK
+        assert today["review"]["suggestions"] == review["suggestions"]
+        assert today["review"]["feedback"] == ["will_try"]
+    assert client.get(f"/coach/weeks/{WEEK}").json()["review"]["feedback"] == ["will_try"]
+    # Two weeks on, that advice is old.
+    assert client.get("/coach/today?day=2026-10-28").json() == {
+        "iso_week": "2026-W44", "complete_days": 0, "review": None}
+
+
+def test_today_counts_the_days_still_needed(setup_client, engine):
+    _seed(setup_client, engine, complete_days=2)
+    assert setup_client.get("/coach/today?day=2026-10-15").json() == {
+        "iso_week": WEEK, "complete_days": 2, "review": None}
+
+
 def test_prompt_sees_only_llm_view(seeded, engine):
     fake = FakeLlmClient(responses=[_valid(seeded)])
     _make_client(engine, _settings(), fake).post(f"/coach/weeks/{WEEK}")
@@ -464,7 +494,8 @@ def test_prompt_sees_only_llm_view(seeded, engine):
 
 def test_region_gate_serves_template_without_call(seeded, engine):
     fake = FakeLlmClient(responses=[_valid(seeded)])
-    settings = _settings(coach_allow_global=False, azure_openai_deployment_type="global")
+    settings = _settings(coach_allow_global=False, azure_openai_deployment_type="global",
+                         azure_openai_endpoint="https://example.invalid")
     client = _make_client(engine, settings, fake)
     r = client.post(f"/coach/weeks/{WEEK}")
     body = r.json()
@@ -474,6 +505,47 @@ def test_region_gate_serves_template_without_call(seeded, engine):
     assert body["message"] == "AI suggestions are off: EU-only processing isn't available yet."
     assert fake.calls == [] and _budget(engine) is None
     assert client.get(f"/coach/weeks/{WEEK}").json()["message"] == body["message"]
+
+
+def test_says_when_no_model_is_connected(seeded, engine):
+    settings = _settings(coach_allow_global=False, azure_openai_endpoint="")
+    body = _make_client(engine, settings, FakeLlmClient(responses=[])).post(
+        f"/coach/weeks/{WEEK}").json()
+    assert body["status"] == "unavailable"
+    assert body["message"] == "No AI model is connected yet, so the coach cannot answer."
+
+
+def test_asking_while_the_coach_is_off_uses_nothing_up(seeded, engine):
+    off = _settings(coach_allow_global=False, azure_openai_endpoint="")
+    nobody = FakeLlmClient(responses=[])
+    assert _make_client(engine, off, nobody).post(f"/coach/weeks/{WEEK}").json()["status"] == "unavailable"
+
+    # Connected now: a plain first question is answered, although the week was asked about.
+    on = _make_client(engine, _settings(), FakeLlmClient(responses=[_valid(seeded), _valid(seeded)]))
+    first = on.post(f"/coach/weeks/{WEEK}").json()
+    assert first["status"] == "ok", first
+
+    # Off again: the advice stays, and the second question is still there afterwards.
+    refused = _make_client(engine, off, nobody).post(f"/coach/weeks/{WEEK}?regenerate=true").json()
+    assert refused["status"] == "unavailable" and refused["message"] == service.NOT_CONNECTED
+    assert refused["review"]["id"] == first["review"]["id"]
+    assert on.get(f"/coach/weeks/{WEEK}").json()["review"]["id"] == first["review"]["id"]
+    second = on.post(f"/coach/weeks/{WEEK}?regenerate=true")
+    assert second.status_code == 200 and second.json()["review"]["generation_no"] == 2
+
+
+def test_a_failed_second_answer_keeps_the_first(seeded, engine):
+    fake = FakeLlmClient(responses=[_valid(seeded), _invalid(seeded), _invalid(seeded)])
+    client = _make_client(engine, _settings(), fake)
+    first = client.post(f"/coach/weeks/{WEEK}").json()["review"]
+    client.post(f"/coach/reviews/{first['id']}/feedback", json={"suggestion_index": 0, "value": "will_try"})
+    failed = client.post(f"/coach/weeks/{WEEK}?regenerate=true").json()
+    assert failed["status"] == "unavailable" and "accuracy checks" in failed["message"]
+    for body in (failed, client.get(f"/coach/weeks/{WEEK}").json()):
+        assert body["review"]["suggestions"] == first["suggestions"]
+        assert body["review"]["feedback"][0] == "will_try"
+    # That question was asked and paid for, so it counts.
+    assert client.post(f"/coach/weeks/{WEEK}?regenerate=true").status_code == 409
 
 
 def test_region_gate_open_for_datazone(seeded, engine):
@@ -519,6 +591,19 @@ class _CostlyClient:
         if self.hook:
             self.hook()
         return LlmResult(self.text, 1000, 500, 7, "fake-model")
+
+
+def test_a_full_supermarket_does_not_silence_the_coach(seeded, engine):
+    """Shop products carry everyday words as names; brands are still caught."""
+    _catalogue(engine, [(n, b, Unit.G, {Nutrient.SUGARS: _p("1")}) for n, b in (
+        ("The", None), ("2", None), ("Lunch bowl", "Sodebo"), ("Days", None), ("High Protein", "Zorvia"),
+        ("Meal replacement", None))], more=True)
+    assert {"meal", "day"} <= service.ordinary_words()  # the texts say "meals" and "days"
+    fake = FakeLlmClient(responses=[_valid(seeded)])
+    body = _make_client(engine, _settings(), fake).post(f"/coach/weeks/{WEEK}").json()
+    assert body["status"] == "ok", _rows(engine, "llm_call")[0]["validation_errors"]
+    with engine.connect() as c:
+        assert "Zorvia" in service.catalogue_names_for(c, "Try the one from Zorvia at lunch")
 
 
 def test_stale_placeholder_releases_its_reservation(seeded, engine, monkeypatch):

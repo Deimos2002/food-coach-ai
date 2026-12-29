@@ -5,8 +5,8 @@ import { ThemeToggle } from './ThemeToggle'
 
 const icons = {
   Today: 'M4 5h16v15H4z M8 3v4 M16 3v4 M4 10h16',
-  Progress: 'M5 20v-7 M12 20V4 M19 20v-11',
-  Coach: 'M4 5h16v11H11l-5 4v-4H4z',
+  Week: 'M4 6h16 M4 12h10 M4 18h13',
+  Trends: 'M4 17l5-5 4 3 7-8',
   Me: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21a8 8 0 0 1 16 0',
 }
 
@@ -14,7 +14,8 @@ function NavIcon({ name }: { name: keyof typeof icons }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24"><path d={icons[name]} /></svg>
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+/** `bar`: what stays on screen on every tab. */
+export function AppShell({ bar, children }: { bar?: ReactNode; children: ReactNode }) {
   const { pathname } = useLocation()
   const section = pathname.split('/')[1] ?? ''
   const todayActive = section === '' || section === 'day' || section === 'add'
@@ -24,10 +25,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Link className="app-brand" to="/">Foodcoach</Link>
         <nav className="app-shell-nav" aria-label="Primary">
           <Link to="/" aria-current={todayActive ? 'page' : undefined}><NavIcon name="Today" />Today</Link>
-          <NavLink to="/progress"><NavIcon name="Progress" />Progress</NavLink>
-          <NavLink to="/coach"><NavIcon name="Coach" />Coach</NavLink>
+          <NavLink to="/week"><NavIcon name="Week" />Week</NavLink>
+          <NavLink to="/trends"><NavIcon name="Trends" />Trends</NavLink>
           <NavLink to="/me"><NavIcon name="Me" />Me</NavLink>
         </nav>
+        {bar}
         <ThemeToggle />
       </header>
       {/* Keyed by section so a page fades in, but moving between days keeps the chart mounted. */}

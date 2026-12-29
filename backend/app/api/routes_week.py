@@ -6,10 +6,11 @@ A rule may cite a card only once it is verified (A37).
 
 from __future__ import annotations
 
-from typing import Any
+from datetime import date
+from typing import Annotated, Any
 
 import sqlalchemy as sa
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from sqlalchemy.engine import Engine
@@ -23,6 +24,7 @@ from app.services import food_info
 from app.services.logging import snapshot_connection
 from app.services.privacy import jsonable
 from app.services.swaps import MAX_LOOKUPS, SwapFinder, look_up
+from app.services.trends import trends
 
 router = APIRouter(dependencies=[Depends(get_current_user)])
 
@@ -101,6 +103,15 @@ def get_week(iso_week: str, engine: Engine = _engine) -> Any:
         "guide": {"source_url": SOURCE_URL, "lines": guide},
         "swaps_to_check": len(finder.unchecked),
     }
+
+
+@router.get("/trends")
+def get_trends(
+    day: date, weeks: Annotated[int, Query(ge=1, le=26)] = 12, engine: Engine = _engine
+) -> Any:
+    """The ``weeks`` weeks up to the one holding ``day``, the user's local date."""
+    with snapshot_connection(engine) as conn:
+        return trends(conn, day, weeks)
 
 
 @router.post("/week/{iso_week}/check-swaps")

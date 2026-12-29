@@ -15,16 +15,14 @@ from datetime import date
 from decimal import Decimal
 
 from app.domain.food_groups import FoodGroup as G
-from app.domain.food_guide import GuideItem, evaluate_guide
+from app.domain.food_guide import FRUIT_VEG_G, GuideItem, evaluate_guide
 from app.domain.values import Nutrient, Range
+from app.domain.week_rules import FIBRE_TARGET_G, SALT_THRESHOLD_G, SUGARS_THRESHOLD_G
 
 D = Decimal
 MEALS = ("breakfast", "lunch", "snack", "dinner")
 _SHARE = {"breakfast": D("0.25"), "lunch": D("0.35"), "snack": D("0.10"), "dinner": D("0.30")}
 _SCALES = (D(1), D("1.25"), D("1.5"), D("0.75"))
-_FRUIT_VEG_G = D(400)
-_FIBRE_G = D(30)
-_SALT_G, _SUGARS_G = D(5), D(100)
 _MAINS = (G.PULSES, G.OILY_FISH, G.FISH, G.POULTRY, G.RED_MEAT, G.PROCESSED_MEAT, G.EGGS)
 _LABEL = {
     "pulses": "Pulses", "fish": "Fish", "oily_fish": "Oily fish",
@@ -33,11 +31,20 @@ _LABEL = {
 
 
 @dataclass(frozen=True)
+class DishFood:
+    name: str
+    group: G | None
+    grams: Decimal
+    nutrients: Mapping[Nutrient, Range | None]  # of those grams; sugars without milk sugar
+
+
+@dataclass(frozen=True)
 class Dish:
     id: int
     name: str
-    foods: tuple[tuple[G | None, Decimal], ...]  # group and grams of each ingredient
-    totals: Mapping[Nutrient, Range | None]  # None is unknown; sugars without milk sugar
+    foods: tuple[DishFood, ...]
+    totals: Mapping[Nutrient, Range | None]  # None is unknown
+    notes: tuple[str, ...] = ()  # what the food rules ask for, such as the kind of meat to buy
 
 
 @dataclass(frozen=True)
@@ -94,8 +101,8 @@ def judge(dish: Dish, need: Need) -> Suggestion | None:
     kcal = one * scale
     score, reasons, cautions = D(0), [], []
 
-    added = [GuideItem(need.day, -1, dish.name, g, Range.point(grams * scale))
-             for g, grams in dish.foods]
+    added = [GuideItem(need.day, -1, dish.name, f.group, Range.point(f.grams * scale))
+             for f in dish.foods]
     before = {x.key: x for x in evaluate_guide(need.week, set())}
     after = {x.key: x for x in evaluate_guide([*need.week, *added], set())}
     days_left = 7 - need.day.weekday()
@@ -119,14 +126,14 @@ def judge(dish: Dish, need: Need) -> Suggestion | None:
                     f"{key.replace('_', ' ')}."
                 )
 
-    greens = sum((grams * scale for g, grams in dish.foods if g is G.FRUIT_VEG), D(0))
+    greens = sum((f.grams * scale for f in dish.foods if f.group is G.FRUIT_VEG), D(0))
     had = sum((i.grams.lower for i in need.week
                if i.day == need.day and i.group is G.FRUIT_VEG), D(0))
-    if greens and had < _FRUIT_VEG_G:
-        score += min(greens, _FRUIT_VEG_G - had) / _FRUIT_VEG_G * 4
+    if greens and had < FRUIT_VEG_G:
+        score += min(greens, FRUIT_VEG_G - had) / FRUIT_VEG_G * 4
         reasons.append(f"{_n(greens)} g of fruit and vegetables (goal: 400 g a day).")
     fibre = _low(dish, Nutrient.FIBRE, scale)
-    score += min(fibre, D(15)) / _FIBRE_G * 4
+    score += min(fibre, D(15)) / FIBRE_TARGET_G * 4
     if fibre >= 6:
         reasons.append(f"{_n(fibre)} g of fibre (goal: 30 g a day).")
     protein = _low(dish, Nutrient.PROTEIN, scale)
@@ -138,9 +145,9 @@ def judge(dish: Dish, need: Need) -> Suggestion | None:
         score -= min(abs(kcal - need.kcal) / need.kcal * 3, D(3))
 
     for nutrient, limit, what in (
-        (Nutrient.SALT, _SALT_G, "salt"),
+        (Nutrient.SALT, SALT_THRESHOLD_G, "salt"),
         (Nutrient.SATURATED_FAT, need.fat_limit, "saturated fat"),
-        (Nutrient.SUGARS, _SUGARS_G, "sugar"),
+        (Nutrient.SUGARS, SUGARS_THRESHOLD_G, "sugar"),
     ):
         amount = _high(dish, nutrient, scale)
         if amount is None:
@@ -162,7 +169,7 @@ def judge(dish: Dish, need: Need) -> Suggestion | None:
 
 
 def _main(dish: Dish) -> G | None:
-    return next((g for g in _MAINS if any(x == g for x, _ in dish.foods)), None)
+    return next((g for g in _MAINS if any(f.group == g for f in dish.foods)), None)
 
 
 def suggest(dishes: Sequence[Dish], need: Need, count: int = 3) -> list[Suggestion]:

@@ -264,7 +264,7 @@
         "2026-11-29"
       ],
       "id": "F4",
-      "message": "Your recorded salt was high every day; the highest day was Mon 23 Nov, with at least 11.6 g.",
+      "message": "Your recorded salt went over 5 g every day; the highest day was Mon 23 Nov, with at least 11.6 g.",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -346,7 +346,7 @@
     "pace_pct_per_week": "0.5",
     "type": "maintain"
   },
-  "hash": "fdf0456708205a168449dc8fc0fa42be4822175f281442aee36e6bcea447164a",
+  "hash": "bf58eb437793b1b7add8ebd8e179c25ad75d4e36bae07e8ae1d8fc37f311d006",
   "schema_version": 1,
   "trend": {
     "kg_end": "77.7",

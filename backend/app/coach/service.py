@@ -23,7 +23,7 @@ column. A placeholder older than ``PENDING_TIMEOUT`` (a crashed worker) is final
 the template with ``fallback_reason='llm_error'``.
 
 Catalogue names for the validator's name check (``catalogue_names_for``): every live
-product whose normalised name has a token of 3+ characters that occurs in the output text
+product or brand whose normalised name has a token of 3+ characters that occurs in the output text
 (spaces removed), or whose whole name occurs in it. This is computed per output, so it is
 bounded by what the model actually wrote, and it is a superset of every name the validator
 could flag except a pair probe made only of two 1-2 character tokens.
@@ -37,6 +37,7 @@ import math
 import re
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from functools import lru_cache
 from typing import Any
 
 import sqlalchemy as sa
@@ -46,6 +47,7 @@ from app.coach import budget
 from app.coach.factsheet import build_fact_sheet, complete_days, llm_view
 from app.coach.knowledge import (
     attach_knowledge,
+    corpus,
     drop_unsupported,
     query_embedder,
     with_sources,
@@ -63,6 +65,7 @@ from app.domain.coach_validator import (
     validate_output,
 )
 from app.domain.food_rules import AVOID, Food, Rules, check
+from app.domain.week_rules import iso_week_of
 from app.services import food_rules
 from app.services.logging import snapshot_connection
 from app.services.privacy import StaleGeneration, jsonable, require_generation
@@ -84,6 +87,7 @@ _KNOWLEDGE_MAX_CHARS = 8000
 # Upper bound on the citation checks: 3 suggestions x 2 passages, each a short prompt.
 _JUDGE_MAX_CHARS = 6 * 2500
 REGION_NOTE = "AI suggestions are off: EU-only processing isn't available yet."
+NOT_CONNECTED = "No AI model is connected yet, so the coach cannot answer."
 # Shown instead of suggestions when the model produced no valid review. There is no static
 # fallback text: a week either gets AI suggestions that passed the checker, or none.
 UNAVAILABLE = {
@@ -261,8 +265,9 @@ def food_rule_errors(suggestions: list[dict], sheet: dict, rules: Rules) -> list
 # --- catalogue names -----------------------------------------------------------------------
 
 _LIVE_NAMES = sa.text(
-    """
-    SELECT DISTINCT p.name FROM product p
+    r"""
+    SELECT DISTINCT unnest(ARRAY[p.name] || regexp_split_to_array(p.brand, '\s*,\s*'))
+    FROM product p
     JOIN product_state ps ON ps.product_id = p.id
     WHERE ps.status = 'active'
       AND (ps.release_id IS NULL
@@ -271,8 +276,18 @@ _LIVE_NAMES = sa.text(
 )
 
 
+@lru_cache
+def ordinary_words() -> frozenset[str]:
+    """The words of the texts the model is given: the prompt and the guideline passages. A
+    supermarket sells products named "The" or "Lunch bowl"; such words alone name no product."""
+    texts = [load_prompt(), *(chunk["text"] for chunk in corpus()[0])]
+    words = set(re.findall(r"[a-z]{2,}", normalize(canon(" ".join(texts)))))
+    return frozenset(words | {w.removesuffix("s") for w in words})
+
+
 def catalogue_names_for(conn: Connection, output_text: str) -> list[str]:
-    """Live product names the validator must check ``output_text`` against (see module doc)."""
+    """Live product and brand names the validator must check ``output_text`` against (see
+    module doc)."""
     hay = spaceless(normalize(canon(output_text)))
     out = []
     for (name,) in conn.execute(_LIVE_NAMES):
@@ -309,8 +324,10 @@ def _review_json(row: Any, settings: Settings) -> dict[str, Any]:
     else:
         reason = row["fallback_reason"] or "llm_error"
         out["status"] = "unavailable"
-        out["message"] = (REGION_NOTE if reason == "none" and not region_allowed(settings)
-                          else UNAVAILABLE[reason])
+        if reason == "none" and not region_allowed(settings):
+            out["message"] = REGION_NOTE if settings.azure_openai_endpoint else NOT_CONNECTED
+        else:
+            out["message"] = UNAVAILABLE[reason]
     return out
 
 
@@ -431,7 +448,7 @@ def _call_llm(
         with engine.connect() as conn:
             names = catalogue_names_for(conn, text)
             rules, _ = food_rules.load(conn)
-        parsed, errors = validate_output(repair(text, view), view, names)
+        parsed, errors = validate_output(repair(text, view), view, names, ordinary_words())
         if parsed is not None and (errors := food_rule_errors(parsed["suggestions"], view, rules)):
             parsed = None
         err_json = [{"code": e.code, "detail": e.detail} for e in errors]
@@ -486,6 +503,15 @@ def generate_review(
         conn.execute(
             sa.text("SELECT pg_advisory_xact_lock(hashtext('coach:' || :w))"), {"w": iso_week}
         )
+        # A question that never reached the model (switched off, no budget) was not used up.
+        conn.execute(
+            sa.text(
+                "DELETE FROM coach_review r WHERE iso_week = :w AND source = 'template' "
+                "AND fallback_reason IN ('none', 'budget') AND prompt_version <> :pending "
+                "AND NOT EXISTS (SELECT 1 FROM llm_call WHERE review_id = r.id)"
+            ),
+            {"w": iso_week, "pending": PENDING},
+        )
         existing = conn.execute(
             sa.text(
                 f"SELECT {_REVIEW_COLS} FROM coach_review WHERE iso_week = :w "
@@ -508,7 +534,7 @@ def generate_review(
                 sa.text(f"SELECT {_REVIEW_COLS} FROM coach_review WHERE id = :id"),
                 {"id": same[0]["id"]},
             ).mappings().one()
-            return _review_json(row, settings)
+            return _shown(conn, row, settings)
         gen_no = 1
         if same:  # regenerate of this sheet: allowed once per week
             if any(r["generation_no"] == 2 for r in existing):
@@ -520,7 +546,7 @@ def generate_review(
                 conn, sheet=sheet, gen_no=gen_no, suggestions=suggestions, source="template",
                 fallback=fallback, prompt_version=PROMPT_VERSION, generation=generation,
             )
-            return _review_json(row, settings)
+            return _shown(conn, row, settings)
 
         if not _coachable(sheet):
             return store([], "none")  # nothing coachable: no LLM call
@@ -572,7 +598,7 @@ def generate_review(
                 ),
                 {**call, "rid": review_id, "pv": PROMPT_VERSION, "dg": generation},
             )
-    return _review_json(row, settings)
+        return _shown(conn, row, settings)
 
 
 # --- read, feedback, ops ------------------------------------------------------------------
@@ -587,11 +613,63 @@ def get_review(engine: Engine, settings: Settings, iso_week: str) -> dict[str, A
             ),
             {"w": iso_week},
         ).mappings().first()
-    if row is None:
-        return None
-    if row["prompt_version"] == PENDING:
-        return {"status": "in_progress"}
-    return _review_json(row, settings)
+        if row is None:
+            return None
+        if row["prompt_version"] == PENDING:
+            return {"status": "in_progress"}
+        return _shown(conn, row, settings)
+
+
+def _shown(conn: Connection, row: Any, settings: Settings) -> dict[str, Any]:
+    """A review as the client sees it. A later question without an answer says why, and
+    leaves the week's earlier advice in place."""
+    out = _review_json(row, settings)
+    if out["status"] == "unavailable":
+        earlier = conn.execute(
+            sa.text(
+                f"SELECT {_REVIEW_COLS} FROM coach_review WHERE iso_week = :w "
+                "AND suggestions <> '[]' ORDER BY generation_no DESC, id DESC LIMIT 1"
+            ),
+            {"w": row["iso_week"]},
+        ).mappings().first()
+        if earlier is not None:
+            out["review"] = _review_json(earlier, settings)["review"]
+    return _with_feedback(conn, out)
+
+
+def _with_feedback(conn: Connection, out: dict[str, Any]) -> dict[str, Any]:
+    """Adds the client's last answer to each suggestion, None where there is none."""
+    review = out["review"]
+    said = dict(conn.execute(
+        sa.text(
+            "SELECT DISTINCT ON (suggestion_index) suggestion_index, value FROM coach_feedback "
+            "WHERE review_id = :r ORDER BY suggestion_index, id DESC"
+        ),
+        {"r": review["id"]},
+    ).all())
+    review["feedback"] = [said.get(i) for i in range(len(review["suggestions"]))]
+    return out
+
+
+def get_today(engine: Engine, settings: Settings, day: date) -> dict[str, Any]:
+    """For the Today screen: the newest advice from this week or the last one. Without any,
+    ``iso_week`` is the week to ask about: the newest one with enough complete days."""
+    weeks = [iso_week_of(d) for d in (day, day - timedelta(days=7))]
+    with engine.connect() as conn:
+        row = conn.execute(
+            sa.text(
+                f"SELECT {_REVIEW_COLS} FROM coach_review WHERE iso_week = ANY(:w) "
+                "AND suggestions <> '[]' ORDER BY iso_week DESC, generation_no DESC, id DESC LIMIT 1"
+            ),
+            {"w": weeks},
+        ).mappings().first()
+        done = {w: complete_days(conn, w) for w in weeks}
+        week = row["iso_week"] if row else next(
+            (w for w in weeks if done[w] >= MIN_COMPLETE_DAYS), weeks[0])
+        return {
+            "iso_week": week, "complete_days": done[week],
+            "review": _with_feedback(conn, _review_json(row, settings))["review"] if row else None,
+        }
 
 
 FEEDBACK_VALUES = ("up", "down", "will_try")

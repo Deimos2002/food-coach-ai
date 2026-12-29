@@ -30,8 +30,9 @@ from app.domain.contributors import ItemContribution, top_contributors
 from app.domain.day_state import DayItem
 from app.domain.day_status import DayStatus
 from app.domain.food_groups import countable_sugars
-from app.domain.food_guide import GuideItem, evaluate_guide
+from app.domain.food_guide import GuideItem, GuideLine, days_brought, evaluate_guide
 from app.domain.item_calc import ItemNutrient
+from app.domain.plate import short_name
 from app.domain.swaps import SwapCandidate
 from app.domain.values import Nutrient, Qualifier, Range
 from app.domain.week_rules import (
@@ -76,6 +77,7 @@ def load_items(conn: Connection, days: list[date]) -> list[dict[str, Any]]:
             meal_item.c.nutrients,
             meal_item.c.qty_lower,
             meal_item.c.qty_upper,
+            meal_item.c.unit,
             product.c.name,
             product.c.kind,
             product.c.owner,
@@ -111,6 +113,7 @@ def load_items(conn: Connection, days: list[date]) -> list[dict[str, Any]]:
             "name": r["name"],
             "nutrients": nutrients,
             "amount": amount,
+            "unit": r["unit"],
             "group": info.group,
             "unresolved_for": COOKING_ADDITION_NUTRIENTS if undeclared else frozenset(),
         })
@@ -331,35 +334,48 @@ def build_fact_sheet(
 def build_guide(conn: Connection, iso_week: str) -> list[dict[str, Any]]:
     """The week against the French food guide, for the Week screen. Decimals as strings."""
     days = iso_week_days(iso_week)
-    complete = set(conn.execute(
+    items = guide_items(load_items(conn, days))
+    brought = days_brought(items, days)
+    return [
+        {
+            **guide_json(x),
+            "days": [
+                {
+                    "day": m.day.isoformat(), "amount": dec(m.amount.quantize(Decimal(1))),
+                    "foods": list(dict.fromkeys(short_name(f) for f in m.foods)),
+                }
+                for m in brought[x.key]
+            ],
+        }
+        for x in evaluate_guide(items, complete_set(conn, days[0], days[-1]))
+    ]
+
+
+def guide_items(items: list[dict[str, Any]]) -> list[GuideItem]:
+    return [GuideItem(i["day"], i["meal_id"], i["name"], i["group"], i["amount"]) for i in items]
+
+
+def guide_json(x: GuideLine) -> dict[str, Any]:
+    return {
+        "key": x.key, "kind": x.kind, "unit": x.unit, "target": dec(x.target),
+        "lower": dec(x.lower.quantize(Decimal(1))),
+        "upper": None if x.upper is None else dec(x.upper.quantize(Decimal(1))),
+        "status": x.status, "foods": list(x.foods),
+    }
+
+
+def complete_set(conn: Connection, first: date, last: date) -> set[date]:
+    return set(conn.execute(
         sa.select(day_table.c.day).where(
-            day_table.c.day.between(days[0], days[-1]),
+            day_table.c.day.between(first, last),
             day_table.c.status == DayStatus.COMPLETE.value,
         )
     ).scalars())
-    items = [
-        GuideItem(it["day"], it["meal_id"], it["name"], it["group"], it["amount"])
-        for it in load_items(conn, days)
-    ]
-    return [
-        {
-            "key": x.key, "kind": x.kind, "unit": x.unit, "target": dec(x.target),
-            "lower": dec(x.lower.quantize(Decimal(1))),
-            "upper": None if x.upper is None else dec(x.upper.quantize(Decimal(1))),
-            "status": x.status, "foods": list(x.foods),
-        }
-        for x in evaluate_guide(items, complete)
-    ]
 
 
 def complete_days(conn: Connection, iso_week: str) -> int:
     days = iso_week_days(iso_week)
-    return conn.execute(
-        sa.select(sa.func.count()).select_from(day_table).where(
-            day_table.c.day.between(days[0], days[-1]),
-            day_table.c.status == DayStatus.COMPLETE.value,
-        )
-    ).scalar_one()
+    return len(complete_set(conn, days[0], days[-1]))
 
 
 def llm_view(sheet: Mapping[str, Any]) -> dict[str, Any]:

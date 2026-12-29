@@ -12,8 +12,8 @@
 .bar--open i { background-image: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--bg) 62%, transparent) 5px 8px); }
 .bar:hover i { background-color: var(--bar-hover); }
 .bar[aria-current] { color: var(--text-h); font-weight: 600; }
-.bar[aria-current] i { background-color: var(--accent); }
-.bar[aria-current]:not(.bar--short, .bar--open) b { color: var(--accent-on); font-weight: 650; }
+.bar[aria-current] i { background-color: var(--ink); }
+.bar[aria-current]:not(.bar--short, .bar--open) b { color: var(--on-ink); font-weight: 650; }
 .bar u { position: absolute; max-width: none; left: -5px; right: -5px; bottom: calc(var(--t) * 100%); border-top: 1px dashed var(--target); transition: bottom 500ms var(--ease); }
 .bar-day { height: 30px; padding-top: 8px; }
 .bars-key { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 12px; color: var(--muted); font-size: 14px; }

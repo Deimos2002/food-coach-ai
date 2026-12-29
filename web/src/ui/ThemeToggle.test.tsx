@@ -1,50 +1,54 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { phonePrefersDark } from '../test/theme'
 import { ThemeToggle } from './ThemeToggle'
 
-beforeEach(() => {
-  localStorage.clear()
-  document.documentElement.removeAttribute('data-theme')
-})
-afterEach(() => { cleanup(); vi.restoreAllMocks() })
+const root = document.documentElement
+const toggle = () => screen.getByRole('button', { name: 'Dark mode' })
+beforeEach(() => { localStorage.clear(); delete root.dataset.theme })
+afterEach(() => { cleanup(); vi.restoreAllMocks(); phonePrefersDark(false) })
 
-it('starts dark, switches modes and remembers the choice', () => {
+it('follows the phone until it is told otherwise', () => {
+  render(<ThemeToggle />)
+  expect(toggle()).toHaveAttribute('aria-pressed', 'false')
+  act(() => phonePrefersDark(true))
+  expect(toggle()).toHaveAttribute('aria-pressed', 'true')
+  expect(root.dataset.theme).toBeUndefined()
+  expect(localStorage).toHaveLength(0)
+})
+
+it('remembers a choice, and forgets it when it matches the phone again', () => {
   const { unmount } = render(<ThemeToggle />)
-  const toggle = screen.getByRole('button', { name: 'Dark mode' })
-  expect(toggle).toHaveAttribute('aria-pressed', 'true')
-  expect(document.documentElement.dataset.theme).toBe('dark')
-  fireEvent.click(toggle)
-  expect(toggle).toHaveAttribute('aria-pressed', 'false')
-  expect(document.documentElement.dataset.theme).toBe('light')
-  expect(localStorage.getItem('foodcoach-theme')).toBe('light')
+  fireEvent.click(toggle())
+  expect(root.dataset.theme).toBe('dark')
   unmount()
   render(<ThemeToggle />)
-  expect(screen.getByRole('button', { name: 'Dark mode' })).toHaveAttribute('aria-pressed', 'false')
-  fireEvent.click(screen.getByRole('button', { name: 'Dark mode' }))
-  expect(document.documentElement.dataset.theme).toBe('dark')
+  expect(toggle()).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(toggle())
+  expect(root.dataset.theme).toBeUndefined()
+  expect(localStorage).toHaveLength(0)
 })
 
-it('ignores invalid stored themes', () => {
-  localStorage.setItem('foodcoach-theme', 'orange')
+it('ignores the dark mode the old app saved without being asked', () => {
+  localStorage.setItem('foodcoach-theme', 'dark')
   render(<ThemeToggle />)
-  expect(document.documentElement.dataset.theme).toBe('dark')
+  expect(toggle()).toHaveAttribute('aria-pressed', 'false')
 })
 
 it('still switches when browser storage is unavailable', () => {
-  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw Error('blocked') })
-  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw Error('blocked') })
+  for (const method of ['getItem', 'setItem', 'removeItem'] as const) vi.spyOn(Storage.prototype, method).mockImplementation(() => { throw Error('blocked') })
   render(<ThemeToggle />)
-  fireEvent.click(screen.getByRole('button', { name: 'Dark mode' }))
-  expect(document.documentElement.dataset.theme).toBe('light')
+  fireEvent.click(toggle())
+  expect(root.dataset.theme).toBe('dark')
 })
 
-it('matches the mobile browser color to the selected appearance', () => {
+it('matches the browser bar to a chosen theme', () => {
   const meta = document.createElement('meta')
   meta.name = 'theme-color'
   document.head.append(meta)
   render(<ThemeToggle />)
-  expect(meta.content).toBe('#0c0c0d')
-  fireEvent.click(screen.getByRole('button', { name: 'Dark mode' }))
-  expect(meta.content).toBe('#f3f3f4')
+  expect(meta.content).toBe('#fffdfb')
+  fireEvent.click(toggle())
+  expect(meta.content).toBe('#1b1413')
   meta.remove()
 })

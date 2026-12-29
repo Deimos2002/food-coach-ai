@@ -21,8 +21,8 @@ import type {
   MealView,
 } from '../../lib/types'
 import { ItemRow } from './ItemRow'
+import { MEAL_NAMES as LABELS } from './mealFor'
 
-const LABELS: Record<MealType, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack' }
 
 export interface MealCardProps {
   mealType: MealType

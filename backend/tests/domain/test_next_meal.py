@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from app.domain.food_groups import FoodGroup as G
 from app.domain.food_guide import GuideItem
-from app.domain.next_meal import Dish, Need, judge, meal_kcal, suggest
+from app.domain.next_meal import Dish, DishFood, Need, judge, meal_kcal, suggest
 from app.domain.values import Nutrient as N
 from app.domain.values import Range
 
@@ -15,7 +15,7 @@ KCAL = D(650)
 def dish(id, name, foods, kcal=600, salt="1", fibre="5", protein="25", sat="3", sugars="8"):
     values = {N.ENERGY_KCAL: kcal, N.SALT: salt, N.FIBRE: fibre, N.PROTEIN: protein,
               N.SATURATED_FAT: sat, N.SUGARS: sugars}
-    return Dish(id, name, tuple((g, D(x)) for g, x in foods),
+    return Dish(id, name, tuple(DishFood("x", g, D(x), {}) for g, x in foods),
                 {n: None if v is None else Range.point(D(v)) for n, v in values.items()})
 
 

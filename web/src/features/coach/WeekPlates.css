@@ -1,0 +1,13 @@
+.week-plates .table-cloth { max-width: none; margin: 12px calc(var(--gut) * -1) 0; }
+.seven-plates { display: grid; grid-template-columns: repeat(4, 1fr); justify-items: center; gap: 14px 6px; width: 100%; padding: 20px var(--gut) 16px; }
+.seven-plates button { display: grid; justify-items: center; gap: 6px; width: 100%; max-width: 82px; padding: 0; border: 0; background: none; color: var(--ink); font-size: 14px; font-weight: 600; cursor: pointer; }
+.seven-plates button > span { padding: 1px 9px; border-radius: 10px; background: var(--clothbase); }
+.seven-plates [aria-expanded="true"] > span { background: var(--ink); color: var(--on-ink); }
+.seven-plates :disabled { opacity: .75; cursor: default; }
+.week-plates-note { min-height: 3em; margin-top: 12px; font-size: 15px; }
+.week-plates-note b { font-weight: 640; }
+@media (min-width: 640px) { .seven-plates { grid-template-columns: repeat(7, 1fr); } }
+@media (min-width: 960px) {
+  .week-plates .table-cloth { margin-inline: 0; }
+  .seven-plates { padding-inline: 20px; }
+}

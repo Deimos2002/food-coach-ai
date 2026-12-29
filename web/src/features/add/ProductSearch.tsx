@@ -56,7 +56,10 @@ export function ProductSearch({
   onPickSaved,
   onAdded,
   busy,
+  scan = false,
 }: {
+  /** Opens on the camera. */
+  scan?: boolean
   onPick: (p: PickedProduct) => void
   /** A meal-template result was picked. */
   onPickMeal?: (templateId: number) => void
@@ -82,7 +85,7 @@ export function ProductSearch({
     enabled: term.length >= 2,
   })
   const input = useRef<HTMLInputElement>(null)
-  const [scanning, setScanning] = useState(false)
+  const [scanning, setScanning] = useState(scan)
   const reads = onAdded !== undefined && mealId !== undefined && day !== undefined
   const sentence = useQuery({
     queryKey: ['parse', term],

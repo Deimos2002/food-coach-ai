@@ -19,6 +19,7 @@ from app.domain.food_groups import FoodGroup as G
 from app.domain.values import Range
 
 SOURCE_URL = "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite"
+FRUIT_VEG_G = Decimal(400)  # a day
 _UNKNOWN = (None, G.DISH)
 # A serving that counts once: about a third of a usual portion, so a garnish does not count.
 _SERVING = {
@@ -48,9 +49,18 @@ class GuideLine:
     foods: tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class DayMark:
+    """What one day brought to one line: grams, meals with a serving, or 1 for a day that counts."""
+
+    day: date
+    amount: Decimal
+    foods: tuple[str, ...]
+
+
 # key, kind, unit, target per week (per day for g_per_day), groups
 _LINES: tuple[tuple[str, str, str, Decimal, frozenset[G]], ...] = (
-    ("fruit_veg", "reach", "g_per_day", Decimal(400), frozenset({G.FRUIT_VEG})),
+    ("fruit_veg", "reach", "g_per_day", FRUIT_VEG_G, frozenset({G.FRUIT_VEG})),
     ("pulses", "reach", "times", Decimal(2), frozenset({G.PULSES})),
     ("fish", "reach", "times", Decimal(2), frozenset({G.FISH, G.OILY_FISH})),
     ("oily_fish", "reach", "times", Decimal(1), frozenset({G.OILY_FISH})),
@@ -76,6 +86,24 @@ def _count(items: Sequence[GuideItem], groups: frozenset[G], unit: str) -> set:
             totals.setdefault(key(i), Decimal(0))
             totals[key(i)] += i.grams.lower / _SERVING[i.group]
     return {k for k, portions in totals.items() if portions >= 1}
+
+
+def days_brought(items: Sequence[GuideItem], days: Sequence[date]) -> dict[str, list[DayMark]]:
+    """For each line, what each of ``days`` is known to have brought."""
+    out: dict[str, list[DayMark]] = {}
+    for key, _, unit, _, groups in _LINES:
+        marks = []
+        for day in days:
+            mine = [i for i in items if i.day == day and i.group in groups]
+            if unit in ("times", "days"):
+                sure = _count(mine, groups, unit)
+                mine = [i for i in mine if (i.meal_id if unit == "times" else i.day) in sure]
+                amount = Decimal(len(sure))
+            else:
+                amount = sum((i.grams.lower for i in mine), Decimal(0))
+            marks.append(DayMark(day, amount, _foods(mine)))
+        out[key] = marks
+    return out
 
 
 def _status(kind: str, target: Decimal, lower: Decimal, upper: Decimal | None) -> str:

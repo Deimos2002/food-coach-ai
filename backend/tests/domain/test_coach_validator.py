@@ -310,6 +310,44 @@ def test_homoglyph_and_zero_width_wording_rejected():
         assert "wording" in _codes(errors), repr(body)
 
 
+def test_everyday_words_are_not_product_names():
+    """A supermarket catalogue holds products called "The", "2" or "Lunch bowl"."""
+    shelf = ["The", "Thé", "2", "Day", "Lunch bowl Riz 250g", "Port salut", "High protéines 90",
+             "Sour Cream & Onion chips", "Meal replacement, low calorie", "Water - mini"]
+    ordinary = frozenset(["the", "day", "days", "lunch", "bowl", "high", "protein", "meal", "sour", "cream", "water"])
+    output = _out(_s("A portion of plain yogurt or water at lunch on more days is one good meal."
+                     + AIM_F1))
+    assert "name" in _codes(validate_output(output, _sheet(f1_swap=False), shelf)[1])
+    assert validate_output(output, _sheet(f1_swap=False), shelf, ordinary)[1] == []
+    # A real product among them is still caught, by its own word.
+    brand = _out(_s("Have a Lunch bowl by Sodebo." + AIM_F1))
+    assert "name" in _codes(validate_output(brand, _sheet(f1_swap=False), [*shelf, "Sodebo"], ordinary)[1])
+
+
+def test_meal_words_are_not_product_names():
+    shelf = ["Lunch Bowl Riz", "Breakfast biscuits", "Dinner rolls", "Snack bar", "Glass noodles"]
+    output = _out(_s("Pour a glass of plain yogurt at breakfast, lunch or dinner, or as a snack."
+                     + AIM_F1))
+    assert validate_output(output, _sheet(f1_swap=False), shelf)[1] == []
+    named = _out(_s("Have dinner rolls." + AIM_F1))
+    assert "name" in _codes(validate_output(named, _sheet(f1_swap=False), shelf)[1])
+
+
+def test_a_name_is_never_found_inside_other_words():
+    shelf = ["Deli", "Haricot Vert", "les", "pain complet E. Leclerc"]
+    output = _out(_s("Move it over the week, on every complete day; less is a good model." + AIM_F1))
+    assert validate_output(output, _sheet(f1_swap=False), shelf)[1] == []
+
+
+def test_a_cited_food_may_be_called_by_its_short_name():
+    tuna = {"id": "C3", "name": "Tuna, canned in brine, drained", "share": ["0.1", "0.1"]}
+    sheet = _sheet(f1_swap=False, extra_contrib=tuna)
+    shelf = ["Tuna salad with corn", "Tuna Rillettes"]
+    assert validate_output(_out(_s("Have less tuna." + AIM_F1)), sheet, shelf)[1] == []
+    assert "name" in _codes(
+        validate_output(_out(_s("Have tuna rillettes." + AIM_F1)), sheet, shelf)[1])
+
+
 def test_spaceless_uncited_name_variants_rejected():
     for body in ("Cut Red-Bull.", "Cut RedBull.", "Cut Red\u200bBull."):
         _, errors = _run(_s(body, fact_ids=("F2",)))

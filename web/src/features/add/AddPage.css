@@ -4,7 +4,7 @@
   min-height: 44px; padding: 10px 12px; background: var(--surface); color: var(--text-h); border: 1px solid var(--border); border-radius: var(--radius);
 }
 /* Two classes so it wins over the shared input rule above. */
-.add-page .product-search > input[type="search"] { width: 100%; min-height: 72px; padding: 0; border: 0; border-bottom: 2px solid var(--text-h); border-radius: 0; outline: 0; background: none; font-size: clamp(26px, 3.4vw, 42px); font-weight: 650; font-stretch: 125%; letter-spacing: -.02em; }
+.add-page .product-search > input[type="search"] { width: 100%; min-height: 72px; padding: 0; border: 0; border-bottom: 2px solid var(--text-h); border-radius: 0; outline: 0; background: none; font-size: clamp(26px, 3.4vw, 42px); font-weight: 650; font-stretch: 96%; letter-spacing: -.02em; }
 .product-search > input::placeholder { color: var(--muted); opacity: .7; }
 .product-search .ui-tabs { margin-block: 18px 8px; }
 .product-search > p { padding-block: 16px; color: var(--muted); }
@@ -60,3 +60,4 @@ input[type=checkbox] { width: 22px; height: 22px; min-height: 22px; margin: 0; a
 .sentence-meal small { color: var(--muted); font-size: 14px; }
 .sentence-meal select { max-width: 100%; }
 .sentence-meal li > .rule-note { grid-column: 1 / -1; }
+.meal-switch { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }

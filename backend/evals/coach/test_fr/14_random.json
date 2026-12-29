@@ -289,7 +289,7 @@
         "2027-01-31"
       ],
       "id": "F5",
-      "message": "Your recorded salt was high every day; the highest day was Mon 25 Jan, with at least 9.4 g.",
+      "message": "Your recorded salt went over 5 g every day; the highest day was Mon 25 Jan, with at least 9.4 g.",
       "rule": "salt_daily",
       "swaps": [
         {
@@ -383,7 +383,7 @@
     "pace_pct_per_week": "0.5",
     "type": "gain"
   },
-  "hash": "b328e2ad60d6a89b7c9932340b3c24357b6051861d60a748b43208289ad31fe8",
+  "hash": "71b442330997f25cb83ed1b240e8a1a2c71d8a95b8a84ba4b5121cdc6b5d6622",
   "schema_version": 1,
   "trend": {
     "kg_end": "87.3",

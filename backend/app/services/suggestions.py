@@ -10,15 +10,15 @@ from typing import Any
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
-from app.coach.factsheet import load_items
+from app.coach.factsheet import guide_items, load_items
+from app.domain.day_goals import saturated_fat_g
 from app.domain.food_groups import countable_sugars
-from app.domain.food_guide import GuideItem
 from app.domain.food_rules import OK, check_all
-from app.domain.next_meal import Dish, Need, meal_kcal, suggest
+from app.domain.next_meal import Dish, DishFood, Need, meal_kcal, suggest
 from app.domain.values import Nutrient, Range
 from app.services import food_info, food_rules
+from app.services.day_picture import picture, targets_or_none
 from app.services.logging import meal, meal_item
-from app.services.profile import ProfileError, get_targets
 
 _USED = (
     Nutrient.ENERGY_KCAL, Nutrient.PROTEIN, Nutrient.FIBRE, Nutrient.SALT, Nutrient.SUGARS,
@@ -61,37 +61,34 @@ def dishes(conn: Connection, meal_type: str) -> tuple[list[Dish], int]:
     out, left_out = [], 0
     for template_id, by_item in foods.items():
         items = list(by_item.values())
-        if check_all([infos[p].food for p, _ in items], rules).status != OK:
+        verdict = check_all([infos[p].food for p, _ in items], rules)
+        if verdict.status != OK:
             left_out += 1
             continue
-        totals: dict[Nutrient, Range | None] = {}
-        for n in _USED:
-            parts = []
-            for p, g in items:
+        parts = []
+        for p, g in items:
+            nutrients: dict[Nutrient, Range | None] = {}
+            for n in _USED:
                 per_100 = values[p].get(n)
-                if per_100 is None:
-                    parts = None
-                    break
-                part = Range(
-                    per_100.lower * g / 100,
-                    None if per_100.upper is None else per_100.upper * g / 100,
-                )
-                if n is Nutrient.SUGARS:
+                part = None if per_100 is None else per_100.scale(g / 100, g / 100)
+                if part is not None and n is Nutrient.SUGARS:
                     part = countable_sugars(part, Range.point(g), infos[p].milk_sugar)
-                parts.append(part)
-            totals[n] = None if parts is None else Range(
-                sum((x.lower for x in parts), Decimal(0)),
-                None if any(x.upper is None for x in parts)
-                else sum((x.upper for x in parts), Decimal(0)),
-            )
-        out.append(Dish(template_id, names[template_id],
-                        tuple((infos[p].group, g) for p, g in items), totals))
+                nutrients[n] = part
+            parts.append(DishFood(infos[p].name, infos[p].group, g, nutrients))
+        totals = {
+            n: None if any(x.nutrients[n] is None for x in parts)
+            else sum((x.nutrients[n] for x in parts), Range.point(Decimal(0)))
+            for n in _USED
+        }
+        out.append(Dish(template_id, names[template_id], tuple(parts), totals,
+                        tuple(verdict.notes)))
     return out, left_out
 
 
-def _need(conn: Connection, day: date, meal_type: str) -> Need:
-    monday = day - timedelta(days=day.weekday())
-    items = load_items(conn, [monday, day])
+def _need(
+    conn: Connection, day: date, meal_type: str, items: list[dict[str, Any]],
+    targets: dict[str, Any] | None,
+) -> Need:
     eaten: dict[Nutrient, Decimal] = defaultdict(Decimal)
     for it in items:
         if it["day"] == day:
@@ -99,10 +96,6 @@ def _need(conn: Connection, day: date, meal_type: str) -> Need:
                 value = it["nutrients"].get(n)
                 if value is not None and value.known and value.range is not None:
                     eaten[n] += value.range.lower
-    try:
-        targets = get_targets(conn, day)
-    except ProfileError:
-        targets = None
     target = Decimal(targets["kcal"]) if targets and targets["kcal"] else None
     recent = conn.execute(
         sa.select(meal_item.c.dish).join(meal, meal.c.id == meal_item.c.meal_id).where(
@@ -119,20 +112,23 @@ def _need(conn: Connection, day: date, meal_type: str) -> Need:
     return Need(
         day=day,
         kcal=meal_kcal(target, eaten[Nutrient.ENERGY_KCAL], meal_type, done) if target else None,
-        fat_limit=target * Decimal("0.12") / 9 if target else None,
+        fat_limit=saturated_fat_g(target) if target else None,
         protein_left=(
             Decimal(targets["protein_g"]) - eaten[Nutrient.PROTEIN]
             if targets and targets["protein_g"] else None
         ),
         eaten=eaten,
-        week=[GuideItem(i["day"], i["meal_id"], i["name"], i["group"], i["amount"]) for i in items],
+        week=guide_items(items),
         recent=frozenset(recent),
     )
 
 
 def suggestions(conn: Connection, day: date, meal_type: str) -> dict[str, Any]:
     options, left_out = dishes(conn, meal_type)
-    need = _need(conn, day, meal_type)
+    items = load_items(conn, [day - timedelta(days=day.weekday()), day])
+    targets = targets_or_none(conn, day)
+    need = _need(conn, day, meal_type, items, targets)
+    today = [i for i in items if i["day"] == day]
     return {
         "meal_kcal": None if need.kcal is None else need.kcal.quantize(Decimal(1)),
         "left_out": left_out,
@@ -141,6 +137,9 @@ def suggestions(conn: Connection, day: date, meal_type: str) -> dict[str, Any]:
                 "template_id": s.dish.id, "name": s.dish.name, "scale": s.scale,
                 "kcal": s.kcal.quantize(Decimal(1)),
                 "reasons": list(s.reasons), "cautions": list(s.cautions),
+                "notes": list(s.dish.notes),
+                # The day as it would be with this dish added.
+                **picture(today, targets, s.dish.foods, s.scale),
             }
             for s in suggest(options, need)
         ],

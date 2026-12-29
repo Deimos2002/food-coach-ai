@@ -38,6 +38,7 @@ import type {
   CoachFeedback,
   CoachFeedbackValue,
   CoachOpsResponse,
+  CoachToday,
 } from './types'
 
 export class ApiError extends Error {
@@ -287,6 +288,8 @@ export const verifyCard = (id: string) => apiFetch<GuidelineCard>(`/cards/${enc(
 export const unverifyCard = (id: string) => apiFetch<GuidelineCard>(`/cards/${enc(id)}/unverify`, { method: 'POST' })
 
 export const getCoachReview = (isoWeek: string) => apiFetch<CoachResponse>(`/coach/weeks/${enc(isoWeek)}`)
+
+export const getCoachToday = (day: IsoDay) => apiFetch<CoachToday>('/coach/today', { query: { day } })
 
 export const generateCoachReview = (isoWeek: string, regenerate = false) =>
   apiFetch<CoachResponse>(`/coach/weeks/${enc(isoWeek)}`, { method: 'POST', query: { regenerate } })

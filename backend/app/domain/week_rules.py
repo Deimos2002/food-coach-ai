@@ -89,6 +89,11 @@ def iso_week_days(iso_week: str) -> list[date]:
     return [monday + timedelta(days=i) for i in range(7)]
 
 
+def iso_week_of(day: date) -> str:
+    year, week, _ = day.isocalendar()
+    return f"{year}-W{week:02d}"
+
+
 def _fmt(d: Decimal) -> str:
     return format(d.normalize(), "f")
 
@@ -236,6 +241,8 @@ def _limit_rule(days: Sequence[WeekDay], nutrient: Nutrient, card: Card | None) 
         values = {"recorded_lower": lo_s, "threshold": _fmt(top[2]), "unit": "g",
                   "days_exceeding": str(len(exceeding))}
         t_s = _fmt(top[2])
+        # Told with one decimal, rounded the way that keeps "at least" true.
+        lo_s = _fmt(top[1].recorded.lower.quantize(Decimal("0.1"), ROUND_FLOOR))
         if len(exceeding) == 1:
             where = f"on {_day(top[0].day)}"
         else:
@@ -255,7 +262,7 @@ def _limit_rule(days: Sequence[WeekDay], nutrient: Nutrient, card: Card | None) 
             message = f"Your recorded {label} reached at least {lo_s} g {where}."
         else:
             message = (
-                f"Your recorded {label} was high {group}; the highest day was "
+                f"Your recorded {label} went over {t_s} g {group}; the highest day was "
                 f"{_day(top[0].day)}, with at least {lo_s} g."
             )
         return {"claim": "exceeds", "values": values, "days": dates, "message": message}
@@ -266,6 +273,7 @@ def _limit_rule(days: Sequence[WeekDay], nutrient: Nutrient, card: Card | None) 
         hi_s = _fmt(max(e[1].recorded.upper for e in complete))
         t_s = _fmt(min(e[2] for e in complete))
         values = {"recorded_upper": hi_s, "threshold": t_s, "unit": "g"}
+        hi_s = _fmt(max(e[1].recorded.upper for e in complete).quantize(Decimal("0.1"), ROUND_CEILING))
         if verified:
             message = (
                 f"Based on your completed log, your recorded {label} was within the "

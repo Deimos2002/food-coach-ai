@@ -12,7 +12,7 @@
 .progress-targets > div { display: flex; justify-content: space-between; gap: 8px; }
 .progress-targets dd { margin: 0; }
 .weight-stats { display: flex; flex-wrap: wrap; gap: 8px 40px; margin: 14px 0 20px; color: var(--muted); font-size: 15px; }
-.weight-stats strong { display: block; color: var(--text-h); font-size: 34px; font-weight: 650; font-stretch: 125%; letter-spacing: -.03em; line-height: 1.2; }
+.weight-stats strong { display: block; color: var(--text-h); font-size: 34px; font-weight: 650; font-stretch: 96%; letter-spacing: -.03em; line-height: 1.2; }
 .weight-trend { width: 100%; height: auto; margin-block: 24px 8px; color: var(--text-h); overflow: visible; }
 .weight-trend polyline { stroke-linejoin: round; vector-effect: non-scaling-stroke; animation: draw 900ms var(--ease) backwards; }
 @keyframes draw { from { clip-path: inset(-10px 100% -10px 0); } to { clip-path: inset(-10px 0 -10px 0); } }

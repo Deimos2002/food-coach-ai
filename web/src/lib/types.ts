@@ -49,6 +49,8 @@ export interface ItemNutrient {
 export interface ItemView {
   item_id: number
   name: string
+  group?: string | null
+  family?: Family
   requested_product_id: number
   resolved_product_id: number
   profile_revision_id: number
@@ -76,7 +78,55 @@ export interface NutrientState {
   log_complete: boolean
 }
 
-export interface DayView {
+/** The food colours: fruit and veg; grains, beans and nuts; fish; what to keep low; the rest. */
+export type Family = 'veg' | 'seed' | 'fish' | 'limit' | 'rest'
+
+export interface PlateSlice {
+  /** null: several small foods of one colour. */
+  name: string | null
+  family: Family
+  group: string | null
+  lower: Dec
+  upper: Dec | null
+  share: Dec
+  foods: number
+  /** Part of an idea being tried, not eaten. */
+  fresh: boolean
+}
+
+export interface PlateView {
+  /** Radius of the helping, 0 to 1 of the plate. */
+  fill: Dec
+  slices: PlateSlice[]
+}
+
+export interface GoalLine {
+  key: 'fruit_veg' | 'fibre' | 'protein' | 'sugars' | 'saturated_fat' | 'salt'
+  kind: 'reach' | 'limit'
+  unit: string
+  /** null: needs a profile. */
+  target: Dec | null
+  lower: Dec
+  /** null: a food's value is unknown. */
+  upper: Dec | null
+  left: Dec | null
+  status: 'met' | 'over' | 'open'
+  /** False when the day could hold noticeably more than the log proves. */
+  sure: boolean
+}
+
+export interface DayGoals {
+  energy: { eaten: Dec; target: Dec | null; left: Dec | null; sure: boolean }
+  lines: GoalLine[]
+}
+
+/** A day ready to draw: every figure is computed by the server. */
+export interface DayPicture {
+  plate: PlateView
+  goals: DayGoals
+}
+
+export interface DayView extends DayPicture {
   day: IsoDay
   status: DayStatus
   completed_at: IsoDateTime | null
@@ -324,13 +374,16 @@ export interface ParsedFood {
   choices: { label: string; dish: string | null; items: ParsedItem[]; rules: RuleVerdict | null }[]
 }
 
-export interface MealIdea {
+/** Its plate and goals are the day as it would be with the dish added. */
+export interface MealIdea extends DayPicture {
   template_id: number
   name: string
   scale: Dec
   kcal: Dec
   reasons: string[]
   cautions: string[]
+  /** What the food rules ask for, such as the kind of meat to buy. */
+  notes: string[]
 }
 
 export interface MealIdeas {
@@ -475,13 +528,15 @@ export interface GuideLine {
   upper: Dec | null
   status: 'met' | 'not_met' | 'over' | 'within' | 'open'
   foods: string[]
+  /** What each day is known to have brought: grams or ml, meals with a serving, or 1 for a day that counts. */
+  days: { day: IsoDay; amount: Dec; foods: string[] }[]
 }
 
 export interface WeekResponse {
   fact_sheet: FactSheet
   complete_days: number
   cards: GuidelineCard[]
-  guide?: { source_url: string; lines: GuideLine[] }
+  guide: { source_url: string; lines: GuideLine[] }
   /** Swap candidates whose ingredients must be read before they can be offered. */
   swaps_to_check?: number
 }
@@ -508,6 +563,15 @@ export interface CoachReview {
   fallback_reason: string | null
   prompt_version: string
   created_at: IsoDateTime
+  /** The last answer to each suggestion, in the same order; absent on a review made just now. */
+  feedback?: (CoachFeedbackValue | null)[]
+}
+
+/** For Today: the newest advice of this week or the last one, or the week to ask about. */
+export interface CoachToday {
+  iso_week: IsoWeekStr
+  complete_days: number
+  review: CoachReview | null
 }
 
 export type CoachResponse =

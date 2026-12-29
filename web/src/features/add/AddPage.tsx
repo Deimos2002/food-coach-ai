@@ -10,6 +10,7 @@ import { MealTemplateSheet } from './MealTemplateSheet'
 import { AddedTray, type AddedItem } from './AddedTray'
 import './AddPage.css'
 import { RuleNote } from '../rules/RuleNote'
+import { MealSwitch } from './MealSwitch'
 import { QuantityForm, type QuantityValue } from './QuantityForm'
 
 export interface AddPageProps {
@@ -17,6 +18,10 @@ export interface AddPageProps {
   day: IsoDay
   onClose: () => void
   onAdded?: () => void
+  /** Offers the day's other meals; called with the meal to add to instead. */
+  onMeal?: (mealId: number) => void
+  /** Opens on the camera. */
+  scan?: boolean
   /** Pre-fills the product and skips search (e.g. a saved-meal successor pick). Additive, optional. */
   initialProduct?: PickedProduct
   /** Pre-fills the quantity form when `initialProduct` is set. */
@@ -53,7 +58,7 @@ function successorsOf(err: unknown): number[] {
   return Array.isArray(s) ? s.filter((x): x is number => typeof x === 'number') : []
 }
 
-export function AddPage({ mealId, day, onClose, initialProduct, initialQuantity, onAdded }: AddPageProps) {
+export function AddPage({ mealId, day, onClose, initialProduct, initialQuantity, onAdded, onMeal, scan }: AddPageProps) {
   const qc = useQueryClient()
   const [added, setAdded] = useState<AddedItem[]>([])
   const [timerStart] = useState(startTimer)
@@ -178,9 +183,15 @@ export function AddPage({ mealId, day, onClose, initialProduct, initialQuantity,
           Done
         </Button>
       </header>
+      {onMeal && <MealSwitch day={day} mealId={mealId} onSwitch={(id) => {
+        // A key belongs to one meal: a new meal needs new ones.
+        setKey(product ? newKey() : null)
+        savedAction.current = null
+        onMeal(id)
+      }} />}
       {product === null && (mutation.error || saved.error) && <p role="alert">{(mutation.error ?? saved.error)?.message}</p>}
       {templateId !== null ? <MealTemplateSheet panel templateId={templateId} mealId={mealId} day={day} onBack={() => setTemplateId(null)} onClose={() => setTemplateId(null)} onAdded={(item) => setAdded((items) => [...items, item])} /> : product === null ? (
-        <ProductSearch onPick={pick} onPickMeal={setTemplateId} mealId={mealId} day={day} onQuickAdd={quickAdd} onPickSaved={addSaved} onAdded={(item) => setAdded((items) => [...items, item])} busy={busy || saved.isPending} />
+        <ProductSearch scan={scan} onPick={pick} onPickMeal={setTemplateId} mealId={mealId} day={day} onQuickAdd={quickAdd} onPickSaved={addSaved} onAdded={(item) => setAdded((items) => [...items, item])} busy={busy || saved.isPending} />
       ) : (
         <form onSubmit={submit}>
           <p>

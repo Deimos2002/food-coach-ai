@@ -2,7 +2,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from app.domain.food_groups import FoodGroup as G
-from app.domain.food_guide import GuideItem, evaluate_guide
+from app.domain.food_guide import GuideItem, days_brought, evaluate_guide
 from app.domain.values import Range
 
 D = Decimal
@@ -62,3 +62,19 @@ def test_fruit_and_vegetables_average_over_complete_days_only():
 def test_juice_counts_as_a_sugary_drink():
     items = [item(d, "Orange juice", G.JUICE, 250) for d in range(7)]
     assert line(items, "sugary_drinks").status == "over"
+
+
+def test_each_day_shows_what_it_brought():
+    items = [
+        item(0, "Lentils", G.PULSES, 150, meal=1), item(0, "Hummus", G.PULSES, 10, meal=2),
+        item(0, "Apple", G.FRUIT_VEG, 150), item(0, "Carrots", G.FRUIT_VEG, 100),
+        item(2, "Oats", G.WHOLEGRAIN, 60), item(2, "Oats", G.WHOLEGRAIN, 60, meal=22),
+        item(3, "Salmon", G.OILY_FISH, 120),
+    ]
+    marks = days_brought(items, sorted(ALL))
+    assert [m.amount for m in marks["fruit_veg"]] == [250, 0, 0, 0, 0, 0, 0]
+    assert [m.amount for m in marks["pulses"]] == [1, 0, 0, 0, 0, 0, 0]
+    assert marks["pulses"][0].foods == ("Lentils",)  # the garnish is not a serving
+    assert [m.amount for m in marks["wholegrain"]] == [0, 0, 1, 0, 0, 0, 0]  # a day counts once
+    assert marks["fish"][3].amount == marks["oily_fish"][3].amount == 1
+    assert marks["fish"][0].day == MON

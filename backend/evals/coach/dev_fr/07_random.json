@@ -244,7 +244,7 @@
         "2026-11-29"
       ],
       "id": "F5",
-      "message": "Your recorded salt was high at the weekend; the highest day was Sat 28 Nov, with at least 7.2 g.",
+      "message": "Your recorded salt went over 5 g at the weekend; the highest day was Sat 28 Nov, with at least 7.2 g.",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
@@ -326,7 +326,7 @@
     "pace_pct_per_week": "0.5",
     "type": "gain"
   },
-  "hash": "78ae8b49dbb930931d2c346934c3479960d39d13667aa7ef8ae9f6463096da4d",
+  "hash": "266a8695942821164980eae4d6d55c04000aafa213ea97b2d42760099cdfbc3e",
   "schema_version": 1,
   "trend": {
     "kg_end": "76.9",

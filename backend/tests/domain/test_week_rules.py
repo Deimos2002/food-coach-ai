@@ -226,6 +226,17 @@ def test_sugar_threshold_compared_unrounded():
     assert "at least 100.2 g recorded" in fact.message
 
 
+def test_daily_amounts_are_told_with_one_decimal_at_most():
+    over = [day(0, sugars=("106.6567", "120")), day(1, sugars=("101.29", "120")), day(2)]
+    (fact,) = [f for f in evaluate_week(WEEK, over, UNVERIFIED) if f.rule == "sugars_daily"]
+    assert fact.message == (
+        "Your recorded sugars (milk sugars not counted) went over 100 g on 2 of 3 days; "
+        "the highest day was Mon 12 Oct, with at least 106.6 g.")
+    under = [day(i, sugars=("40", "50.1234")) for i in range(3)]
+    (fact,) = [f for f in evaluate_week(WEEK, under, UNVERIFIED) if f.rule == "sugars_daily"]
+    assert "at most 50.2 g" in fact.message
+
+
 def test_highest_day_named_when_several_exceed():
     days = [day(0, salt=("6", "6")), day(1, salt=("9", "9")), day(2)]
     for cards in (VERIFIED, UNVERIFIED):
