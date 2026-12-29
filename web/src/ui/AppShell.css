@@ -21,6 +21,7 @@
 @keyframes page-in { from { opacity: 0; transform: translateY(10px); } }
 /* Room for the light and dark switch beside the first line of a page. */
 .app-content :is(.day-header, .ui-page-header, .add-page header) { min-height: 52px; padding-right: 44px; }
+.tab-name { display: flex; align-items: center; min-height: 52px; font-size: 18px; font-weight: 660; }
 
 /* Two columns on a computer, one under the other on a phone. */
 .split > *, .app-content > :not(.split) { min-width: 0; padding-inline: var(--gut); }
@@ -51,6 +52,7 @@
   .app-topbar > .app-shell-nav + .theme-toggle { margin-left: auto; }
   .app-content { padding-bottom: 64px; }
   .app-content :is(.day-header, .ui-page-header, .add-page header) { padding-right: 0; }
+  .tab-name { display: none; }
   .split { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; gap: 0 72px; padding-inline: var(--gut); }
   .split > * { padding-inline: 0; }
   .split > .side { padding-top: 12px; }

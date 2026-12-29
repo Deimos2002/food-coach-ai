@@ -8,7 +8,7 @@ import { AliasesPage } from './features/saved/AliasesPage'
 import { ProfilePage } from './features/profile/ProfilePage'
 import { MePage } from './features/me/MePage'
 import { AdvancedPage } from './features/me/AdvancedPage'
-import { ProgressPage } from './features/progress/ProgressPage'
+import { TrendsPage } from './features/trends/TrendsPage'
 import { localDay } from './lib/dates'
 import type { PickedProduct } from './features/add/ProductSearch'
 import { AddPage } from './features/add/AddPage'
@@ -41,7 +41,7 @@ function AppRoutes() {
       <Route path="/week" element={<CoachPage />} />
       <Route path="/week/:isoWeek" element={<Navigate to="/week" replace />} />
       <Route path="/coach" element={<Navigate to="/week" replace />} />
-      <Route path="/trends" element={<ProgressPage />} />
+      <Route path="/trends" element={<TrendsPage />} />
       <Route path="/progress" element={<Navigate to="/trends" replace />} />
       <Route path="/weight" element={<Navigate to="/trends" replace />} />
       <Route path="/me" element={<MePage />} />

@@ -1,6 +1,7 @@
 # The plate look: plan
 
-Status: approved on 2026-12-29. Parts 1 (figures), 2 (the look and Today) and 3 (Week and the coach) are built; parts 4 and 5 are not.
+Status: approved on 2026-12-29. Parts 1 (figures), 2 (the look and Today), 3 (Week and the
+coach) and 4 (Trends and Me) are built; part 5 is not.
 
 The target is [plate-look.html](plate-look.html) (open it in a browser; its foods and figures are
 made up). The app must match it, apart from the changes listed under "What differs".
@@ -59,6 +60,17 @@ Test days hold 22 foods on average and up to 32, where the mock-up had 5 to 12. 
 - **Asking costs nothing while the coach is off.** Without a model or a budget, the question is not
   used up and earlier advice stays on screen.
 - **Protein and saturated fat** need a profile. Without one, those rows become "Set your targets".
+- **Trends says "up" or "down" only when the logged days prove it**: the first four weeks that have
+  complete days against the last four, at least six days each, and a gap that chance rarely gives.
+  Otherwise it says "No clear change". A day with a food of unknown value is not compared, and its
+  week is an open dot, "at least this much".
+- **The goal of each small chart** stands under its name, not on the line, which could run through it.
+- **Weight** is logged and corrected on Trends, which the mock-up did not draw. The profile asks for it
+  too, because there are no targets without it. A weigh-in left out
+  of the trend is only in the table, with the reason.
+- **A food rule saves as soon as it is touched.** If that fails, the switch goes back.
+- **The shop** puts its swaps first; it hides none. **Saved meals** list their foods, because how
+  often each one was eaten is not kept.
 - **Light or dark** follows the phone, and the switch still overrides it. Today the app always starts dark, and
   saves that as if it had been chosen; the new switch ignores that old value.
 
@@ -73,9 +85,12 @@ no new library, no change to what the model receives.
 4. `GET /coach/today?day=`, new: the newest advice from this week or the last, with the answers given.
 5. `GET /trends?weeks=12`, new: per week, the food guide lines and the daily average of fibre,
    sugars, saturated fat and salt over complete days. A week without a complete day is a gap.
+   `changes` says which of the four moved, and `since` when.
+6. `GET /weights/trend`: each weigh-in beside the trend. `GET /targets`: the margin of the standard
+   formula. `GET /saved-meals`: the plate of each meal.
 
-The slicing rule and the goals are two small pure modules, `domain/plate.py` and
-`domain/day_goals.py`. The daily limits, now repeated in several files, move to one place.
+The slicing rule, the goals and the comparison are small pure modules: `domain/plate.py`,
+`domain/day_goals.py` and `domain/changes.py`. The daily limits, now repeated in several files, move to one place.
 
 ## Order of work
 

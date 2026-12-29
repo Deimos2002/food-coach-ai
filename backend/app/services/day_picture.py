@@ -18,7 +18,7 @@ from app.domain.day_state import DayItem
 from app.domain.food_groups import FoodGroup
 from app.domain.item_calc import ItemNutrient
 from app.domain.next_meal import DishFood
-from app.domain.plate import PlateFood, family, plate
+from app.domain.plate import Plate, PlateFood, family, plate
 from app.domain.values import Qualifier, Range
 from app.services.logging import dec, get_day
 from app.services.profile import ProfileError, get_targets
@@ -40,6 +40,23 @@ def _fruit_veg(foods: Sequence[PlateFood]) -> Range:
     return Range(known.lower, (known + maybe).upper)
 
 
+def plate_json(drawn: Plate) -> dict[str, Any]:
+    return {
+        "fill": dec(drawn.fill.quantize(Decimal("0.001"))),
+        "slices": [
+            {
+                "name": s.name, "family": s.family, "group": s.group,
+                "lower": dec(s.grams.lower.quantize(Decimal(1))),
+                "upper": None if s.grams.upper is None
+                else dec(s.grams.upper.quantize(Decimal(1))),
+                "share": dec(s.share.quantize(Decimal("0.0001"))),
+                "foods": s.foods, "fresh": s.fresh,
+            }
+            for s in drawn.slices
+        ],
+    }
+
+
 def picture(
     items: Sequence[Mapping[str, Any]], targets: Mapping[str, Any] | None,
     idea: Sequence[DishFood] = (), scale: Decimal = Decimal(1),
@@ -54,27 +71,13 @@ def picture(
                             Qualifier.NONE)
             for n, r in f.nutrients.items()
         }))
-    drawn = plate(foods)
     goals = evaluate_day(
         eaten, _fruit_veg(foods),
         targets["kcal"] if targets else None, targets["protein_g"] if targets else None,
     )
     e = goals.energy
     return {
-        "plate": {
-            "fill": dec(drawn.fill.quantize(Decimal("0.001"))),
-            "slices": [
-                {
-                    "name": s.name, "family": s.family, "group": s.group,
-                    "lower": dec(s.grams.lower.quantize(Decimal(1))),
-                    "upper": None if s.grams.upper is None
-                    else dec(s.grams.upper.quantize(Decimal(1))),
-                    "share": dec(s.share.quantize(Decimal("0.0001"))),
-                    "foods": s.foods, "fresh": s.fresh,
-                }
-                for s in drawn.slices
-            ],
-        },
+        "plate": plate_json(plate(foods)),
         "goals": {
             "energy": {
                 "eaten": dec(e.eaten), "target": dec(e.target), "left": dec(e.left),

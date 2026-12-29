@@ -3,19 +3,9 @@ import { localDay } from '../../lib/dates'
 import { formatDec } from '../../lib/format'
 import type { Family, GuideLine } from '../../lib/types'
 import { SmallPlate } from '../day/Plate'
+import { GUIDE_ROWS } from './guideRows'
 import './FoodGuide.css'
 
-/** Name, colour, and what counts, per line of the guide. */
-const ROWS: Record<string, [name: string, family: Family, counts: string]> = {
-  fruit_veg: ['Fruit and veg', 'veg', 'Five 80 g portions a day. The dashed line is 400 g.'],
-  pulses: ['Beans, lentils', 'seed', 'A serving counts from 40 g.'],
-  fish: ['Fish', 'fish', 'A serving counts from 40 g. One of the two should be oily: salmon, sardines, mackerel, trout.'],
-  wholegrain: ['Whole grains', 'seed', 'A day counts from 25 g.'],
-  nuts: ['Unsalted nuts', 'seed', 'A small handful a day; a day counts from 10 g.'],
-  processed_meat: ['Processed meat', 'limit', 'Ham, bacon, sausages, pâté.'],
-  red_meat: ['Red meat', 'limit', 'Beef, veal, lamb and the like, without poultry.'],
-  sugary_drinks: ['Sugary drinks', 'limit', 'One 200 ml glass a day at most. Fruit juice counts here.'],
-}
 /** The height of the fruit and veg bars, so that 400 g stands at two thirds. */
 const TALL = 620
 
@@ -65,7 +55,7 @@ export function FoodGuide({ guide, past = false }: { guide: { source_url: string
     {(['reach', 'limit'] as const).map((kind) => <div key={kind}>
       <h3>{kind === 'reach' ? 'Fill up' : 'Keep low'}</h3>
       {guide.lines.filter((x) => x.kind === kind && x !== oily).map((line) => {
-        const [name, family, counts] = ROWS[line.key] ?? [line.key, 'rest', '']
+        const [name, family, counts] = GUIDE_ROWS[line.key] ?? [line.key, 'rest', '']
         const [figure, note] = reading(line, line.key === 'fish' ? oily : undefined, past)
         const brought = line.days.filter((x) => x.foods.length > 0)
         return <div key={line.key} className={`guide-row f-${family}`}>

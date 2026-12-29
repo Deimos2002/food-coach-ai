@@ -15,11 +15,11 @@ from sqlalchemy.engine import Connection
 
 from app.domain.day_state import DayItem, day_nutrient_state
 from app.domain.day_status import DayStatus
-from app.domain.energy_learned import Learned, learn, window
+from app.domain.energy_learned import FORMULA_SD, Learned, learn, window
 from app.domain.targets import Profile, Targets, compute_targets, resting_kcal
 from app.domain.values import Nutrient
 from app.services.logging import day_table, meal, meal_item, nutrients_from_json
-from app.services.weights import trend_on_or_before, usable_between
+from app.services.weights import trend_on, usable_between
 
 metadata = sa.MetaData()
 
@@ -134,9 +134,9 @@ def get_targets(conn: Connection, day: date) -> dict[str, Any]:
     row = conn.execute(sa.select(profile_table)).mappings().first()
     if row is None:
         raise ProfileError(404, "no profile set")
-    trend_kg = trend_on_or_before(conn, day)
+    trend_kg = trend_on(conn, day)
     if trend_kg is None:
-        raise ProfileError(404, "no weight entry on or before this day")
+        raise ProfileError(404, "no weight entry")
     profile = _row_to_profile(row)
     learned = _learned(conn, profile, trend_kg, day)
     targets: Targets = compute_targets(
@@ -150,7 +150,8 @@ def get_targets(conn: Connection, day: date) -> dict[str, Any]:
             "used": learned.used,
             "logged_days": learned.logged_days,
             "weigh_ins": learned.weigh_ins,
-            "plus_minus_kcal": int(learned.sd.quantize(Decimal(10))),
+            "plus_minus_kcal": int(round(learned.sd, -1)),
             "formula_kcal": compute_targets(profile, trend_kg, day).maintenance_kcal,
+            "formula_plus_minus_kcal": int(FORMULA_SD),
         },
     }

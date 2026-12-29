@@ -107,17 +107,19 @@ def usable_between(conn: Connection, first: date, last: date) -> list[tuple[date
     ]
 
 
-def trend_on_or_before(conn: Connection, day: date) -> Decimal | None:
-    points = [p for p in trend(conn) if p.day <= day]
+def trend_on(conn: Connection, day: date) -> Decimal | None:
+    """The trend that day. Days before the first weigh-in use it: it is the nearest known."""
+    points = trend(conn)
     if not points:
         return None
-    return points[-1].trend
+    return next((p for p in reversed(points) if p.day <= day), points[0]).trend
 
 
 def trend_points_json(points: list[TrendPoint]) -> list[dict[str, Any]]:
     return [
         {
             "day": p.day.isoformat(),
+            "kg": str(p.kg),
             "trend": str(p.trend),
             "flagged": p.flagged,
             "suggest_confirm": p.suggest_confirm,

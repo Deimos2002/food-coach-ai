@@ -308,6 +308,8 @@ def test_target_learns_from_four_logged_weeks(client, engine):
     sunday = client.get("/targets", params={"day": "2026-12-06"}).json()
     assert before["learned"]["used"] is False
     assert before["maintenance_kcal"] == before["learned"]["formula_kcal"] < 2000
+    assert before["learned"]["formula_plus_minus_kcal"] == 400 > after["learned"]["plus_minus_kcal"]
+    assert after["learned"]["plus_minus_kcal"] % 10 == 0  # a margin, not a measurement
     # A steady weight on 2400 kcal a day says maintenance is close to 2400.
     assert after["learned"]["used"] is True
     assert 2250 < after["maintenance_kcal"] <= 2400
@@ -490,6 +492,8 @@ def test_trends_leave_a_gap_for_a_week_without_a_complete_day(client, engine):
     body = client.get("/trends", params={"day": "2026-10-14", "weeks": 3}).json()
     assert [w["iso_week"] for w in body["weeks"]] == ["2026-W40", "2026-W41", "2026-W42"]
     assert [w["complete_days"] for w in body["weeks"]] == [0, 0, 2]
+    assert [w["logged"] for w in body["weeks"]] == [False, True, True]
+    assert (body["since"], body["changes"]) == (None, {})
     assert body["weeks"][1]["averages"] is None
     assert body["weeks"][2]["averages"]["fibre"] == {"lower": "24", "sure": True}
     assert body["weeks"][2]["averages"]["salt"] == {"lower": "1.2", "sure": True}
@@ -497,6 +501,19 @@ def test_trends_leave_a_gap_for_a_week_without_a_complete_day(client, engine):
     assert (pulses["lower"], pulses["target"]) == ("1", "2")
     assert body["targets"] == {"fibre": "30", "sugars": "100", "saturated_fat": None, "salt": "5"}
     assert client.get("/trends", params={"day": "2026-10-14", "weeks": 60}).status_code == 422
+
+
+def test_trends_name_a_change_only_when_enough_days_prove_it(client, engine):
+    lentils, *_ = _table(engine)
+    for week, grams in (("2026-10-05", 200), ("2026-10-12", 400)):
+        for n in range(6):
+            day = (date.fromisoformat(week) + timedelta(days=n)).isoformat()
+            _add(client, _meal(client, day), lentils, str(grams + n), "g")
+            _complete(client, day)
+    body = client.get("/trends", params={"day": "2026-10-18", "weeks": 12}).json()
+    assert body["since"] == "2026-10-05"
+    assert body["changes"] == {
+        "fibre": "up", "sugars": "unclear", "saturated_fat": "unclear", "salt": "up"}
 
 
 def test_an_idea_shows_the_day_as_it_would_be_once_added(client, engine):

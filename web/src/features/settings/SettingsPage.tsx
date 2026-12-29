@@ -7,6 +7,7 @@ import { TrialStats } from './TrialStats'
 import { CoachOps } from '../coach/CoachOps'
 import { Button } from '../../ui/Button'
 import '../me/MePage.css'
+import '../rules/rules.css'
 
 function DeleteDialog({ onClose }: { onClose: () => void }) {
   const cache = useQueryClient()
@@ -68,16 +69,13 @@ export function YourData() {
   return (
     <section className="your-data" aria-label="Your data">
       <h2>Your data</h2>
-      <Button variant="secondary" disabled={exportMutation.isPending} onClick={() => exportMutation.mutate()}>
-        Export my data
-      </Button>
+      <div className="rows">
+        <div className="row"><span>Download everything</span>
+          <Button variant="secondary" aria-label="Export my data" disabled={exportMutation.isPending} onClick={() => exportMutation.mutate()}>Export</Button></div>
+        {!deleting && <div className="row"><span>Delete everything</span>
+          <Button variant="danger" aria-label="Delete all my data" onClick={() => setDeleting(true)}>Delete</Button></div>}
+      </div>
       {exportMutation.error && <p role="alert">{exportMutation.error.message}</p>}
-
-      {!deleting && (
-        <Button variant="danger" onClick={() => setDeleting(true)}>
-          Delete all my data
-        </Button>
-      )}
       {deleting && <DeleteDialog onClose={() => setDeleting(false)} />}
     </section>
   )

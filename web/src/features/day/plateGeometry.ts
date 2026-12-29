@@ -35,13 +35,15 @@ export function slicePaths({ fill, slices }: PlateView): Piece[] {
   })
 }
 
-/** The dish being tried, alone on a small plate. */
-export function dishOf({ slices }: PlateView): PlateView {
-  const fresh = slices.filter((s) => s.fresh)
-  const sum = (value: (s: PlateSlice) => string) => fresh.reduce((total, s) => total + Number(value(s)), 0)
+/** One dish alone on a small plate, which it fills at DISH_G. */
+export function dishPlate(slices: PlateSlice[]): PlateView {
+  const sum = (value: (s: PlateSlice) => string) => slices.reduce((total, s) => total + Number(value(s)), 0)
   const share = sum((s) => s.share)
   return {
     fill: String(Math.min(1, Math.sqrt(sum((s) => s.lower) / DISH_G))),
-    slices: fresh.map((s) => ({ ...s, fresh: false, share: String(Number(s.share) / share) })),
+    slices: slices.map((s) => ({ ...s, fresh: false, share: String(Number(s.share) / share) })),
   }
 }
+
+/** The dish being tried, without the rest of the day. */
+export const dishOf = ({ slices }: PlateView) => dishPlate(slices.filter((s) => s.fresh))
