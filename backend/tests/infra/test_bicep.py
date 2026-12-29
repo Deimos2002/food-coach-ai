@@ -348,7 +348,7 @@ def test_subnets(main_resources):
 def test_postgres_private(main_template, main_resources):
     pg = _named(main_resources, "Microsoft.DBforPostgreSQL/flexibleServers", "psql-foodcoach-")
     props = pg["properties"]
-    assert props["version"] == "16"
+    assert props["version"] == "18"
     assert pg["sku"]["name"] == "Standard_B1ms"
     assert props["storage"]["storageSizeGB"] == 32
     assert props["network"]["publicNetworkAccess"] == "Disabled"

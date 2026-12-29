@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:16
+    image: postgres:16  # a version 18 server cannot open an existing db_data volume
     environment:
       POSTGRES_PASSWORD: dev
       POSTGRES_DB: foodcoach

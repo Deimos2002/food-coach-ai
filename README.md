@@ -327,7 +327,7 @@ Defined in [`infra/`](infra/) and described in [docs/deploy.md](docs/deploy.md):
   database storage, plus a cost budget.
 - Deploy workflow: GitHub OIDC (no stored cloud secret), images referenced by digest, and a manual
   rollback input that redeploys a previous digest.
-- CI: backend lint and tests against Postgres 16, the coach eval gate in replay mode, web tests, typecheck,
+- CI: backend lint and tests against Postgres 18, the coach eval gate in replay mode, web tests, typecheck,
   lint and build, a Docker image build, and a Bicep build when `infra/` changes.
 
 ## Run it locally

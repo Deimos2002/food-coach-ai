@@ -285,9 +285,9 @@ def test_set_database_lets_the_app_role_sign_in(app_engine, db_name):
     engine.dispose()
 
 
-def test_set_database_refuses_another_major_version(app_engine, db_name, monkeypatch):
+def test_set_database_refuses_a_server_newer_than_the_backup_tool(app_engine, db_name, monkeypatch):
     from scripts import set_database
 
-    monkeypatch.setattr(set_database, "PG_MAJOR", 99)
-    with pytest.raises(SystemExit, match="needs 99"):
+    monkeypatch.setattr(set_database, "PG_MAJOR", 9)
+    with pytest.raises(SystemExit, match="only handles up to 9"):
         set_database.enable_app_login(make_url(_db_url(db_name)), "x")

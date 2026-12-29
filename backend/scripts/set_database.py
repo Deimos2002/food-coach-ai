@@ -1,4 +1,4 @@
-"""Point the deployed app at a PostgreSQL 16 database, without showing any secret.
+"""Point the deployed app at a PostgreSQL database, without showing any secret.
 
 ``Get-Content .env | python backend/scripts/set_database.py https://<vault>.vault.azure.net``
 
@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.db.app_role import APP_ROLE, app_role_statements
 
-PG_MAJOR = 16  # the image's pg_dump: it cannot back up a newer server
+PG_MAJOR = 18  # the image's pg_dump: it cannot back up a newer server
 
 
 def direct_url(text: str) -> URL:
@@ -53,8 +53,10 @@ def enable_app_login(admin_url: URL, password: str) -> None:
     try:
         with engine.begin() as conn:
             major = conn.dialect.server_version_info[0]
-            if major != PG_MAJOR:
-                raise SystemExit(f"The server runs PostgreSQL {major}; this app needs {PG_MAJOR}.")
+            if major > PG_MAJOR:
+                raise SystemExit(
+                    f"The server runs PostgreSQL {major}; the backup only handles up to {PG_MAJOR}."
+                )
             conn.exec_driver_sql(app_role_statements()[0])  # creates the role if missing
             # Straight to the driver: SQLAlchemy would read a % in the password as a parameter.
             conn.connection.driver_connection.execute(

@@ -1,4 +1,4 @@
-// Postgres 16 Flexible Server, private access only (spec §2, §5.1).
+// Postgres 18 Flexible Server, private access only (spec §2, §5.1).
 
 param env string
 param location string
@@ -33,7 +33,7 @@ resource server 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
     tier: 'Burstable'
   }
   properties: {
-    version: '16'
+    version: '18'
     administratorLogin: 'foodcoach_admin'
     administratorLoginPassword: adminPassword
     storage: {
