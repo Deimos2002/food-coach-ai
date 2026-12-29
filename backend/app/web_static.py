@@ -5,6 +5,9 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
+_KEEP = {"Cache-Control": "public, max-age=31536000, immutable"}
+_RECHECK = {"Cache-Control": "no-cache"}
+
 
 def mount_static(app: FastAPI, static_dir: Path, api_prefix: str) -> None:
     """Register a GET catch-all. Call after every router so API routes win."""
@@ -19,5 +22,7 @@ def mount_static(app: FastAPI, static_dir: Path, api_prefix: str) -> None:
         if full_path:
             candidate = (root / full_path).resolve()
             if candidate.is_relative_to(root) and candidate.is_file():
-                return FileResponse(candidate)
-        return FileResponse(index)
+                # Names under assets/ carry a hash of the content, so a kept copy is never stale.
+                kept = candidate.is_relative_to(root / "assets")
+                return FileResponse(candidate, headers=_KEEP if kept else _RECHECK)
+        return FileResponse(index, headers=_RECHECK)

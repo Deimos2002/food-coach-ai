@@ -82,13 +82,13 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
           ]
           probes: [
             {
+              // The app opens its port once it can answer. Checked every second because a sleeping
+              // app gets its first request only after this passes; TCP keeps it out of the log.
               type: 'Readiness'
-              httpGet: {
-                path: '/health'
+              tcpSocket: {
                 port: 8000
               }
-              initialDelaySeconds: 5
-              periodSeconds: 10
+              periodSeconds: 1
             }
             {
               type: 'Liveness'
