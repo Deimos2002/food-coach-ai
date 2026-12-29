@@ -20,10 +20,11 @@ kept on an Azure Files share ([setup](docs/deploy.md#coach-playground)).
 The full web app, running locally on synthetic data. [Today](docs/img/today.png) · [Add food](docs/img/add.png) · [Progress](docs/img/progress.png)
 
 > **Status.** Built for one user (the API accepts a single Entra account). The application, the
-> infrastructure code and the deploy pipeline are complete and run locally. The full app's Azure go-live
-> described in [docs/deploy.md](docs/deploy.md) has not been executed; the public instance is the coach
-> playground above ([`backend/app/demo.py`](backend/app/demo.py)), which runs the product's own retrieval,
-> prompt, validator and ordering on synthetic weeks, with no database or login.
+> infrastructure code and the deploy pipeline are complete and run locally. The private app deploys next to
+> other projects with [`infra/shared.bicep`](infra/shared.bicep); the larger private-network set-up in
+> [docs/deploy.md](docs/deploy.md) has not been executed. The public instance is the coach playground above
+> ([`backend/app/demo.py`](backend/app/demo.py)), which runs the product's own retrieval, prompt, validator
+> and ordering on synthetic weeks, with no database or login.
 
 ## Built for eating in France
 
@@ -86,7 +87,8 @@ flowchart LR
    offered swap saves over the week).
 5. **Validation.** [`domain/coach_validator.py`](backend/app/domain/coach_validator.py) checks each
    suggestion only against the facts, swaps and passages it cites: schema, references, every number,
-   every product name, forbidden wording ("you ate", disease words, uncited guideline claims, cooking
+   every product name (whole words only; an everyday word such as "the", "day" or "lunch" is not one,
+   even when a shop sells a product called that), forbidden wording ("you ate", disease words, uncited guideline claims, cooking
    additions nobody left undeclared, a nutrient the week has no fact about, ids in the text) and claim
    direction. Every number must be one of the computed ones and carry its label: a percentage only for
    an exact share, "averaged" only with an average, never "at most" for an exact average. Every piece
@@ -315,6 +317,8 @@ Design choices worth knowing:
 
 Defined in [`infra/`](infra/) and described in [docs/deploy.md](docs/deploy.md):
 
+- Two set-ups from the same modules: the app and its jobs in a Container Apps environment shared with other
+  projects, with an outside PostgreSQL database (`shared.bicep`), or the full private one below (`main.bicep`).
 - Azure Container Apps for the API, PostgreSQL Flexible Server inside a private VNet, Key Vault, and
   managed identities (one for the API, one for operations jobs).
 - Container Apps jobs for migrations, catalogue import, a daily backup, restore, and a weekly
@@ -352,8 +356,8 @@ COACH_PRICE_IN_PER_1K=0.001 COACH_PRICE_OUT_PER_1K=0.001 python -m app.coach.eva
 ## Limitations
 
 - Single user by design. Multi-tenancy would need per-user authorisation beyond the one allowed account.
-- The full app is not deployed (the go-live checks in the runbook are open); only the coach playground
-  is public.
+- Only the coach playground is open to the public. The private app accepts one account, keeps its database
+  outside Azure and sends no alert when a backup fails.
 - No distributed tracing or metrics export. Each model call is recorded in the database (tokens, cost,
   latency, outcome), and Azure alerts cover the platform, but there is no OpenTelemetry instrumentation.
 - The validator's wording, direction and label checks are pattern based. They are tuned to fail closed,

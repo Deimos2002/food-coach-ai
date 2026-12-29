@@ -1,5 +1,48 @@
 # Deployment and operations
 
+Two set-ups share the same app, jobs and image:
+
+- **[Shared space](#private-app-in-a-shared-space)** (`infra/shared.bicep`): for an Azure account that
+  allows one Container Apps environment, with the database outside Azure. Start here.
+- **Private network** (`infra/main.bicep`): its own environment, a private PostgreSQL server and alerts.
+  Everything from [Before bootstrap](#before-bootstrap-unresolved-deployment-prerequisites) on describes
+  this one; it has not been executed.
+
+## Private app in a shared space
+
+Needs steps 2, 4 and 5 of the bootstrap below (sign-in registrations, vault and storage, ledger marker), a
+PostgreSQL 16 database (Neon's free plan is enough: about 140 MB used) and the repository variables
+`VITE_ENTRA_CLIENT_ID`, `VITE_ENTRA_TENANT_ID` and `VITE_API_SCOPE`, which go into the published image.
+
+1. Database. With the owner's address in the top-level `.env` (`neon init` writes it there), this gives the
+   app its own limited login and puts both addresses in the vault. It prints no secret:
+
+   ```powershell
+   Get-Content .env | python backend/scripts/set_database.py https://kv-foodcoach-prod.vault.azure.net
+   ```
+
+2. App and jobs. `Demo image` publishes `ghcr.io/deimos2002/food-coach-ai:sha-<commit>` for each commit on
+   `main`; pass its digest. The other values are the bootstrap outputs and the registration ids:
+
+   ```bash
+   az deployment group create -g rg-foodcoach-prod -n shared --template-file infra/shared.bicep \
+     --parameters environmentName=<environment> environmentGroup=<its group> image=<image>@sha256:<digest> \
+       keyVaultName=kv-foodcoach-prod ledgerAccountName=<...> backupAccountName=<...> \
+       allowedTid=<tenant id> allowedOid=<your object id> entraAudience=<API app client id> \
+       aoaiEndpoint=<endpoint> coachPriceInPer1k=<EUR> coachPriceOutPer1k=<EUR>
+   ```
+
+3. Data: `az containerapp job start -g rg-foodcoach-prod -n job-migrate`, then `job-import`, then
+   `job-backup`. Wait for each to succeed before the next.
+4. Sign-in: add `https://<app address>/` as a single-page-app redirect address on `Food Coach Web`.
+5. Check: `python backend/scripts/smoke.py https://<app address>`.
+
+A new version: run step 2 with the new digest, then `job-migrate`. The nightly backup keeps 14 days.
+There is no alert when a backup fails: `az containerapp job execution list -g rg-foodcoach-prod -n job-backup`
+shows the last runs.
+
+# Private network set-up
+
 This runbook follows the checked-in Azure deployment code and design §7. Commands
 are for a human operator in **Bash on Linux/WSL**, from the repository root, with
 Azure CLI, GitHub CLI, Python 3.12+, `jq`, OpenSSL and Git installed. Activate the
@@ -237,9 +280,8 @@ read -r -s -p 'GHCR classic PAT (read:packages, 90-day expiry): ' GHCR_PULL_TOKE
 export DB_ADMIN_PASSWORD DB_APP_PASSWORD AOAI_KEY GHCR_PULL_TOKEN
 ```
 
-The PAT belongs to `Deimos2002`, matching the registry username in both app and job
-templates, and must read this private package. Store the credentials in your
-password manager; these commands do not print them.
+The published image is public, so the app and jobs no longer use the GHCR token; bootstrap still
+asks for one. Store the credentials in your password manager; these commands do not print them.
 
 ### 4. Bootstrap Bicep and its four secure parameters
 
@@ -829,31 +871,6 @@ rotation. Keep old credentials privately until all consumers are verified. The
 derived URL secrets must be updated along with passwords; changing only
 `db-app-password` or `db-admin-password` leaves existing consumers unchanged.
 
-### GHCR pull token: every 90 days
-
-Create a replacement classic PAT as `Deimos2002` with `read:packages` and a new
-90-day expiry. Update the existing Key Vault secret without printing it:
-
-```bash
-read -r -s -p 'New GHCR read:packages PAT: ' NEW_GHCR_TOKEN; printf '\n'
-printf '%s' "$NEW_GHCR_TOKEN" > "$RUNBOOK_TMP/ghcr-token.txt"
-az keyvault secret set --vault-name "$KV_NAME" -n ghcr-pull-token \
-  --file "$RUNBOOK_TMP/ghcr-token.txt" --output none
-unset NEW_GHCR_TOKEN
-```
-
-Wait for Key Vault-reference refresh, restart the API revision if necessary, and
-start a known-safe job/new revision to prove a fresh private image pull succeeds.
-Only then revoke the previous PAT. Failed pulls should stop the rollout, not cause
-a switch to public package access.
-
-After a verified fresh pull and revocation of the old token, explicitly clean up.
-Retain the private files if verification or recovery is still pending:
-
-```bash
-cleanup_runbook
-```
-
 ### Ledger account key: two-key rotation
 
 The environment storage currently selects `keys[0]` (key1); there is no ledger-key
@@ -1024,7 +1041,7 @@ References are relative to the repository root, checked after merging main commi
 | `VITE_ENTRA_CLIENT_ID`, `VITE_ENTRA_TENANT_ID`, `VITE_API_SCOPE` build variables | `.github/workflows/deploy.yml:67`, `:68`, `:69`; `web/src/lib/msal.ts:44`, `:45`, `:67` |
 | `BOOTSTRAP_ID_API_CLIENT_ID`, `BOOTSTRAP_ID_OPS_CLIENT_ID`, `BOOTSTRAP_BACKUP_ACCOUNT_NAME`, `BOOTSTRAP_LEDGER_ACCOUNT_NAME` | `.github/workflows/deploy.yml:33`, `:34`, `:35`, `:36`; `infra/prod.bicepparam:21` |
 | `API_IMAGE_DIGEST`, `JOB_IMAGE_DIGEST`, Bicep `apiImageDigest`, `jobImageDigest` | `.github/workflows/deploy.yml:122`, `:123`, `:128`; `infra/main.bicep:31`, `:34` |
-| Dispatch `digest`; GHCR digest format, `deimos2002` pull username; `GIT_SHA` build argument | `.github/workflows/deploy.yml:9`, `:78`, `:70`; `infra/modules/jobs.bicep:40`; `Dockerfile:49` |
+| Dispatch `digest`; GHCR digest format; `GIT_SHA` build argument | `.github/workflows/deploy.yml:9`, `:78`, `:70`; `infra/modules/jobs.bicep:40`; `Dockerfile:49` |
 | `Food Coach API`, `Food Coach Web`, `Food Coach Deploy`, `repo:<owner>/<repo>:environment:prod` | Design §2 (Entra registration names and credential subject); workflow environment `.github/workflows/deploy.yml:29` |
 | `api://foodcoach-prod`, `Food.ReadWrite`, v2 issuer, exact audience validation | `infra/main.bicep:46`, `:47`; `backend/app/config.py:23`; `backend/app/api/auth.py:45` |
 | `foodcoach-aoai-0000`, `coach-mini-eu`, `DataZoneStandard`, `gpt-4.1-mini`, `2025-04-14`, `NoAutoUpgrade` | `.github/workflows/deploy.yml:92`, `:93`; `backend/scripts/check_model_deployment.py:8`, `:9`, `:10`, `:11` |

@@ -1,5 +1,6 @@
 name: Demo image
-# Publishes the image the public coach playground runs (uvicorn app.demo:create_demo_app).
+# Publishes the image that the public coach playground (uvicorn app.demo:create_demo_app) and
+# the private app (infra/shared.bicep) run. The sign-in settings are identifiers, not secrets.
 on:
   push:
     branches: [main]
@@ -20,7 +21,11 @@ jobs:
         with:
           context: .
           push: true
-          build-args: GIT_SHA=${{ github.sha }}
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+            VITE_ENTRA_CLIENT_ID=${{ vars.VITE_ENTRA_CLIENT_ID }}
+            VITE_ENTRA_TENANT_ID=${{ vars.VITE_ENTRA_TENANT_ID }}
+            VITE_API_SCOPE=${{ vars.VITE_API_SCOPE }}
           tags: |
             ghcr.io/deimos2002/food-coach-ai:latest
             ghcr.io/deimos2002/food-coach-ai:sha-${{ github.sha }}
