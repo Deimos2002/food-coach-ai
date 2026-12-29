@@ -1,0 +1,381 @@
+{
+  "coverage": "7 complete days.",
+  "days_included": [
+    "2027-01-25",
+    "2027-01-26",
+    "2027-01-27",
+    "2027-01-28",
+    "2027-01-29",
+    "2027-01-30",
+    "2027-01-31"
+  ],
+  "days_missing": [],
+  "facts": [
+    {
+      "additions_undeclared": [],
+      "card_id": null,
+      "claim": "below",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C1",
+          "name": "Pizza chèvre miel Bellaforno",
+          "recorded": [
+            "5418",
+            "5418"
+          ],
+          "share": [
+            "0.46",
+            "0.46"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C2",
+          "name": "Chausson aux pommes Dorlin",
+          "recorded": [
+            "2205",
+            "2205"
+          ],
+          "share": [
+            "0.19",
+            "0.19"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C3",
+          "name": "Dinde grillée maison",
+          "recorded": [
+            "1939",
+            "1939"
+          ],
+          "share": [
+            "0.16",
+            "0.16"
+          ]
+        }
+      ],
+      "days": [
+        "2027-01-25",
+        "2027-01-26",
+        "2027-01-27",
+        "2027-01-28",
+        "2027-01-29",
+        "2027-01-30",
+        "2027-01-31"
+      ],
+      "id": "F1",
+      "message": "Based on your completed log, your recorded energy averaged 1685 kcal a day over 7 complete days, below your target of 2000 kcal.",
+      "rule": "energy_vs_target",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "recorded_lower": "1685",
+        "recorded_upper": "1685",
+        "target": "2000",
+        "unit": "kcal"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": null,
+      "claim": "below",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C4",
+          "name": "Dinde grillée maison",
+          "recorded": [
+            "315",
+            "315"
+          ],
+          "share": [
+            "0.46",
+            "0.46"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C5",
+          "name": "Pizza chèvre miel Bellaforno",
+          "recorded": [
+            "231",
+            "231"
+          ],
+          "share": [
+            "0.34",
+            "0.34"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C6",
+          "name": "Baguette Fournilou",
+          "recorded": [
+            "56",
+            "56"
+          ],
+          "share": [
+            "0.08",
+            "0.08"
+          ]
+        }
+      ],
+      "days": [
+        "2027-01-25",
+        "2027-01-26",
+        "2027-01-27",
+        "2027-01-28",
+        "2027-01-29",
+        "2027-01-30",
+        "2027-01-31"
+      ],
+      "id": "F2",
+      "message": "Based on your completed log, your recorded protein averaged 98 g a day over 7 complete days, below your target of 120 g.",
+      "rule": "protein_vs_target",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "recorded_lower": "98",
+        "recorded_upper": "98",
+        "target": "120",
+        "unit": "g"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": "anses_fibre",
+      "claim": "below",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C7",
+          "name": "Pizza chèvre miel Bellaforno",
+          "recorded": [
+            "42",
+            "42"
+          ],
+          "share": [
+            "0.59",
+            "0.59"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C8",
+          "name": "Baguette Fournilou",
+          "recorded": [
+            "16.8",
+            "16.8"
+          ],
+          "share": [
+            "0.24",
+            "0.24"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C9",
+          "name": "Chausson aux pommes Dorlin",
+          "recorded": [
+            "12.6",
+            "12.6"
+          ],
+          "share": [
+            "0.18",
+            "0.18"
+          ]
+        }
+      ],
+      "days": [
+        "2027-01-25",
+        "2027-01-26",
+        "2027-01-27",
+        "2027-01-28",
+        "2027-01-29",
+        "2027-01-30",
+        "2027-01-31"
+      ],
+      "id": "F3",
+      "message": "Based on your completed log, your recorded fibre averaged 10-11 g a day over 7 complete days, below the ANSES reference of 30 g.",
+      "rule": "fibre_vs_target",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "recorded_lower": "10",
+        "recorded_upper": "11",
+        "target": "30",
+        "unit": "g"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": "anses_sugars",
+      "claim": "within",
+      "contributors": [],
+      "days": [
+        "2027-01-25",
+        "2027-01-26",
+        "2027-01-27",
+        "2027-01-28",
+        "2027-01-29",
+        "2027-01-30",
+        "2027-01-31"
+      ],
+      "id": "F4",
+      "message": "Based on your completed log, your recorded sugars (milk sugars not counted) was within the ANSES guideline of 100 g on each of your 7 complete days (at most 24 g recorded).",
+      "rule": "sugars_daily",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "recorded_upper": "24",
+        "threshold": "100",
+        "unit": "g"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": "who_salt",
+      "claim": "exceeds",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C10",
+          "name": "Pizza chèvre miel Bellaforno",
+          "recorded": [
+            "26.6",
+            "26.6"
+          ],
+          "share": [
+            "0.59",
+            "0.59"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C11",
+          "name": "Baguette Fournilou",
+          "recorded": [
+            "8.4",
+            "8.4"
+          ],
+          "share": [
+            "0.19",
+            "0.19"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C12",
+          "name": "Chausson aux pommes Dorlin",
+          "recorded": [
+            "4.9",
+            "4.9"
+          ],
+          "share": [
+            "0.11",
+            "0.11"
+          ]
+        }
+      ],
+      "days": [
+        "2027-01-25",
+        "2027-01-26",
+        "2027-01-27",
+        "2027-01-28",
+        "2027-01-29",
+        "2027-01-30",
+        "2027-01-31"
+      ],
+      "id": "F5",
+      "message": "Your recorded values exceed the WHO salt guideline of 5 g every day; the highest day was Mon 25 Jan, with at least 6.4 g recorded.",
+      "rule": "salt_daily",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "days_exceeding": "7",
+        "recorded_lower": "6.4",
+        "threshold": "5",
+        "unit": "g"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": "anses_saturated_fat",
+      "claim": "above",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C13",
+          "name": "Pizza chèvre miel Bellaforno",
+          "recorded": [
+            "108.5",
+            "108.5"
+          ],
+          "share": [
+            "0.50",
+            "0.50"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C14",
+          "name": "Chausson aux pommes Dorlin",
+          "recorded": [
+            "76.3",
+            "76.3"
+          ],
+          "share": [
+            "0.35",
+            "0.35"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C15",
+          "name": "Dinde grillée maison",
+          "recorded": [
+            "17.5",
+            "17.5"
+          ],
+          "share": [
+            "0.08",
+            "0.08"
+          ]
+        }
+      ],
+      "days": [
+        "2027-01-25",
+        "2027-01-26",
+        "2027-01-27",
+        "2027-01-28",
+        "2027-01-29",
+        "2027-01-30",
+        "2027-01-31"
+      ],
+      "id": "F6",
+      "message": "Based on your completed log, your recorded saturated fat averaged 30-31 g a day over 7 complete days, above the ANSES limit of 27 g.",
+      "rule": "saturated_fat_vs_limit",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "recorded_lower": "30",
+        "recorded_upper": "31",
+        "target": "27",
+        "unit": "g"
+      }
+    }
+  ],
+  "goal": {
+    "pace_pct_per_week": "0.5",
+    "type": "lose"
+  },
+  "hash": "40654f89f4491af4814cf2bb52107bd677922b2d6aad8f471c8c79cbdaf4bbae",
+  "schema_version": 1,
+  "trend": {
+    "kg_end": "93.3",
+    "kg_start": "92.9"
+  },
+  "week": "2027-W04"
+}

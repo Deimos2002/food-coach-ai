@@ -13,6 +13,7 @@ from app.domain.day_state import DayItem, day_nutrient_state
 from app.domain.item_calc import ItemNutrient, compute_item_nutrients
 from app.domain.quantity import Quantity, QuantityKind, QuantitySource, Unit
 from app.domain.values import Nutrient
+from app.services.food_rules import verdict
 
 
 def _item_json(n: ItemNutrient | None) -> dict[str, Any]:
@@ -76,4 +77,5 @@ def get_template(conn: Connection, template_id: int) -> dict[str, Any] | None:
         **{k: head[k] for k in ("id", "name", "name_en", "cuisine", "chain", "estimate", "source_url")},
         "items": items,
         "totals": totals,
+        "rules": verdict(conn, [r["product_id"] for r in rows]),
     }

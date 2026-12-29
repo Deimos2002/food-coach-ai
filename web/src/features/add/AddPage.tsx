@@ -9,6 +9,7 @@ import { ProductSearch, type PickedProduct } from './ProductSearch'
 import { MealTemplateSheet } from './MealTemplateSheet'
 import { AddedTray, type AddedItem } from './AddedTray'
 import './AddPage.css'
+import { RuleNote } from '../rules/RuleNote'
 import { QuantityForm, type QuantityValue } from './QuantityForm'
 
 export interface AddPageProps {
@@ -34,6 +35,12 @@ function SuccessorButton({ id, onPick }: { id: number; onPick: (id: number) => v
       {`Use ${label}`}
     </Button>
   )
+}
+
+/** The picked product against the food rules. Says nothing while loading or when no rule is set. */
+function ProductRules({ id }: { id: number }) {
+  const q = useQuery({ queryKey: ['product', id], queryFn: () => getProduct(id), retry: false })
+  return <RuleNote rules={q.data?.rules} />
 }
 
 function blankQuantity(unit: Unit, amount = ''): QuantityValue {
@@ -173,7 +180,7 @@ export function AddPage({ mealId, day, onClose, initialProduct, initialQuantity,
       </header>
       {product === null && (mutation.error || saved.error) && <p role="alert">{(mutation.error ?? saved.error)?.message}</p>}
       {templateId !== null ? <MealTemplateSheet panel templateId={templateId} mealId={mealId} day={day} onBack={() => setTemplateId(null)} onClose={() => setTemplateId(null)} onAdded={(item) => setAdded((items) => [...items, item])} /> : product === null ? (
-        <ProductSearch onPick={pick} onPickMeal={setTemplateId} mealId={mealId} day={day} onQuickAdd={quickAdd} onPickSaved={addSaved} busy={busy || saved.isPending} />
+        <ProductSearch onPick={pick} onPickMeal={setTemplateId} mealId={mealId} day={day} onQuickAdd={quickAdd} onPickSaved={addSaved} onAdded={(item) => setAdded((items) => [...items, item])} busy={busy || saved.isPending} />
       ) : (
         <form onSubmit={submit}>
           <p>
@@ -182,6 +189,7 @@ export function AddPage({ mealId, day, onClose, initialProduct, initialQuantity,
               Change
             </Button>
           </p>
+          <ProductRules id={product.product_id} />
           <QuantityForm value={qty} portions={product.portions} basisUnit={product.basis_unit} onChange={changeQty} />
           {mutation.error &&
             (successors.length > 0 ? (

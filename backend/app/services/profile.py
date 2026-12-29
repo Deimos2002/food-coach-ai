@@ -13,8 +13,13 @@ import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.engine import Connection
 
-from app.domain.targets import Profile, Targets, compute_targets
-from app.services.weights import trend_on_or_before
+from app.domain.day_state import DayItem, day_nutrient_state
+from app.domain.day_status import DayStatus
+from app.domain.energy_learned import Learned, learn, window
+from app.domain.targets import Profile, Targets, compute_targets, resting_kcal
+from app.domain.values import Nutrient
+from app.services.logging import day_table, meal, meal_item, nutrients_from_json
+from app.services.weights import trend_on_or_before, usable_between
 
 metadata = sa.MetaData()
 
@@ -94,6 +99,37 @@ def put_profile(
     return get_profile(conn)  # type: ignore[return-value]
 
 
+def _daily_kcal(conn: Connection, first: date, last: date) -> dict[date, Decimal]:
+    """Logged energy of each complete day whose every food has a known, bounded energy."""
+    rows = conn.execute(
+        sa.select(meal.c.day, meal_item.c.nutrients)
+        .join(meal, meal.c.id == meal_item.c.meal_id)
+        .join(day_table, day_table.c.day == meal.c.day)
+        .where(
+            meal.c.day.between(first, last), day_table.c.status == DayStatus.COMPLETE.value
+        )
+    )
+    days: dict[date, list[DayItem]] = {}
+    for r in rows:
+        days.setdefault(r.day, []).append(DayItem("", nutrients_from_json(r.nutrients)))
+    out: dict[date, Decimal] = {}
+    for d, items in days.items():
+        state = day_nutrient_state(items, Nutrient.ENERGY_KCAL, True)
+        total = state.recorded
+        if state.fields_complete and total.upper is not None:
+            out[d] = (total.lower + total.upper) / 2
+    return out
+
+
+def _learned(conn: Connection, profile: Profile, trend_kg: Decimal, day: date) -> Learned:
+    first, last = window(day)
+    resting = resting_kcal(profile, trend_kg, day)
+    return learn(
+        resting * profile.activity, resting, _daily_kcal(conn, first, last),
+        usable_between(conn, first, last),
+    )
+
+
 def get_targets(conn: Connection, day: date) -> dict[str, Any]:
     row = conn.execute(sa.select(profile_table)).mappings().first()
     if row is None:
@@ -102,9 +138,19 @@ def get_targets(conn: Connection, day: date) -> dict[str, Any]:
     if trend_kg is None:
         raise ProfileError(404, "no weight entry on or before this day")
     profile = _row_to_profile(row)
-    targets: Targets = compute_targets(profile, trend_kg, day)
+    learned = _learned(conn, profile, trend_kg, day)
+    targets: Targets = compute_targets(
+        profile, trend_kg, day, learned.maintenance if learned.used else None
+    )
     return {
         "maintenance_kcal": targets.maintenance_kcal,
         "kcal": targets.kcal,
         "protein_g": targets.protein_g,
+        "learned": {
+            "used": learned.used,
+            "logged_days": learned.logged_days,
+            "weigh_ins": learned.weigh_ins,
+            "plus_minus_kcal": int(learned.sd.quantize(Decimal(10))),
+            "formula_kcal": compute_targets(profile, trend_kg, day).maintenance_kcal,
+        },
     }

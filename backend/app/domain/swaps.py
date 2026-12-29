@@ -7,11 +7,12 @@ finite upper bound, and nothing is offered across basis units.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 
 from app.domain.quantity import Unit
-from app.domain.values import NutrientValue
+from app.domain.values import Nutrient, NutrientValue, Range
 from app.services.search import normalize
 
 VARIANT_WORDS = [
@@ -61,6 +62,7 @@ class SwapCandidate:
     brand: str | None
     basis_unit: Unit
     value: NutrientValue
+    at_store: bool = False
 
 
 def _normalized_brand(brand: str | None) -> str | None:
@@ -99,3 +101,88 @@ def find_swaps(
 
     results.sort(key=lambda c: (c.value.range.upper, c.name))
     return results[:max_n]
+
+
+# --- the same kind of food from any brand (France-first design) ------------------------------
+
+# Nutrients a swap may not make worse, with the slack (per 100) that rounding explains.
+_NOT_WORSE = {
+    Nutrient.SUGARS: Decimal(1), Nutrient.SALT: Decimal("0.1"),
+    Nutrient.SATURATED_FAT: Decimal("0.5"), Nutrient.ENERGY_KCAL: Decimal(20),
+}
+_FILLER = frozenset(
+    ["les", "des", "aux", "avec", "pour", "bio", "sans", "une", "sur", "par", "the", "and", "with", "for", "lot", "pack", "format", "maxi", "mini", "familial", "recette", "saveur", "gout", "nature"]
+)
+
+
+@dataclass(frozen=True)
+class Product:
+    """A catalogue product with its per-100 ranges. ``None`` is unknown."""
+
+    product_id: int
+    name: str
+    brand: str | None
+    basis_unit: Unit
+    values: Mapping[Nutrient, Range | None]
+    at_store: bool = False
+
+
+def _tokens(p: Product) -> set[str]:
+    brand = set(re.findall(r"[a-z]{3,}", normalize(p.brand or "")))
+    return set(re.findall(r"[a-z]{3,}", normalize_name(p.name))) - _FILLER - brand
+
+
+def _plausible(p: Product, nutrient: Nutrient) -> bool:
+    """A 0 on a food with real energy is usually an empty field typed as 0, unless the name
+    claims it ("sans sucres")."""
+    value = p.values.get(nutrient)
+    if value is None or value.upper != 0:
+        return True
+    kcal = p.values.get(Nutrient.ENERGY_KCAL)
+    water = kcal is not None and kcal.upper is not None and kcal.upper <= 5
+    return water or normalize_name(p.name) != " ".join(normalize(p.name).split())
+
+
+def find_similar(target: Product, candidates: list[Product], nutrient: Nutrient) -> list[Product]:
+    """Products of the target's own category with at least 30% less ``nutrient`` and nothing
+    else worse, best match first: closest name, then the user's store, then the lowest value.
+
+    A value that is unknown on either side is a reason not to offer the swap."""
+    mine = target.values.get(nutrient)
+    words = _tokens(target)
+    if mine is None or not words:
+        return []
+    out: list[tuple[Decimal, bool, Decimal, Product]] = []
+    for c in candidates:
+        value = c.values.get(nutrient)
+        if (
+            c.product_id == target.product_id or c.basis_unit != target.basis_unit
+            or value is None or value.upper is None
+            or value.upper > mine.lower * _SEVENTY_PCT or not _plausible(c, nutrient)
+        ):
+            continue
+        worse = False
+        for other, slack in _NOT_WORSE.items():
+            if other is nutrient:
+                continue
+            a, b = target.values.get(other), c.values.get(other)
+            if a is None or b is None or b.upper is None or (
+                b.upper > a.lower * Decimal("1.1") + slack
+            ):
+                worse = True
+                break
+        theirs = _tokens(c)
+        shared = words & theirs
+        if worse or not shared:
+            continue
+        closeness = Decimal(len(shared)) / len(words | theirs)
+        out.append((-closeness, not c.at_store, value.upper, c))
+    out.sort(key=lambda x: (x[0], x[1], x[2], x[3].name, x[3].product_id))
+    seen: set[str] = set()
+    unique = []
+    for *_, c in out:  # the same product in two package sizes is one idea
+        label = f"{normalize_name(c.name)}|{normalize(c.brand or '')}"
+        if label not in seen:
+            seen.add(label)
+            unique.append(c)
+    return unique

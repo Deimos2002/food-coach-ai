@@ -1,0 +1,351 @@
+{
+  "coverage": "7 complete days.",
+  "days_included": [
+    "2027-01-25",
+    "2027-01-26",
+    "2027-01-27",
+    "2027-01-28",
+    "2027-01-29",
+    "2027-01-30",
+    "2027-01-31"
+  ],
+  "days_missing": [],
+  "facts": [
+    {
+      "additions_undeclared": [],
+      "card_id": null,
+      "claim": "below",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C1",
+          "name": "Riz au thon",
+          "recorded": [
+            "2540",
+            "2540"
+          ],
+          "share": [
+            "0.21",
+            "0.21"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C2",
+          "name": "Pizza chèvre miel Bellaforno",
+          "recorded": [
+            "1962",
+            "1962"
+          ],
+          "share": [
+            "0.16",
+            "0.16"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C3",
+          "name": "Tarte citron Doucelin",
+          "recorded": [
+            "1955",
+            "1955"
+          ],
+          "share": [
+            "0.16",
+            "0.16"
+          ]
+        }
+      ],
+      "days": [
+        "2027-01-25",
+        "2027-01-26",
+        "2027-01-27",
+        "2027-01-28",
+        "2027-01-29",
+        "2027-01-30",
+        "2027-01-31"
+      ],
+      "id": "F1",
+      "message": "Based on your completed log, your recorded energy averaged 1720-1721 kcal a day over 7 complete days, below your target of 2000 kcal.",
+      "rule": "energy_vs_target",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "recorded_lower": "1720",
+        "recorded_upper": "1721",
+        "target": "2000",
+        "unit": "kcal"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": null,
+      "claim": "below",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C4",
+          "name": "Dinde grillée maison",
+          "recorded": [
+            "275",
+            "275"
+          ],
+          "share": [
+            "0.48",
+            "0.48"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C5",
+          "name": "Riz au thon",
+          "recorded": [
+            "125",
+            "125"
+          ],
+          "share": [
+            "0.22",
+            "0.22"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C6",
+          "name": "Pizza chèvre miel Bellaforno",
+          "recorded": [
+            "82",
+            "82"
+          ],
+          "share": [
+            "0.14",
+            "0.14"
+          ]
+        }
+      ],
+      "days": [
+        "2027-01-25",
+        "2027-01-26",
+        "2027-01-27",
+        "2027-01-28",
+        "2027-01-29",
+        "2027-01-30",
+        "2027-01-31"
+      ],
+      "id": "F2",
+      "message": "Based on your completed log, your recorded protein averaged 81-82 g a day over 7 complete days, below your target of 120 g.",
+      "rule": "protein_vs_target",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "recorded_lower": "81",
+        "recorded_upper": "82",
+        "target": "120",
+        "unit": "g"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": "anses_fibre",
+      "claim": "below",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C7",
+          "name": "Clémentines",
+          "recorded": [
+            "26.6",
+            "26.6"
+          ],
+          "share": [
+            "0.25",
+            "0.25"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C8",
+          "name": "Soupe de potiron Jardinet",
+          "recorded": [
+            "25.9",
+            "25.9"
+          ],
+          "share": [
+            "0.24",
+            "0.24"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C9",
+          "name": "Riz au thon",
+          "recorded": [
+            "16.5",
+            "16.5"
+          ],
+          "share": [
+            "0.16",
+            "0.16"
+          ]
+        }
+      ],
+      "days": [
+        "2027-01-25",
+        "2027-01-26",
+        "2027-01-27",
+        "2027-01-28",
+        "2027-01-29",
+        "2027-01-30",
+        "2027-01-31"
+      ],
+      "id": "F3",
+      "message": "Based on your completed log, your recorded fibre averaged 15-16 g a day over 7 complete days, below the ANSES reference of 30 g.",
+      "rule": "fibre_vs_target",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "recorded_lower": "15",
+        "recorded_upper": "16",
+        "target": "30",
+        "unit": "g"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": "anses_sugars",
+      "claim": "exceeds",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C10",
+          "name": "Limonade citron Bellesource",
+          "recorded": [
+            "287",
+            "287"
+          ],
+          "share": [
+            "0.38",
+            "0.38"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C11",
+          "name": "Tarte citron Doucelin",
+          "recorded": [
+            "165",
+            "165"
+          ],
+          "share": [
+            "0.22",
+            "0.22"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C12",
+          "name": "Clémentines",
+          "recorded": [
+            "147",
+            "147"
+          ],
+          "share": [
+            "0.19",
+            "0.19"
+          ]
+        }
+      ],
+      "days": [
+        "2027-01-25",
+        "2027-01-26",
+        "2027-01-27",
+        "2027-01-28",
+        "2027-01-29",
+        "2027-01-30",
+        "2027-01-31"
+      ],
+      "id": "F4",
+      "message": "Your recorded values exceed the ANSES sugars (milk sugars not counted) guideline of 100 g every day; the highest day was Mon 25 Jan, with at least 108 g recorded.",
+      "rule": "sugars_daily",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "days_exceeding": "7",
+        "recorded_lower": "108",
+        "threshold": "100",
+        "unit": "g"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": null,
+      "claim": "exceeds",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C13",
+          "name": "Pizza chèvre miel Bellaforno",
+          "recorded": [
+            "9.6",
+            "9.6"
+          ],
+          "share": [
+            "0.51",
+            "0.51"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C14",
+          "name": "Soupe de potiron Jardinet",
+          "recorded": [
+            "5.4",
+            "5.4"
+          ],
+          "share": [
+            "0.28",
+            "0.28"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C15",
+          "name": "Baguette Fournilou",
+          "recorded": [
+            "3",
+            "3"
+          ],
+          "share": [
+            "0.16",
+            "0.16"
+          ]
+        }
+      ],
+      "days": [
+        "2027-01-30",
+        "2027-01-31"
+      ],
+      "id": "F5",
+      "message": "Your recorded salt was high at the weekend; the highest day was Sat 30 Jan, with at least 9.5 g.",
+      "rule": "salt_daily",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "days_exceeding": "2",
+        "recorded_lower": "9.5",
+        "threshold": "5",
+        "unit": "g"
+      }
+    }
+  ],
+  "goal": {
+    "pace_pct_per_week": "0.5",
+    "type": "maintain"
+  },
+  "hash": "9c78ba26de1ddbe3f5905bc25e407e6ec3bf1f121dee4afd583c4673632cba3e",
+  "schema_version": 1,
+  "trend": {
+    "kg_end": "79.4",
+    "kg_start": "80.1"
+  },
+  "week": "2027-W04"
+}

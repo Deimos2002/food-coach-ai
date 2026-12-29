@@ -9,15 +9,17 @@ turn a Decimal into a float).
 from __future__ import annotations
 
 import json
+import re
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
 import httpx
 import sqlalchemy as sa
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
-from sqlalchemy.engine import Connection
+from sqlalchemy.engine import Connection, Engine
 
 from app.api.auth import CurrentUser, get_current_user
 from app.db import catalogue
@@ -29,6 +31,7 @@ from app.db.tables import (
     product_state,
     profile_revision,
 )
+from app.domain.food_rules import Rules
 from app.domain.identity import ProductState, Status
 from app.domain.quantity import Unit
 from app.domain.revisions import Override, split_overrides
@@ -42,7 +45,10 @@ from app.domain.values import (
     Verification,
 )
 from app.importers.off import NeedsBasis, fetch_off_product, import_off_product, search_off
+from app.services import food_info, food_rules
+from app.services.phrases import parse
 from app.services.privacy import require_generation
+from app.services.search import by_barcode
 from app.services.search import search as run_search
 
 router = APIRouter(dependencies=[Depends(get_current_user)])
@@ -186,6 +192,66 @@ def search_endpoint(q: str = "", conn: ConnDep = None, _: UserDep = None) -> Res
     return _json(results)
 
 
+class SentenceIn(BaseModel):
+    text: str = Field(min_length=1, max_length=500)
+
+
+@router.post("/parse")
+def parse_endpoint(body: SentenceIn, conn: ConnDep = None) -> Response:
+    """The foods in a typed sentence, to confirm. Logs nothing."""
+    return _json(parse(conn, body.text))
+
+
+@router.post("/scan/{barcode}")
+async def scan_endpoint(
+    barcode: str, basis: Unit | None = None, engine: Annotated[Engine, Depends(get_engine)] = None,
+    user: UserDep = None,
+) -> Response:
+    """The product behind a scanned barcode: the catalogue first, then Open Food Facts.
+
+    When food rules are set and the product's ingredients were never read, they are read now.
+    """
+    if not re.fullmatch(r"\d{8,14}", barcode):
+        raise HTTPException(status_code=422, detail="A barcode is 8 to 14 digits.")
+
+    def known() -> tuple[dict[str, Any] | None, bool]:
+        with engine.begin() as conn:
+            hit = by_barcode(conn, barcode)
+            if hit is None:
+                return None, True
+            unread = not food_info.load(conn, [hit["product_id"]])[hit["product_id"]].checked
+            return hit, unread and food_rules.load(conn)[0] != Rules()
+
+    def store(record: dict[str, Any]) -> dict[str, Any] | None:
+        with engine.begin() as conn:
+            if hit is not None:
+                food_info.save(conn, [food_info.details(hit["product_id"], record)])
+            else:
+                import_off_product(conn, record, basis, require_generation(conn, user.oid))
+            return by_barcode(conn, barcode)
+
+    hit, ask = await run_in_threadpool(known)
+    if not ask:
+        return _json(hit)
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            record = await fetch_off_product(client, barcode)
+    except (httpx.HTTPError, ValueError) as exc:
+        if hit is not None:
+            return _json(hit)
+        raise HTTPException(
+            status_code=503, detail="Open Food Facts did not answer. Try again."
+        ) from exc
+    if record is None:
+        if hit is not None:
+            return _json(hit)
+        raise HTTPException(status_code=404, detail="This barcode is not in Open Food Facts yet.")
+    try:
+        return _json(await run_in_threadpool(store, record))
+    except NeedsBasis:
+        return _json({"detail": "needs basis", "needs_basis": True}, status_code=409)
+
+
 @router.get("/off/search")
 async def off_search_endpoint(q: str = "", _: UserDep = None) -> Response:
     async with httpx.AsyncClient() as client:
@@ -299,6 +365,7 @@ def get_product(product_id: int, conn: ConnDep = None, _: UserDep = None) -> Res
             "portions": portions,
             "revisions": revisions,
             "pending_reviews": pending_reviews,
+            "rules": food_rules.verdict(conn, [product_id]),
             "overrides": [
                 {
                     "id": o.id,

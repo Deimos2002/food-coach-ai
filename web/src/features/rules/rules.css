@@ -1,0 +1,15 @@
+.rule-note { padding-left: 12px; border-left: 3px solid var(--border); color: var(--muted); font-size: 15px; }
+.rule-note strong { color: var(--text-h); font-weight: 600; }
+.rule-note--avoid { border-color: var(--danger); }
+.rule-note--avoid strong { color: var(--danger); }
+.rule-note--unsure { border-color: var(--why); }
+.rule-note--unsure strong { color: var(--why); }
+.food-rules { display: grid; justify-items: start; gap: 12px; }
+.food-rules > p { color: var(--muted); }
+.food-rules fieldset { display: flex; flex-wrap: wrap; gap: 0 24px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.food-rules legend { padding: 0; color: var(--text-h); font-weight: 600; }
+.food-rules label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.food-rules fieldset + fieldset label { flex: 1 1 140px; }
+.food-rules input[type="checkbox"] { flex: none; }
+.food-rules .store { display: grid; gap: 6px; }
+.food-rules .store input { min-height: 44px; padding: 10px 12px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }

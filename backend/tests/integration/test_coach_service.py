@@ -33,6 +33,7 @@ from app.domain.identity import ProductState, Status
 from app.domain.quantity import Unit
 from app.domain.values import Nutrient, NutrientValue, Source
 from app.main import create_app
+from app.services import food_info
 
 pytestmark = pytest.mark.integration
 
@@ -124,6 +125,8 @@ def _catalogue(engine, products) -> list[int]:
                 c, release, pid, ProductState(Status.ACTIVE), rev.live_revision_id
             )
             ids.append(pid)
+            if basis is Unit.ML:  # the importer stores a drink's group from its category
+                food_info.save(c, [{"product_id": pid, "food_group": "sugary_drink"}])
         catalogue.activate_release(c, release)
     return ids
 
@@ -151,7 +154,7 @@ def _seed(client, engine, complete_days: int = 3) -> None:
         r = client.post("/meals", json={"day": day, "meal_type": "lunch"})
         assert r.status_code == 201, r.text
         m = r.json()["meal_id"]
-        for pid, amount, unit in ((peach, "750", "ml"), (crepe, "100", "g")):
+        for pid, amount, unit in ((peach, "1000", "ml"), (crepe, "100", "g")):
             r = client.post(
                 f"/meals/{m}/items",
                 json={"product_id": pid, "amount": amount, "unit": unit,

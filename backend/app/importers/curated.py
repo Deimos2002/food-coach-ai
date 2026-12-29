@@ -28,11 +28,14 @@ from sqlalchemy.engine import Connection
 from app.db import catalogue
 from app.db.engine import make_engine
 from app.db.tables import meal_template_item, portion
+from app.domain.ciqual_parse import parse_ciqual_cell
+from app.domain.food_groups import classify_ciqual
 from app.domain.identity import ProductState, Status
 from app.domain.quantity import Unit
 from app.domain.values import Derivation, Nutrient, NutrientValue, Qualifier, Range, Source
 from app.importers.ciqual import _existing_product_id
-from app.services.search import search_text_for
+from app.services import food_info
+from app.services.search import refresh_search_text
 
 FASTFOOD_COLUMNS: dict[Nutrient, str] = {
     Nutrient.ENERGY_KCAL: "kcal",
@@ -78,12 +81,24 @@ class TemplateRow:
     estimate: bool
     source_url: str | None
     ingredients: list[tuple[str, Decimal]]
+    moment: str | None = None
+
+
+@dataclass(frozen=True)
+class EverydayRow:
+    alim_code: str
+    names: list[str]
+    portion: Decimal
+    piece: Decimal | None
+    slice: Decimal | None
 
 
 @dataclass
 class CuratedData:
     names: dict[str, str] = field(default_factory=dict)
+    info: dict[str, dict[str, object]] = field(default_factory=dict)
     portions: list[PortionRow] = field(default_factory=list)
+    everyday: list[EverydayRow] = field(default_factory=list)
     fastfood: list[FastFoodRow] = field(default_factory=list)
     templates: list[TemplateRow] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
@@ -111,6 +126,28 @@ def _read_csv(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(f))
 
 
+def _food_info(row: dict[str, object]) -> dict[str, object]:
+    """The food group from Ciqual's own codes, and its measured lactose and galactose."""
+    def cell(name: str) -> Range | None:
+        value = parse_ciqual_cell(row.get(f"{name}\n(g\n100g)"))
+        return value.range if value.known else None
+
+    sugars, lactose, galactose = cell("Sugars"), cell("Lactose"), cell("Galactose")
+    group = classify_ciqual(
+        str(row.get("alim_grp_code") or ""), str(row.get("alim_ssgrp_code") or ""),
+        str(row.get("alim_ssssgrp_code") or ""), str(row["alim_nom_eng"]),
+        sugars.upper if sugars else None,
+    )
+    milk = None
+    if lactose and galactose and lactose.upper is not None and galactose.upper is not None:
+        milk = Range(lactose.lower + galactose.lower, lactose.upper + galactose.upper)
+    return {
+        "food_group": group.value if group else None,
+        "milk_sugar_lower": milk.lower if milk else None,
+        "milk_sugar_upper": milk.upper if milk else None,
+    }
+
+
 def load_curated(directory: Path) -> CuratedData:
     directory = Path(directory)
     problems: list[str] = []
@@ -122,7 +159,9 @@ def load_curated(directory: Path) -> CuratedData:
     code_i, name_i = header.index("alim_code"), header.index("alim_nom_eng")
     for r in rows:
         if r[code_i] is not None and r[name_i]:
-            data.names[str(r[code_i]).strip()] = str(r[name_i]).strip()
+            code = str(r[code_i]).strip()
+            data.names[code] = str(r[name_i]).strip()
+            data.info[code] = _food_info(dict(zip(header, r, strict=False)))
 
     for n, r in enumerate(_read_csv(directory / "portions.csv"), start=2):
         where = f"portions.csv line {n}"
@@ -136,6 +175,19 @@ def load_curated(directory: Path) -> CuratedData:
             problems.append(f"{where}: empty label_en")
         if code in data.names and grams is not None and r["label_en"].strip():
             data.portions.append(PortionRow(code, r["label_en"].strip(), grams))
+
+    for n, r in enumerate(_read_csv(directory / "everyday_foods.csv"), start=2):
+        where = f"everyday_foods.csv line {n}"
+        code = r["alim_code"].strip()
+        names = [x.strip() for x in f"{r['fr']}|{r['en']}".split("|") if x.strip()]
+        amounts = [_positive(r[c]) if r[c].strip() else None
+                   for c in ("portion_g", "piece_g", "slice_g")]
+        if code not in data.names:
+            problems.append(f"{where}: unknown alim_code {code!r}")
+        elif not names or amounts[0] is None:
+            problems.append(f"{where}: needs a name and a portion")
+        else:
+            data.everyday.append(EverydayRow(code, names, *amounts))
 
     for n, r in enumerate(_read_csv(directory / "fastfood.csv"), start=2):
         where = f"fastfood.csv line {n}"
@@ -187,11 +239,15 @@ def load_curated(directory: Path) -> CuratedData:
                 ok = False
             elif code in data.names:
                 ingredients.append((code, grams))
+        if d.get("moment") not in (None, "breakfast", "snack"):
+            problems.append(f"{where}: bad moment {d['moment']!r}")
+            ok = False
         if ok:
             data.templates.append(
                 TemplateRow(
                     d["name"], d.get("name_en"), d.get("cuisine"), d.get("chain"),
                     bool(d.get("estimate", False)), d.get("source_url"), ingredients,
+                    d.get("moment"),
                 )
             )
 
@@ -236,14 +292,25 @@ def import_curated(conn: Connection, data: CuratedData) -> ImportReport:
         pid = ids[code]
         if pid is None:
             continue
-        name, brand = conn.execute(
-            sa.text("SELECT name, brand FROM product WHERE id = :p"), {"p": pid}
-        ).one()
         conn.execute(
-            sa.text("UPDATE product SET name_en = :en, search_text = :st WHERE id = :p"),
-            {"en": name_en, "st": search_text_for(name, brand, [name_en]), "p": pid},
+            sa.text("UPDATE product SET name_en = :en WHERE id = :p"), {"en": name_en, "p": pid}
         )
         names_set += 1
+    conn.execute(sa.text("DELETE FROM everyday_food"))
+    everyday = [
+        {"p": ids[e.alim_code], "n": e.names, "po": e.portion, "pi": e.piece, "sl": e.slice}
+        for e in data.everyday if ids[e.alim_code] is not None
+    ]
+    if everyday:
+        conn.execute(
+            sa.text("INSERT INTO everyday_food (product_id, names, portion, piece, slice) "
+                    "VALUES (:p, :n, :po, :pi, :sl)"),
+            everyday,
+        )
+    refresh_search_text(conn, [pid for pid in ids.values() if pid is not None])
+    food_info.save(conn, [
+        {"product_id": pid, **data.info[c]} for c, pid in ids.items() if pid is not None
+    ])
 
     portions = 0
     for p in data.portions:
@@ -283,15 +350,17 @@ def import_curated(conn: Connection, data: CuratedData) -> ImportReport:
             continue
         fields = {
             "name_en": t.name_en, "cuisine": t.cuisine, "chain": t.chain,
-            "estimate": t.estimate, "source_url": t.source_url,
+            "estimate": t.estimate, "source_url": t.source_url, "moment": t.moment,
         }
         template_id = conn.execute(
             sa.text(
-                "INSERT INTO meal_template (name, name_en, cuisine, chain, estimate, source_url) "
-                "VALUES (:name, :name_en, :cuisine, :chain, :estimate, :source_url) "
+                "INSERT INTO meal_template "
+                "(name, name_en, cuisine, chain, estimate, source_url, moment) "
+                "VALUES (:name, :name_en, :cuisine, :chain, :estimate, :source_url, :moment) "
                 "ON CONFLICT (name) DO UPDATE SET name_en = EXCLUDED.name_en, "
                 "cuisine = EXCLUDED.cuisine, chain = EXCLUDED.chain, "
-                "estimate = EXCLUDED.estimate, source_url = EXCLUDED.source_url RETURNING id"
+                "estimate = EXCLUDED.estimate, source_url = EXCLUDED.source_url, "
+                "moment = EXCLUDED.moment RETURNING id"
             ),
             {"name": t.name, **fields},
         ).scalar_one()

@@ -21,15 +21,22 @@ class Targets:
     protein_g: int
 
 
-def compute_targets(p: Profile, trend_kg: Decimal, today: date) -> Targets:
-    age = today.year - p.birth_year
-    bmr = (
+def resting_kcal(p: Profile, trend_kg: Decimal, today: date) -> Decimal:
+    """Mifflin-St Jeor."""
+    return (
         Decimal(10) * trend_kg
         + Decimal("6.25") * p.height_cm
-        - Decimal(5) * age
+        - Decimal(5) * (today.year - p.birth_year)
         + (Decimal(5) if p.sex == "male" else Decimal(-161))
     )
-    maintenance = bmr * p.activity
+
+
+def compute_targets(
+    p: Profile, trend_kg: Decimal, today: date, maintenance: Decimal | None = None
+) -> Targets:
+    """``maintenance`` replaces the formula's when it was learned from the log."""
+    if maintenance is None:
+        maintenance = resting_kcal(p, trend_kg, today) * p.activity
     pace = min(p.pace_pct_per_week, Decimal(1))
     delta = min(
         pace / Decimal(100) * trend_kg * Decimal(7700) / Decimal(7), maintenance * Decimal("0.25")

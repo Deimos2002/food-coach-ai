@@ -10,15 +10,19 @@ from typing import Any
 
 import sqlalchemy as sa
 from fastapi import APIRouter, Depends
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from sqlalchemy.engine import Engine
 
 from app.api.auth import get_current_user
-from app.coach.factsheet import build_fact_sheet, complete_days
+from app.coach.factsheet import build_fact_sheet, build_guide, complete_days
 from app.db.engine import get_engine
+from app.domain.food_guide import SOURCE_URL
 from app.domain.week_rules import iso_week_days
+from app.services import food_info
 from app.services.logging import snapshot_connection
 from app.services.privacy import jsonable
+from app.services.swaps import MAX_LOOKUPS, SwapFinder, look_up
 
 router = APIRouter(dependencies=[Depends(get_current_user)])
 
@@ -75,19 +79,54 @@ def unverify_card(card_id: str, engine: Engine = _engine) -> Any:
 def get_week(iso_week: str, engine: Engine = _engine) -> Any:
     """The week's fact sheet (with ``item_refs`` for the screen), complete-day count and cards.
 
-    One read-only snapshot, so the sheet, the count and the cards agree.
+    One read-only snapshot, so the sheet, the count, the food guide and the cards agree.
     """
     try:
         iso_week_days(iso_week)
     except ValueError as exc:
         return JSONResponse(status_code=422, content={"detail": str(exc)})
     with snapshot_connection(engine) as conn:
-        sheet = build_fact_sheet(conn, iso_week)
+        finder = SwapFinder(conn)
+        sheet = build_fact_sheet(conn, iso_week, finder)
         count = complete_days(conn, iso_week)
+        guide = build_guide(conn, iso_week)
         cards = [
             _row(r)
             for r in conn.execute(
                 sa.text(f"SELECT {_COLUMNS} FROM guideline_card ORDER BY id")
             ).mappings()
         ]
-    return {"fact_sheet": sheet, "complete_days": count, "cards": cards}
+    return {
+        "fact_sheet": sheet, "complete_days": count, "cards": cards,
+        "guide": {"source_url": SOURCE_URL, "lines": guide},
+        "swaps_to_check": len(finder.unchecked),
+    }
+
+
+@router.post("/week/{iso_week}/check-swaps")
+async def check_swaps(iso_week: str, engine: Engine = _engine) -> Any:
+    """Read the ingredients of the best swap candidates on Open Food Facts, a few at a time.
+
+    Only barcodes of catalogue products are sent, nothing about the user.
+    """
+    try:
+        iso_week_days(iso_week)
+    except ValueError as exc:
+        return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+    def pending() -> dict[int, str]:
+        with snapshot_connection(engine) as conn:
+            finder = SwapFinder(conn)
+            build_fact_sheet(conn, iso_week, finder)
+            return dict(conn.execute(
+                sa.text("SELECT id, barcode FROM product WHERE id = ANY(:ids) AND barcode IS NOT NULL"),
+                {"ids": finder.unchecked[:MAX_LOOKUPS]},
+            ).all())
+
+    def store(rows: list[dict[str, Any]]) -> None:
+        with engine.begin() as conn:
+            food_info.save(conn, rows)
+
+    rows = await look_up(await run_in_threadpool(pending))
+    await run_in_threadpool(store, rows)
+    return {"checked": len(rows)}

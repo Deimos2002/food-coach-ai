@@ -8,7 +8,7 @@ export const sheet: FactSheet = {
   facts: [{
     id: 'F1', rule: 'sugars_daily', claim: 'exceeds',
     values: { recorded_lower: '86', threshold: '50', unit: 'g' },
-    days: ['2026-10-14'], card_id: 'who_free_sugars',
+    days: ['2026-10-14'], card_id: 'anses_sugars',
     message: 'Your recorded sugars reached at least 86 g on Wed 14 Oct.',
     contributors: [{ id: 'C1', name: 'Peach Drink', share: ['1.00', '1.00'],
       additions_undeclared: false, item_refs: [] }], unknown_for: [], additions_undeclared: [],

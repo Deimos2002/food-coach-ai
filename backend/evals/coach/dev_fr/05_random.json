@@ -1,0 +1,324 @@
+{
+  "coverage": "7 complete days.",
+  "days_included": [
+    "2026-11-23",
+    "2026-11-24",
+    "2026-11-25",
+    "2026-11-26",
+    "2026-11-27",
+    "2026-11-28",
+    "2026-11-29"
+  ],
+  "days_missing": [],
+  "facts": [
+    {
+      "additions_undeclared": [],
+      "card_id": null,
+      "claim": "around",
+      "contributors": [],
+      "days": [
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29"
+      ],
+      "id": "F1",
+      "message": "Based on your completed log, your recorded energy averaged 1959-1960 kcal a day over 7 complete days, around your target of 2000 kcal.",
+      "rule": "energy_vs_target",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "recorded_lower": "1959",
+        "recorded_upper": "1960",
+        "target": "2000",
+        "unit": "kcal"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": null,
+      "claim": "below",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C1",
+          "name": "Poulet rôti maison",
+          "recorded": [
+            "336",
+            "336"
+          ],
+          "share": [
+            "0.47",
+            "0.47"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C2",
+          "name": "Pâtes au saumon",
+          "recorded": [
+            "170",
+            "170"
+          ],
+          "share": [
+            "0.24",
+            "0.24"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C3",
+          "name": "Lentilles vertes cuites",
+          "recorded": [
+            "112",
+            "112"
+          ],
+          "share": [
+            "0.16",
+            "0.16"
+          ]
+        }
+      ],
+      "days": [
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29"
+      ],
+      "id": "F2",
+      "message": "Based on your completed log, your recorded protein averaged 103-104 g a day over 7 complete days, below your target of 120 g.",
+      "rule": "protein_vs_target",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "recorded_lower": "103",
+        "recorded_upper": "104",
+        "target": "120",
+        "unit": "g"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": "anses_fibre",
+      "claim": "below",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C4",
+          "name": "Lentilles vertes cuites",
+          "recorded": [
+            "97.3",
+            "97.3"
+          ],
+          "share": [
+            "0.51",
+            "0.51"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C5",
+          "name": "Pâtes au saumon",
+          "recorded": [
+            "23",
+            "23"
+          ],
+          "share": [
+            "0.12",
+            "0.12"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C6",
+          "name": "Pommes",
+          "recorded": [
+            "22.5",
+            "22.5"
+          ],
+          "share": [
+            "0.12",
+            "0.12"
+          ]
+        }
+      ],
+      "days": [
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29"
+      ],
+      "id": "F3",
+      "message": "Based on your completed log, your recorded fibre averaged 27-28 g a day over 7 complete days, below the ANSES reference of 30 g.",
+      "rule": "fibre_vs_target",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "recorded_lower": "27",
+        "recorded_upper": "28",
+        "target": "30",
+        "unit": "g"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": "anses_sugars",
+      "claim": "exceeds",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C7",
+          "name": "Thé glacé pêche Valclair",
+          "recorded": [
+            "175",
+            "175"
+          ],
+          "share": [
+            "0.28",
+            "0.28"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C8",
+          "name": "Moelleux chocolat Doucelin",
+          "recorded": [
+            "155",
+            "155"
+          ],
+          "share": [
+            "0.25",
+            "0.25"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C9",
+          "name": "Pommes",
+          "recorded": [
+            "125",
+            "125"
+          ],
+          "share": [
+            "0.20",
+            "0.20"
+          ]
+        }
+      ],
+      "days": [
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27"
+      ],
+      "id": "F4",
+      "message": "Your recorded values exceed the ANSES sugars (milk sugars not counted) guideline of 100 g on weekdays; the highest day was Mon 23 Nov, with at least 123 g recorded.",
+      "rule": "sugars_daily",
+      "swaps": [
+        {
+          "for": "C8",
+          "id": "S1",
+          "name": "Moelleux chocolat Doucelin Allégé",
+          "values": {
+            "basis": "catalogue_per_100",
+            "from_lower": "31",
+            "to_upper": "15.5",
+            "unit": "g/100g"
+          }
+        }
+      ],
+      "unknown_for": [],
+      "values": {
+        "days_exceeding": "5",
+        "recorded_lower": "123",
+        "threshold": "100",
+        "unit": "g"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": "who_salt",
+      "claim": "exceeds",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C10",
+          "name": "Velouté de légumes Potagelle",
+          "recorded": [
+            "12",
+            "12"
+          ],
+          "share": [
+            "0.43",
+            "0.43"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C11",
+          "name": "Pâtes au saumon",
+          "recorded": [
+            "9",
+            "9"
+          ],
+          "share": [
+            "0.32",
+            "0.32"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C12",
+          "name": "Poulet rôti maison",
+          "recorded": [
+            "3",
+            "3"
+          ],
+          "share": [
+            "0.11",
+            "0.11"
+          ]
+        }
+      ],
+      "days": [
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27"
+      ],
+      "id": "F5",
+      "message": "Your recorded values exceed the WHO salt guideline of 5 g on weekdays; the highest day was Mon 23 Nov, with at least 5.6 g recorded.",
+      "rule": "salt_daily",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "days_exceeding": "5",
+        "recorded_lower": "5.6",
+        "threshold": "5",
+        "unit": "g"
+      }
+    }
+  ],
+  "goal": {
+    "pace_pct_per_week": "0.5",
+    "type": "maintain"
+  },
+  "hash": "c266d6238cea8c2f28c4fb4c34184db05fc79ad1b9d3ce52c37671ffd7e7c9e2",
+  "schema_version": 1,
+  "trend": {
+    "kg_end": "78.9",
+    "kg_start": "79.5"
+  },
+  "week": "2026-W48"
+}

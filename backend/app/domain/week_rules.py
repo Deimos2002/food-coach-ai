@@ -4,11 +4,13 @@ These facts are the only things the coach may talk about, so they carry the hone
 of parent spec A.1: exceedance uses lower bounds and is allowed on any logged day;
 "within", "around" and "below" need complete days whose fields are complete; anything else
 is "can't tell". A rule cites a guideline card only once the user has verified it (A37);
-otherwise the fact is stated as a recorded value with no guideline wording. Sugars are
-total sugars used as a proxy and are never called "free sugars" (A11).
+otherwise the fact is stated as a recorded value with no guideline wording.
 
-The salt threshold is the fixed 5 g of the WHO card; ``Card.threshold`` is not read, so a
-stored card value can never silently move a limit. Cards only gate citation.
+Reference values are the French ones (docs/design/france-first.md). Sugars are judged as ANSES
+does, on total sugars without lactose and galactose: the caller passes that amount as
+``Nutrient.SUGARS`` (see ``food_groups.countable_sugars``), so fruit counts and milk does not.
+Thresholds are constants; ``Card.threshold`` is not read, so a stored card value can never
+silently move a limit. Cards only gate citation.
 
 Pure: no I/O. Decimal only.
 """
@@ -29,11 +31,20 @@ from app.domain.values import Nutrient, Range
 
 MIN_FULL_COVERAGE_DAYS = 3
 BAND = Decimal("0.05")
-SUGARS_ENERGY_SHARE = Decimal("0.10")
-KCAL_PER_G_SUGAR = Decimal(4)
+SUGARS_THRESHOLD_G = Decimal(100)
 SALT_THRESHOLD_G = Decimal(5)
-SUGARS_CARD = "who_free_sugars"
+FIBRE_TARGET_G = Decimal(30)
+SATURATED_ENERGY_SHARE = Decimal("0.12")
+KCAL_PER_G_FAT = Decimal(9)
+SUGARS_CARD = "anses_sugars"
 SALT_CARD = "who_salt"
+FIBRE_CARD = "anses_fibre"
+SATURATED_CARD = "anses_saturated_fat"
+# How each limit is named in a sentence: who set it, and what is counted.
+_LIMITS = {
+    Nutrient.SUGARS: ("ANSES", "sugars (milk sugars not counted)", SUGARS_THRESHOLD_G),
+    Nutrient.SALT: ("WHO", "salt", SALT_THRESHOLD_G),
+}
 
 _WEEK_RE = re.compile(r"^(\d{4})-W(\d{2})$")
 _WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
@@ -124,25 +135,46 @@ def _state(d: WeekDay, nutrient: Nutrient) -> DayNutrientState:
     return day_nutrient_state(d.items, nutrient, log_complete=d.status is DayStatus.COMPLETE)
 
 
+def _daily_target(d: WeekDay, nutrient: Nutrient) -> Decimal | None:
+    if nutrient is Nutrient.FIBRE:
+        return FIBRE_TARGET_G
+    if nutrient is Nutrient.PROTEIN:
+        return None if d.target_protein_g is None else Decimal(d.target_protein_g)
+    if d.target_kcal is None:
+        return None
+    if nutrient is Nutrient.SATURATED_FAT:
+        return Decimal(d.target_kcal) * SATURATED_ENERGY_SHARE / KCAL_PER_G_FAT
+    return Decimal(d.target_kcal)
+
+
+_NAMES = {
+    Nutrient.ENERGY_KCAL: "energy", Nutrient.PROTEIN: "protein", Nutrient.FIBRE: "fibre",
+    Nutrient.SATURATED_FAT: "saturated fat",
+}
+
+
 def _target_rule(
-    days: Sequence[WeekDay], nutrient: Nutrient, rule: str, unit: str, below_only: bool
+    days: Sequence[WeekDay], nutrient: Nutrient, unit: str, only: str | None = None,
+    reference: str = "your target",
 ) -> dict | None:
-    covered: list[tuple[date, Range, int]] = []
+    """The average over complete days against a daily target. ``only`` keeps the one claim
+    worth telling ("below" for protein and fibre, "above" for saturated fat)."""
+    covered: list[tuple[date, Range, Decimal]] = []
     for d in days:
-        target = d.target_kcal if nutrient is Nutrient.ENERGY_KCAL else d.target_protein_g
+        target = _daily_target(d, nutrient)
         if d.status is not DayStatus.COMPLETE or target is None:
             continue
         s = _state(d, nutrient)
         if s.fields_complete and s.recorded.upper is not None:
             covered.append((d.day, s.recorded, target))
-    name = "energy" if nutrient is Nutrient.ENERGY_KCAL else "protein"
+    name = _NAMES[nutrient]
     dates = tuple(c[0] for c in covered)
     if len(covered) < MIN_FULL_COVERAGE_DAYS:
         return {
             "claim": "cannot_tell", "values": {"full_coverage_days": str(len(covered))},
             "days": dates,
             "message": (
-                f"Can't tell yet how your recorded {name} compares with your target: "
+                f"Can't tell yet how your recorded {name} compares with {reference}: "
                 f"only {len(covered)} complete day(s) with every {name} value known, "
                 f"{MIN_FULL_COVERAGE_DAYS} needed."
             ),
@@ -150,7 +182,7 @@ def _target_rule(
     n = Decimal(len(covered))
     lower = sum((c[1].lower for c in covered), Decimal(0)) / n
     upper = sum((c[1].upper for c in covered), Decimal(0)) / n
-    target = sum((Decimal(c[2]) for c in covered), Decimal(0)) / n
+    target = sum((c[2] for c in covered), Decimal(0)) / n
     hi_band, lo_band = target * (1 + BAND), target * (1 - BAND)
     if lower > hi_band:
         claim = "above"
@@ -160,7 +192,7 @@ def _target_rule(
         claim = "around"
     else:
         claim = "cannot_tell"
-    if below_only and claim in ("above", "around"):
+    if only is not None and claim not in (only, "cannot_tell"):
         return None
     # Displayed bounds are widened outwards so they never overstate precision.
     lo_s = _fmt(lower.quantize(Decimal(1), ROUND_FLOOR))
@@ -171,7 +203,7 @@ def _target_rule(
     on = f"over {len(dates)} complete days"
     if claim == "cannot_tell":
         message = (
-            f"Can't tell yet how your recorded {name} compares with your target of "
+            f"Can't tell yet how your recorded {name} compares with {reference} of "
             f"{t_s} {unit}: the daily average of {lo_s}-{hi_s} {unit} {on} crosses it."
         )
     else:
@@ -179,33 +211,22 @@ def _target_rule(
         average = lo_s if lo_s == hi_s else f"{lo_s}-{hi_s}"
         message = (
             f"Based on your completed log, your recorded {name} averaged {average} "
-            f"{unit} a day {on}, {relation} your target of {t_s} {unit}."
+            f"{unit} a day {on}, {relation} {reference} of {t_s} {unit}."
         )
     return {"claim": claim, "values": values, "days": dates, "message": message}
 
 
-def _limit_rule(
-    days: Sequence[WeekDay], nutrient: Nutrient, card: Card | None, name: str
-) -> dict:
+def _limit_rule(days: Sequence[WeekDay], nutrient: Nutrient, card: Card | None) -> dict:
     verified = card is not None and card.verified
-    guideline = "WHO" if verified else "reference"
+    org, label, threshold = _LIMITS[nutrient]
+    guideline = org if verified else "reference"
     evaluated: list[tuple[WeekDay, DayNutrientState, Decimal, Claim]] = []
-    skipped: list[date] = []
     for d in days:
         if d.status is DayStatus.NOT_LOGGED:
             continue
-        if nutrient is Nutrient.SUGARS:
-            if d.target_kcal is None:
-                skipped.append(d.day)
-                continue
-            # Exact: targets are whole kcal, so this is a terminating Decimal.
-            threshold = Decimal(d.target_kcal) * SUGARS_ENERGY_SHARE / KCAL_PER_G_SUGAR
-        else:
-            threshold = SALT_THRESHOLD_G
         s = _state(d, nutrient)
         evaluated.append((d, s, threshold, evaluate_limit(s, threshold, LimitKind.UPPER_LIMIT,
                                                           guideline)))
-    label = "total sugars (a proxy)" if nutrient is Nutrient.SUGARS else name
 
     exceeding = [e for e in evaluated if e[3].verdict is Verdict.EXCEEDS]
     if exceeding:
@@ -222,12 +243,12 @@ def _limit_rule(
         group = group_days(list(dates), [e[0].day for e in evaluated])
         if verified and where:
             message = (
-                f"Your recorded values exceed the WHO {label} guideline of {t_s} g "
+                f"Your recorded values exceed the {org} {label} guideline of {t_s} g "
                 f"(at least {lo_s} g recorded {where})."
             )
         elif verified:
             message = (
-                f"Your recorded values exceed the WHO {label} guideline of {t_s} g {group}; "
+                f"Your recorded values exceed the {org} {label} guideline of {t_s} g {group}; "
                 f"the highest day was {_day(top[0].day)}, with at least {lo_s} g recorded."
             )
         elif where:
@@ -240,7 +261,7 @@ def _limit_rule(
         return {"claim": "exceeds", "values": values, "days": dates, "message": message}
 
     complete = [e for e in evaluated if e[0].status is DayStatus.COMPLETE]
-    if complete and not skipped and all(e[3].verdict is Verdict.WITHIN for e in complete):
+    if complete and all(e[3].verdict is Verdict.WITHIN for e in complete):
         dates = tuple(e[0].day for e in complete)
         hi_s = _fmt(max(e[1].recorded.upper for e in complete))
         t_s = _fmt(min(e[2] for e in complete))
@@ -248,7 +269,7 @@ def _limit_rule(
         if verified:
             message = (
                 f"Based on your completed log, your recorded {label} was within the "
-                f"WHO guideline of {t_s} g {_complete(dates)} "
+                f"{org} guideline of {t_s} g {_complete(dates)} "
                 f"(at most {hi_s} g recorded)."
             )
         else:
@@ -264,8 +285,6 @@ def _limit_rule(
     for e in complete:
         if e[3].verdict is not Verdict.WITHIN:
             reasons.append(f"{_day(e[0].day)}: " + "; ".join(e[3].reasons))
-    if skipped:
-        reasons.append("no energy target on " + _days(skipped))
     message = f"Can't tell yet about your recorded {label} this week: " + "; ".join(reasons) + "."
     dates = tuple(e[0].day for e in evaluated)
     return {"claim": "cannot_tell", "values": {"unit": "g"}, "days": dates, "message": message}
@@ -274,7 +293,8 @@ def _limit_rule(
 def evaluate_week(
     iso_week: str, days: Sequence[WeekDay], cards: Iterable[Card]
 ) -> list[RuleFact]:
-    """Facts in a stable order (energy, protein, sugars, salt) with ids F1, F2, ...
+    """Facts in a stable order (energy, protein, fibre, sugars, salt, saturated fat) with ids
+    F1, F2, ...
 
     The period statement is ``week_coverage(iso_week, days)``; messages do not repeat it.
     Raises ValueError if a day falls outside ``iso_week``.
@@ -285,19 +305,26 @@ def evaluate_week(
     ordered = sorted(days, key=lambda d: d.day)
     by_id = {c.id: c for c in cards}
 
-    raw: list[tuple[str, Nutrient, str | None, dict | None]] = [
-        ("energy_vs_target", Nutrient.ENERGY_KCAL, None,
-         _target_rule(ordered, Nutrient.ENERGY_KCAL, "energy_vs_target", "kcal", False)),
-        ("protein_vs_target", Nutrient.PROTEIN, None,
-         _target_rule(ordered, Nutrient.PROTEIN, "protein_vs_target", "g", True)),
-    ]
-    for rule, nutrient, card_id, name in (
-        ("sugars_daily", Nutrient.SUGARS, SUGARS_CARD, "sugars"),
-        ("salt_daily", Nutrient.SALT, SALT_CARD, "salt"),
-    ):
+    def cited(card_id: str) -> str | None:
         card = by_id.get(card_id)
-        cited = card_id if card is not None and card.verified else None
-        raw.append((rule, nutrient, cited, _limit_rule(ordered, nutrient, card, name)))
+        return card_id if card is not None and card.verified else None
+
+    fibre_ref = "the ANSES reference" if cited(FIBRE_CARD) else "a reference"
+    fat_ref = "the ANSES limit" if cited(SATURATED_CARD) else "a reference"
+    kcal, protein = Nutrient.ENERGY_KCAL, Nutrient.PROTEIN
+    fibre, fat = Nutrient.FIBRE, Nutrient.SATURATED_FAT
+    raw: list[tuple[str, Nutrient, str | None, dict | None]] = [
+        ("energy_vs_target", kcal, None, _target_rule(ordered, kcal, "kcal")),
+        ("protein_vs_target", protein, None, _target_rule(ordered, protein, "g", "below")),
+        ("fibre_vs_target", fibre, cited(FIBRE_CARD),
+         _target_rule(ordered, fibre, "g", "below", fibre_ref)),
+        ("sugars_daily", Nutrient.SUGARS, cited(SUGARS_CARD),
+         _limit_rule(ordered, Nutrient.SUGARS, by_id.get(SUGARS_CARD))),
+        ("salt_daily", Nutrient.SALT, cited(SALT_CARD),
+         _limit_rule(ordered, Nutrient.SALT, by_id.get(SALT_CARD))),
+        ("saturated_fat_vs_limit", fat, cited(SATURATED_CARD),
+         _target_rule(ordered, fat, "g", "above", fat_ref)),
+    ]
 
     facts: list[RuleFact] = []
     for rule, nutrient, card_id, r in raw:

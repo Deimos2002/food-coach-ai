@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.routes_body import router as body_router
 from app.api.routes_coach import router as coach_router
+from app.api.routes_food_rules import router as food_rules_router
 from app.api.routes_meals import router as meals_router
 from app.api.routes_privacy import router as privacy_router
 from app.api.routes_privacy import stale_generation_handler
@@ -48,7 +49,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     for router in (
         products_router, meals_router, body_router, saved_router,
-        privacy_router, week_router, coach_router, templates_router,
+        privacy_router, week_router, coach_router, templates_router, food_rules_router,
     ):
         app.include_router(router, prefix=settings.api_prefix)
     if settings.static_dir is not None:

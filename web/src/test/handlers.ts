@@ -47,6 +47,10 @@ export const handlers = [
   http.get('*/aliases', () => HttpResponse.json([])),
   http.get('*/search', () => HttpResponse.json([])),
   http.get('*/weights/trend', () => HttpResponse.json([])),
+  http.get('*/food-rules', () => HttpResponse.json({ halal: false, no_pork: false, no_alcohol: false, allergens: [], store: null, options: [{ id: 'nuts', label: 'nuts' }, { id: 'milk', label: 'milk' }] })),
+  http.get('*/suggestions', () => HttpResponse.json({ meal_kcal: null, left_out: 0, suggestions: [] })),
+  http.post('*/parse', () => HttpResponse.json([])),
+  http.get('*/products/:id', () => HttpResponse.json({ detail: 'not found' }, { status: 404 })),
   http.get('*/profile', () => HttpResponse.json({ detail: 'no profile set' }, { status: 404 })),
   // Week and Settings now mount coach readers. Keep shared fixtures explicit;
   // coach mutations still require a test-specific handler under strict MSW.

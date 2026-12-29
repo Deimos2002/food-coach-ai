@@ -55,18 +55,22 @@ from app.config import BACKEND_DIR, Settings
 from app.domain.coach_stats import with_stats
 from app.domain.coach_validator import (
     KINDS,
+    ValidationError,
     canon,
     spaceless,
+    strip_names,
     uses_passage,
     validate_output,
 )
+from app.domain.food_rules import AVOID, Food, Rules, check
+from app.services import food_rules
 from app.services.logging import snapshot_connection
 from app.services.privacy import StaleGeneration, jsonable, require_generation
 from app.services.search import normalize
 
 log = logging.getLogger(__name__)
 
-PROMPT_VERSION = "v8"
+PROMPT_VERSION = "v9"
 PROMPT_PATH = BACKEND_DIR / "prompts" / "coach" / f"{PROMPT_VERSION}.md"
 PENDING = "pending"
 PENDING_TIMEOUT = timedelta(minutes=2)
@@ -204,10 +208,14 @@ def repair(text: str, sheet: dict) -> str | dict:
 def prioritise(suggestions: list[dict], sheet: dict) -> list[dict]:
     """Most important first, decided here and not by the model: it words the advice, it does
     not choose the order. Energy working against the goal, then the limit exceeded on the
-    most days, then the other problems; ``keep_going`` comes last and is dropped once two
+    most days, then the averages (protein first when weight should change, fibre first when it
+    should not); ``keep_going`` comes last and is dropped once two
     problems are already shown."""
     facts = {f["id"]: f for f in sheet.get("facts", [])}
     goal = (sheet.get("goal") or {}).get("type")
+
+    averages = ["fibre_vs_target", "saturated_fat_vs_limit"]
+    averages.insert(2 if goal == "maintain" else 0, "protein_vs_target")
 
     def rank(fact: dict) -> tuple[int, int]:
         rule, claim = fact.get("rule"), fact.get("claim")
@@ -215,7 +223,7 @@ def prioritise(suggestions: list[dict], sheet: dict) -> list[dict]:
             return (0, 0)
         if claim == "exceeds":
             return (1, -int(fact["values"].get("days_exceeding", "0")))
-        return (2, 0)
+        return (2, averages.index(rule) if rule in averages else 0)
 
     def key(s: dict) -> tuple[int, int]:
         if s["kind"] == "keep_going":
@@ -234,6 +242,20 @@ def prioritise(suggestions: list[dict], sheet: dict) -> list[dict]:
     if sum(s["kind"] != "keep_going" for s in ordered) >= 2:
         ordered = [s for s in ordered if s["kind"] != "keep_going"]
     return ordered
+
+
+def food_rule_errors(suggestions: list[dict], sheet: dict, rules: Rules) -> list[ValidationError]:
+    """Advice may talk about what was logged, but may not suggest a food the user avoids.
+    The rules stay here: they are not part of what the model is sent."""
+    names = [canon(x["name"]) for f in sheet.get("facts", [])
+             for x in [*(f.get("contributors") or []), *(f.get("swaps") or [])]]
+    out = []
+    for i, s in enumerate(suggestions):
+        verdict = check(Food(strip_names(canon(f"{s['title']} {s['body']}"), names)), rules)
+        if verdict.status == AVOID:
+            out.append(ValidationError("food_rules", f"suggestion {i}: the client avoids a food it "
+                                       f"names ({'; '.join(verdict.reasons)}): name another food"))
+    return out
 
 
 # --- catalogue names -----------------------------------------------------------------------
@@ -408,7 +430,10 @@ def _call_llm(
         text = strip_fence(result.text or "")
         with engine.connect() as conn:
             names = catalogue_names_for(conn, text)
+            rules, _ = food_rules.load(conn)
         parsed, errors = validate_output(repair(text, view), view, names)
+        if parsed is not None and (errors := food_rule_errors(parsed["suggestions"], view, rules)):
+            parsed = None
         err_json = [{"code": e.code, "detail": e.detail} for e in errors]
         rows.append(_attempt_row(
             settings, attempt, result, None, parsed is not None, err_json or None,

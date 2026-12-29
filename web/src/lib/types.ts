@@ -157,6 +157,8 @@ export interface MealTemplate {
     nutrients: Partial<Record<Nutrient, TemplateNutrient>>
   }[]
   totals: Partial<Record<Nutrient, TemplateNutrient>>
+  /** Null when no food rule is set. */
+  rules?: RuleVerdict | null
 }
 
 export interface RecentItem {
@@ -214,6 +216,8 @@ export interface Product {
   revisions: ProductRevision[]
   pending_reviews: number[]
   overrides: ProductOverride[]
+  /** Null when no food rule is set. */
+  rules?: RuleVerdict | null
 }
 
 /** A point `{value}` or a range `{lower, upper}` (upper null = open). */
@@ -269,6 +273,71 @@ export interface Targets {
   maintenance_kcal: number
   kcal: number
   protein_g: number
+  /** Where the maintenance comes from: the user's own intake and weight, or the formula. */
+  learned?: {
+    used: boolean
+    logged_days: number
+    weigh_ins: number
+    plus_minus_kcal: number
+    formula_kcal: number
+  }
+}
+
+// --- Food rules --------------------------------------------------------------------------
+
+export interface FoodRulesIn {
+  halal: boolean
+  no_pork: boolean
+  no_alcohol: boolean
+  allergens: string[]
+  store: string | null
+}
+
+export interface FoodRules extends FoodRulesIn {
+  /** Every allergen that can be chosen. */
+  options: { id: string; label: string }[]
+}
+
+/** A food against the rules. `unsure` means it could not be checked, never that it is fine. */
+export interface RuleVerdict {
+  status: 'ok' | 'avoid' | 'unsure'
+  reasons: string[]
+  notes: string[]
+}
+
+// --- Typed sentences and ideas for the next meal -----------------------------------------
+
+export interface ParsedItem {
+  product_id: number
+  name: string
+  unit: Unit
+  amount: Dec
+  lower: Dec | null
+  upper: Dec | null
+  quantity_source: QuantitySource
+}
+
+export interface ParsedFood {
+  text: string
+  /** False when the user must choose or check. */
+  sure: boolean
+  choices: { label: string; dish: string | null; items: ParsedItem[]; rules: RuleVerdict | null }[]
+}
+
+export interface MealIdea {
+  template_id: number
+  name: string
+  scale: Dec
+  kcal: Dec
+  reasons: string[]
+  cautions: string[]
+}
+
+export interface MealIdeas {
+  meal_kcal: Dec | null
+  /** Dishes hidden because they break the food rules or could not be checked. */
+  left_out: number
+  suggestions: MealIdea[]
 }
 
 // --- Saved meals and aliases -----------------------------------------------------------
@@ -360,6 +429,8 @@ export interface FactSwap {
   name: string
   /** Present only when the backend resolved this swap to a live product. */
   product_id?: number
+  /** Sold at the user's usual store, as far as Open Food Facts knows. */
+  at_store?: boolean
   values: {
     from_lower: Dec
     to_upper: Dec
@@ -394,10 +465,25 @@ export interface FactSheet {
   hash: string
 }
 
+/** One line of the French food guide. `upper` null: the log cannot rule out more. */
+export interface GuideLine {
+  key: string
+  kind: 'reach' | 'limit'
+  unit: 'times' | 'days' | 'g_per_day' | 'g' | 'ml'
+  target: Dec
+  lower: Dec
+  upper: Dec | null
+  status: 'met' | 'not_met' | 'over' | 'within' | 'open'
+  foods: string[]
+}
+
 export interface WeekResponse {
   fact_sheet: FactSheet
   complete_days: number
   cards: GuidelineCard[]
+  guide?: { source_url: string; lines: GuideLine[] }
+  /** Swap candidates whose ingredients must be read before they can be offered. */
+  swaps_to_check?: number
 }
 
 // --- Coach: matches routes_coach.py and coach/service.py -------------------------------

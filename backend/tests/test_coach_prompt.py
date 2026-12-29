@@ -1,11 +1,11 @@
-"""Prompt contract (v8: a dietitian's note built on computed stats, "intake" allowed)."""
+"""Prompt contract (v9: v8 with fibre, saturated fat and French limits; a dietitian's note built on computed stats, "intake" allowed)."""
 
 from app.coach import service
 
 
-def test_prompt_version_is_v8_and_file_loads():
-    assert service.PROMPT_VERSION == "v8"
-    assert service.PROMPT_PATH.name == "v8.md"
+def test_prompt_version_is_v9_and_file_loads():
+    assert service.PROMPT_VERSION == "v9"
+    assert service.PROMPT_PATH.name == "v9.md"
     assert service.load_prompt()
 
 

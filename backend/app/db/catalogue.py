@@ -408,8 +408,15 @@ def set_product_state(
     conn.execute(stmt)
 
 
-def load_states(conn: Connection) -> dict[int, ProductState]:
-    """States of the active release plus user-owned states (``release_id IS NULL``)."""
+def load_states(conn: Connection, moved_only: bool = False) -> dict[int, ProductState]:
+    """States of the active release plus user-owned states (``release_id IS NULL``).
+
+    ``moved_only`` leaves out products that are only ever active. ``identity.resolve`` reads a
+    missing state as active, so a request can use it instead of loading the whole catalogue.
+    """
+    moved = sa.select(product_state.c.product_id).where(
+        product_state.c.status != Status.ACTIVE.value
+    )
     rows = conn.execute(
         sa.select(
             product_state.c.product_id,
@@ -421,7 +428,8 @@ def load_states(conn: Connection) -> dict[int, ProductState]:
             sa.or_(
                 product_state.c.release_id == _active_release_id_subquery(),
                 product_state.c.release_id.is_(None),
-            )
+            ),
+            product_state.c.product_id.in_(moved) if moved_only else sa.true(),
         )
         .order_by(product_state.c.release_id.asc().nulls_last())
     )

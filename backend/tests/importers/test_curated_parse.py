@@ -51,6 +51,10 @@ def make_dir(
         w = csv.DictWriter(f, FF_HEADER)
         w.writeheader()
         w.writerows([ff()] if fastfood is None else fastfood)
+    (path / "everyday_foods.csv").write_text(
+        "alim_code,portion_g,piece_g,slice_g,fr,en\n22000,100,50,,oeuf|oeufs,egg|eggs\n",
+        encoding="utf-8",
+    )
     (path / "dishes.yaml").write_text(
         yaml.safe_dump([] if dishes is None else dishes, allow_unicode=True), encoding="utf-8"
     )

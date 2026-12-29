@@ -38,7 +38,7 @@ def _sheet(*, f2_card=None, extra_contrib=None, f1_swap=True):
                 "unknown_for": [], "swaps": [],
             },
             {
-                "id": "F3", "rule": "fibre_week", "claim": "below",
+                "id": "F3", "rule": "fibre_vs_target", "claim": "below",
                 "values": {"recorded_upper": "18", "threshold": "30", "unit": "g"},
                 "days": ["2026-10-12", "2026-10-13", "2026-10-14"], "card_id": None,
                 "contributors": [], "unknown_for": [], "swaps": [],

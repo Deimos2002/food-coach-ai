@@ -5,6 +5,11 @@ import type {
   Alias,
   DayView,
   DeleteResult,
+  FoodRules,
+  FoodRulesIn,
+  MealIdeas,
+  ParsedFood,
+  SearchResult,
   ExportResult,
   IsoDay,
   ItemResult,
@@ -171,6 +176,22 @@ export const getMealTemplate = (id: number) => apiFetch<MealTemplate>(`/meal-tem
 
 export const recentItems = (limit = 20) => apiFetch<RecentItem[]>('/recent-items', { query: { limit } })
 
+/** The foods in a typed sentence, to confirm. Logs nothing. */
+export const parseSentence = (text: string) => apiFetch<ParsedFood[]>('/parse', { method: 'POST', body: { text } })
+
+/** 404: unknown barcode. A 409 carries `needs_basis`: ask per 100 g or per 100 ml, then call again. */
+export const scanBarcode = (barcode: string, basis?: Unit) =>
+  apiFetch<SearchResult>(`/scan/${enc(barcode)}`, { method: 'POST', query: { basis } })
+
+export const getMealIdeas = (day: IsoDay, meal: MealType) =>
+  apiFetch<MealIdeas>('/suggestions', { query: { day, meal } })
+
+// --- Food rules --------------------------------------------------------------------------
+
+export const getFoodRules = () => apiFetch<FoodRules>('/food-rules')
+
+export const putFoodRules = (body: FoodRulesIn) => apiFetch<FoodRules>('/food-rules', { method: 'PUT', body })
+
 // --- Products ----------------------------------------------------------------------------
 
 export const getProduct = (id: number) => apiFetch<Product>(`/products/${id}`)
@@ -254,6 +275,10 @@ export const updateAlias = (id: number, text: string, productId: number) =>
 // --- Week and cards --------------------------------------------------------------------
 
 export const getWeek = (isoWeek: string) => apiFetch<WeekResponse>(`/week/${enc(isoWeek)}`)
+
+/** Reads the ingredients of the best swap candidates on Open Food Facts. */
+export const checkSwaps = (isoWeek: string) =>
+  apiFetch<{ checked: number }>(`/week/${enc(isoWeek)}/check-swaps`, { method: 'POST' })
 
 export const listCards = () => apiFetch<GuidelineCard[]>('/cards')
 

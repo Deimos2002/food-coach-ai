@@ -74,18 +74,36 @@ def test_fastfood():
     assert len(keys) == len(set(keys))
 
 
+def test_everyday_foods():
+    head, rows = _csv("everyday_foods.csv")
+    assert head == ["alim_code", "portion_g", "piece_g", "slice_g", "fr", "en"]
+    codes = _codes()
+    owner = {}
+    for r in rows:
+        assert r["alim_code"] in codes, r
+        assert _pos(r["portion_g"]) and Decimal(r["portion_g"]) <= 500, r
+        assert all(not r[c].strip() or _pos(r[c]) for c in ("piece_g", "slice_g")), r
+        assert r["fr"].strip() and r["en"].strip(), r
+        for name in f"{r['fr']}|{r['en']}".split("|"):
+            assert owner.setdefault(name.strip(), r["alim_code"]) == r["alim_code"], name
+
+
 def test_dishes():
     dishes = _dishes()
     codes = _codes()
     for d in dishes:
         assert d["name"] and d["name_en"] and d["cuisine"], d
-        assert d["source_url"].startswith("https://"), d
+        # The everyday plates follow no published recipe, so they must say they are estimates.
+        if d["cuisine"] == "Everyday":
+            assert d["estimate"] and not d.get("source_url"), d
+        else:
+            assert d["source_url"].startswith("https://"), d
         assert d["ingredients"], d
         for i in d["ingredients"]:
             assert str(i["alim_code"]) in codes, (d["name"], i)
             assert _pos(str(i["grams"])), (d["name"], i)
         if d.get("estimate"):
-            assert d.get("chain"), d
+            assert d.get("chain") or d["cuisine"] == "Everyday", d
     assert len([d for d in dishes if not d.get("chain")]) >= 40
 
 

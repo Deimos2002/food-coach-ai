@@ -32,3 +32,7 @@ it('never draws a bar for a day that is loading, not logged or unknown', () => {
 it('leaves the target out when there is none', () => {
   expect(dayBar('2026-10-13', view('complete', '1800'), undefined).target).toBeNull()
 })
+
+it('writes a range whole for the reader and short above the bar', () => {
+  expect(bar(view('partial', '1490', '1669'))).toMatchObject({ text: expect.stringMatching(/^1.?490–1.?669$/), label: expect.stringMatching(/^≈ 1.?580$/) })
+})

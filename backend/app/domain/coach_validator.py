@@ -46,6 +46,8 @@ _NUTRIENT_WORDS = {
     "protein_vs_target": re.compile(r"\bproteins?\b"),
     "sugars_daily": re.compile(r"\bsugars?\b"),
     "salt_daily": re.compile(r"\b(?:salt|sodium)\b"),
+    "fibre_vs_target": re.compile(r"\bfib(?:re|er)s?\b"),
+    "saturated_fat_vs_limit": re.compile(r"\bsaturated\b"),
 }
 _GUIDELINE_WORDS = re.compile(r"guideline|recommend")
 _GUIDELINE_BODIES = re.compile(r"\b(?:WHO|EFSA|ANSES)\b")
@@ -126,7 +128,7 @@ _FENCE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL)
 
 @dataclass(frozen=True)
 class ValidationError:
-    code: str  # schema | unknown_ref | number | name | wording | direction
+    code: str  # schema | unknown_ref | number | name | wording | direction | food_rules
     detail: str
 
 
@@ -206,7 +208,7 @@ def uses_passage(body: str, passage: dict) -> bool:
     return len(_content_words(body) & _content_words(str(passage.get("text", "")))) >= 2
 
 
-def _strip_names(text: str, names: list[str]) -> str:
+def strip_names(text: str, names: list[str]) -> str:
     # Longest first so a shorter cited name never leaves a fragment of a longer one.
     for name in sorted(names, key=len, reverse=True):
         if name.strip():
@@ -284,7 +286,7 @@ def _check_suggestion(
 
     original = f"{s['title']}\n{s['body']}"
     raw_text = _canon(original)
-    text = _strip_names(raw_text, names)
+    text = strip_names(raw_text, names)
 
     # Numbers.
     for m in _NUMBER.finditer(text):
@@ -312,7 +314,7 @@ def _check_suggestion(
 
     # Names: any catalogue name left after removing cited names is uncited.
     cited_norm = {normalize(n) for n in names}
-    norm_text = " " + normalize(_strip_names(normalize(raw_text), list(cited_norm))) + " "
+    norm_text = " " + normalize(strip_names(normalize(raw_text), list(cited_norm))) + " "
     spaceless_text = _spaceless(norm_text)
     for cat in catalogue:
         n = normalize(_canon(cat))

@@ -22,7 +22,7 @@ from sqlalchemy.engine import make_url
 
 from app.db import catalogue
 from app.db.engine import make_engine
-from app.domain.identity import ProductState, Status
+from app.domain.identity import ProductState, Status, resolve
 from app.domain.quantity import Unit
 from app.domain.revisions import Action
 from app.domain.values import Nutrient, NutrientValue, Qualifier, Range, Source
@@ -193,6 +193,10 @@ def test_rollback_restores_catalogue_state(conn):
     merged = catalogue.load_states(conn)[p10]
     assert merged.status is Status.MERGED
     assert merged.merged_into == p11
+    # What a request loads: the merged product only, and it still leads to the same place.
+    moved = catalogue.load_states(conn, moved_only=True)
+    assert p10 in moved and p11 not in moved
+    assert resolve(p10, moved).product_id == p11
 
     catalogue.activate_release(conn, release1)
     assert catalogue.load_states(conn)[p10].status is Status.ACTIVE

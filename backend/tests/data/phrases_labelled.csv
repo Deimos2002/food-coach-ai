@@ -1,0 +1,63 @@
+set,phrase,expected
+tune,2 oeufs et une tranche de pain complet,22010:80-120|7110:20-45
+tune,un café et un croissant,18004:40-150|7619:45-70
+tune,150 g de riz avec 120 g de poulet,9104:150-150|36018:120-120
+tune,une pomme,13039:110-200
+tune,"yaourt nature, une poignée d'amandes",19593:100-150|15000:20-40
+tune,un bol de lentilles,20360:150-300
+tune,2 cuillères à soupe d'huile d'olive,17270:16-32
+tune,"salade verte, tomates, feta",25604:30-100|20385:80-200|12061:25-60
+tune,un pavé de saumon et des haricots verts,25996:100-180|20030:120-250
+tune,1/2 avocat,13004:50-90
+tune,une demi-baguette avec du fromage,7001:100-150|12999:20-50
+tune,"spaghetti bolognaise",dish:Spaghetti bolognaise
+tune,30g de flocons d'avoine et 200 ml de lait,32140:30-30|19033:190-215
+tune,un verre de jus d'orange,2070:150-250
+tune,trois dattes,13011:20-80
+tune,2 eggs and toast,22010:80-120|7200:20-80
+tune,a bowl of oatmeal with a banana,9313:200-350|13005:90-150
+tune,200g chicken breast and rice,36018:200-200|9104:130-280
+tune,un yaourt grec avec du miel,19860:100-180|31008:7-25
+tune,du poulet rôti et des frites,36005:90-180|4032:100-220
+tune,une boîte de sardines,26034:60-130
+tune,un thé sans sucre,18020:150-300
+tune,deux tartines de pain avec du beurre et de la confiture,7001:40-80|16400:5-20|31006:10-40
+tune,une assiette de pâtes complètes,9871:150-300
+tune,riz 180g,9104:180-180
+tune,un petit bol de muesli,32004:30-60
+tune,une soupe de légumes,25903:200-350
+tune,une canette de coca,18018:330-330
+tune,carottes râpées,20009:70-180
+tune,une poignée de noix et deux carrés de chocolat noir,15005:20-40|31005:10-30
+unseen,"œufs brouillés, deux tranches de pain de mie",22502:80-150|7200:40-70
+unseen,un steak haché avec de la purée,6253:90-140|4018:150-280
+unseen,1 kiwi et 1 clémentine,13021:55-100|13024:45-100
+unseen,250 g de pois chiches,20507:250-250
+unseen,"une omelette, une salade verte et un yaourt",22500:90-180|25604:30-100|19593:100-150
+unseen,un pain au chocolat ce matin,7733:50-85
+unseen,maquereau en boîte avec du riz complet,26123:70-140|9103:130-280
+unseen,une cuillère à café de sucre dans mon café,31016:3-7|18004:40-150
+unseen,"thon, maïs, tomate",26039:60-140|20066:40-120|20385:80-200
+unseen,la moitié d'une pizza,25404:130-220
+unseen,un grand verre de lait,19033:200-300
+unseen,semoule et légumes,9683:130-280|20499:130-280
+unseen,j'ai mangé une banane et un carré de chocolat,13005:90-150|31005:5-15
+unseen,"brocolis vapeur, cabillaud, quinoa",20351:100-220|25997:100-180|9341:120-260
+unseen,une cuisse de poulet avec des pommes de terre,36004:90-200|4003:130-280
+unseen,fromage blanc et framboises,19646:80-180|13015:70-170
+unseen,two slices of wholemeal bread with peanut butter,7110:45-80|15202:10-35
+unseen,greek yogurt with blueberries and honey,19860:100-180|13028:70-170|31008:7-25
+unseen,a glass of milk,19033:150-260
+unseen,grilled salmon with spinach,25996:100-180|20336:100-220
+unseen,an apple and a handful of almonds,13039:110-200|15000:20-40
+unseen,lentil soup,25900:200-350
+unseen,chakchouka,dish:Chakchouka
+unseen,un sandwich au thon,search
+unseen,houmous avec du pain pita,25621:25-80|7180:40-100
+unseen,3 crevettes,10007:12-60
+unseen,"1,5 tasse de riz",9104:150-330
+unseen,un bol de céréales au chocolat,search
+unseen,une compote sans sucres ajoutés,13185:80-130
+unseen,pâtes au pesto,search
+unseen,100g de skyr et 10 myrtilles,19724:100-100|13028:8-30
+unseen,un verre d'eau et une orange,18066:150-300|13034:110-220

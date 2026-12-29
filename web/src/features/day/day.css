@@ -49,3 +49,13 @@
   .day-macros { gap: 14px; }
   .edit-item-dialog { width: 100%; padding: 24px 20px; }
 }
+
+.next-meal { margin-top: 48px; }
+.next-meal > [role="group"] { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 4px 10px; }
+.next-meal ol { list-style: none; margin: 0; padding: 0; }
+.next-meal ol > li { padding-block: 12px; border-top: 1px solid var(--border); color: var(--muted); font-size: 15px; }
+.next-meal ol > li > button { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 16px; width: 100%; padding: 0; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; }
+.next-meal ol > li > button:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+.next-meal ol strong { color: var(--text-h); font-size: 17px; font-weight: 600; }
+.next-meal .caution { color: var(--why); }
+.next-meal > small { color: var(--muted); font-size: 14px; }

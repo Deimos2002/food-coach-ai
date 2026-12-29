@@ -14,10 +14,12 @@ from sqlalchemy.engine import Connection
 
 from app.db import catalogue
 from app.db.tables import active_release, portion, product, product_state, profile_revision
+from app.domain.food_groups import classify_packaged
 from app.domain.identity import ProductState, Status
 from app.domain.revisions import nutrition_hash
-from app.domain.values import Source
+from app.domain.values import Nutrient, Source
 from app.importers.off import OFF_FIELDS, _off_value, detect_basis, off_values
+from app.services import food_info
 from app.services.search import search_text_for
 
 BRANDS = (
@@ -100,6 +102,7 @@ def import_supermarket(conn: Connection, rows: Iterable[dict[str, str]]) -> Impo
     )).all())
     imported = 0
     skipped = []
+    info: dict[int, dict[str, object]] = {}
     for row in rows:
         code = (row.get("code") or "").strip()
         name = (row.get("product_name") or "").strip()
@@ -143,6 +146,14 @@ def import_supermarket(conn: Connection, rows: Iterable[dict[str, str]]) -> Impo
                     search_text=search_text_for(name, row.get("brands"), [row["main_category_en"]]),
                 ))
         values = off_values({field: row.get(field) for field in OFF_FIELDS.values()})
+        sugars = values[Nutrient.SUGARS]
+        group = classify_packaged(
+            row.get("main_category_en"), name, sugars.range.lower if sugars.known else None
+        )
+        info[pid] = {
+            "product_id": pid, "food_group": group.value if group else None,
+            "category": row.get("main_category_en") or None, "stores": row.get("stores") or None,
+        }
         # The new release already carries unchanged states; avoid per-product reads on refresh.
         if live_hashes.get(pid) == nutrition_hash(values) and (
             not package.known or package.range.lower == packages.get(pid)
@@ -166,6 +177,7 @@ def import_supermarket(conn: Connection, rows: Iterable[dict[str, str]]) -> Impo
                     product_id=pid, label="package", amount=amount, kind="package",
                 ))
         imported += 1
+    food_info.save(conn, list(info.values()))
     catalogue.activate_release(conn, release)
     return ImportReport(imported, skipped)
 

@@ -8,6 +8,8 @@ import { addWeeks, daysOfWeek, isoWeekOf, localDay, weekLabel } from '../../lib/
 import { Button } from '../../ui/Button'
 import { PageHeader } from '../../ui/PageHeader'
 import { CoachCard } from './CoachCard'
+import { FoodGuide } from './FoodGuide'
+import { Swaps } from './Swaps'
 import './CoachPage.css'
 
 export function CoachPage() {
@@ -27,9 +29,11 @@ export function CoachPage() {
         <Button variant="secondary" onClick={() => void query.refetch()}>Retry loading week</Button>
       </div>}
       {query.data && <WeekReading sheet={query.data.fact_sheet} completeDays={query.data.complete_days}><DayBars bars={bars} /></WeekReading>}
+      {query.data?.guide && <FoodGuide guide={query.data.guide} past={isoWeek < isoWeekOf(localDay())} />}
     </main>
     <aside className="side">
       {query.data && <CoachCard isoWeek={isoWeek} completeDays={query.data.complete_days} />}
+      {query.data && <Swaps key={isoWeek} isoWeek={isoWeek} week={query.data} />}
     </aside>
   </div>
 }

@@ -6,6 +6,7 @@ import { addDays, localDay } from '../../lib/dates'
 import type { DayStatus, ItemView, MealType } from '../../lib/types'
 import { EditItemDialog } from './EditItemDialog'
 import { MealCard } from './MealCard'
+import { NextMeal } from './NextMeal'
 import { Button } from '../../ui/Button'
 import { DateSwitcher } from '../../ui/DateSwitcher'
 import { DaySummary } from './DaySummary'
@@ -147,6 +148,7 @@ export function DayPage({ onAdd: onAddProp }: DayPageProps) {
         {error && <p role="alert">{error.message}</p>}
         {query.isPending && <p role="status">Loading...</p>}
         {data && <DaySummary day={day} nutrients={data.nutrients} targets={targets.data} bars={series.bars} />}
+        {data && data.status !== 'complete' && day === localDay() && <NextMeal day={day} meals={data.meals} />}
       </main>
       <aside className="side" aria-label="Meals">
         {data && <>

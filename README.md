@@ -25,6 +25,19 @@ The full web app, running locally on synthetic data. [Today](docs/img/today.png)
 > playground above ([`backend/app/demo.py`](backend/app/demo.py)), which runs the product's own retrieval,
 > prompt, validator and ordering on synthetic weeks, with no database or login.
 
+## Built for eating in France
+
+- **French limits.** Sugars as ANSES counts them (100 g a day, milk sugar excluded), fibre and saturated fat.
+- **The French food guide.** The week is compared with the public advice on fruit and vegetables, pulses,
+  fish, nuts, whole grain, meat and sugary drinks.
+- **Food rules.** Halal, no pork, no alcohol and the 14 EU allergens. Only foods that pass are suggested.
+- **What to eat next.** Three ideas for the next meal, from what is left today and what the week still lacks.
+- **Quick logging.** Scan a barcode or type "2 oeufs, 100 g de pain". Code reads both; no model is involved.
+- **A calorie target that learns** from weight and meals, and **swaps across brands**, at your shop first.
+
+How it compares with other apps, including where they are better: [docs/evidence.md](docs/evidence.md).
+Design: [docs/design/france-first.md](docs/design/france-first.md).
+
 ## The problem
 
 Food apps fail in two ways. They treat missing data as zero, so "you are within your salt limit" can be
@@ -61,11 +74,11 @@ flowchart LR
    excerpts of seven public WHO documents ([sources and licence](backend/knowledge/guidelines/SOURCES.md)).
    For each problem in the week it builds a query from the rule and the foods behind it and ranks the
    excerpts with BM25 and embeddings fused by reciprocal rank, in memory. Two rules narrow what the model
-   may see: only excerpts without medical wording (252 of 470), and nothing at all for a sugars or salt
-   fact whose guideline card the user has not verified. If the embedding call fails, ranking falls back
+   may see: only excerpts without medical wording (252 of 470), and nothing at all for a sugars, salt,
+   fibre or saturated-fat fact whose guideline card the user has not verified. If the embedding call fails, ranking falls back
    to BM25.
 4. **Structured call.** One module, [`coach/llm.py`](backend/app/coach/llm.py), is allowed to call the
-   model. The prompt ([`v8`](backend/prompts/coach/v8.md)) asks for a short dietitian's note: one
+   model. The prompt ([`v9`](backend/prompts/coach/v9.md)) asks for a short dietitian's note: one
    suggestion per problem that leads with the change and a number to aim for next week, then what the
    record shows. The model never computes: [`domain/coach_stats.py`](backend/app/domain/coach_stats.py)
    gives each fact labelled numbers (days grouped as "every day" or "on 4 of 7 days", the highest
@@ -94,7 +107,11 @@ flowchart LR
 
 ## Evaluation
 
-### Current code (prompt v8), measured 10 Dec 2026
+### Prompt v8, measured 10 Dec 2026
+
+The code now uses prompt v9: v8 plus fibre, saturated fat and the French limits. **v9 has not had a live
+model run yet.** Offline, its 40 new weeks (`dev_fr`, `test_fr`) pass the checker with the fixed-sentence
+baseline, and the recorded v8 answers still pass. The figures below are for v8.
 
 Live runs of prompt v8 on the `gpt-4.1-mini` deployment the public playground uses. Each figure comes
 from a summary file in [`docs/evals/runs-2026-12-10/`](docs/evals/runs-2026-12-10/), next to the per-week
@@ -348,9 +365,12 @@ COACH_PRICE_IN_PER_1K=0.001 COACH_PRICE_OUT_PER_1K=0.001 python -m app.coach.eva
 - With no static fallback, a week whose request Azure blocks (for example a product name that looks
   like a prompt injection) gets no review, only the reason.
 - The guideline corpus is WHO-only and has little practical advice on protein.
+- Food groups, milk sugar and food rules are read from names, categories and ingredient lists. When these
+  are missing the app says it cannot tell. For a serious allergy, always read the label.
 
 ## Documentation
 
+- Comparison with other apps, and its limits: [docs/evidence.md](docs/evidence.md)
 - Coach evaluation: [`docs/evals/`](docs/evals/), fixtures in [`backend/evals/coach/`](backend/evals/coach/)
 - Deployment and operations: [docs/deploy.md](docs/deploy.md)
 - Azure OpenAI setup: [docs/setup-azure-openai.md](docs/setup-azure-openai.md)

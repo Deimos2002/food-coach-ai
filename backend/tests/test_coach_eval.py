@@ -45,7 +45,7 @@ def test_fixture_matches_real_llm_view_key_sets():
         goal=None, trend=None,
     ))
     real = llm_view({"facts": [_fact_json(
-        None, rule, items, {"C": 0, "S": 0}, {(1, Nutrient.SUGARS): (target, [swap])},
+        rule, items, {"C": 0, "S": 0}, lambda *_: (target, [swap]),
     )]})["facts"][0]
     fixture = load(ROOT / "dev" / "01_sugar_swap.json")
     assert set(fixture) == set(real_top)
@@ -165,14 +165,65 @@ def test_regeneration_is_identical_and_splits_have_distinct_names(tmp_path):
 
     write_sheets(tmp_path)
     write_seeded_bad(tmp_path)
-    assert SEEDS["dev"] != SEEDS["test"]
-    for path in ROOT.glob("*/*.json"):
-        assert path.read_bytes() == (tmp_path / path.relative_to(ROOT)).read_bytes()
+    assert set(SEEDS) == {"dev_fr", "test_fr"}
+    # The other splits are frozen with the model answers recorded for them.
+    for split in (*SEEDS, "seeded_bad"):
+        committed = {p.name: p.read_text(encoding="utf-8") for p in (ROOT / split).glob("*.json")}
+        built = {p.name: p.read_text(encoding="utf-8") for p in (tmp_path / split).glob("*.json")}
+        assert committed == built and len(built) == 20
     names = {}
-    for split in ("dev", "test"):
+    for split in SEEDS:
         names[split] = {c["name"] for p in (ROOT / split).glob("*.json")
                         for f in load(p)["facts"] for c in f["contributors"]}
-    assert not names["dev"] & names["test"]
+    assert not names["dev_fr"] & names["test_fr"]
+
+
+def test_french_weeks_cover_the_new_facts_and_templates_pass_the_checker(tmp_path):
+    from app.coach.eval import run_eval
+
+    seen = set()
+    for split in ("dev_fr", "test_fr"):
+        summary, _ = run_eval(split=split, source="template", eval_root=ROOT,
+                              run_path=tmp_path / f"{split}.jsonl")
+        assert (summary["hard_failures"], summary["n"]) == (0, 20)
+        for path in (ROOT / split).glob("*.json"):
+            seen |= {(f["rule"], f["claim"], bool(f["card_id"])) for f in load(path)["facts"]}
+    for rule, claim in (("sugars_daily", "exceeds"), ("fibre_vs_target", "below"),
+                        ("saturated_fat_vs_limit", "above")):
+        assert {(rule, claim, True), (rule, claim, False)} <= seen
+
+
+def test_fibre_and_saturated_fat_get_an_average_and_a_checkable_aim():
+    from app.domain.coach_stats import fact_stats
+
+    facts = [(f, s) for s in map(load, sorted((ROOT / "dev_fr").glob("*.json")))
+             for f in s["facts"] if (f["rule"], f["claim"]) in
+             {("fibre_vs_target", "below"), ("saturated_fat_vs_limit", "above")}]
+    assert {f["rule"] for f, _ in facts} == {"fibre_vs_target", "saturated_fat_vs_limit"}
+    for fact, sheet in facts:
+        stats = fact_stats(fact, sheet)
+        average = next(v for k, v in stats.items() if k.startswith("average"))
+        gap = Decimal(average) - Decimal(stats["target"])
+        assert abs(abs(gap) - Decimal(stats["gap_per_day"])) <= Decimal("0.5")
+        assert stats["gap_per_day"] in stats["targets"]
+
+
+def test_advice_never_suggests_a_food_the_user_avoids():
+    from app.coach.service import food_rule_errors
+    from app.domain.food_rules import Rules
+
+    sheet = {"facts": [{"contributors": [{"name": "Vin rouge"}], "swaps": []}]}
+
+    def codes(body, **rules):
+        s = [{"title": "t", "body": body}]
+        return [e.code for e in food_rule_errors(s, sheet, Rules(**rules))]
+
+    ham = "Add a slice of ham or an egg at lunch."
+    assert codes(ham) == []
+    assert codes(ham, no_pork=True) == codes(ham, allergens=frozenset({"eggs"})) == ["food_rules"]
+    assert codes("Add lentils and chicken.", halal=True, no_alcohol=True) == []
+    assert codes("Vin rouge was the largest source.", no_alcohol=True) == []  # it was logged
+    assert codes("Cook it in wine.", no_alcohol=True) == ["food_rules"]
 
 
 # --- eval runner (Task 7b, part 2) ------------------------------------------------------
@@ -701,6 +752,17 @@ def test_prioritise_orders_by_goal_then_days_and_limits_keep_going():
     assert [x["fact_ids"][0] for x in out] == [ids["energy_vs_target"], ids["salt_daily"]]
     one = [suggestion(ids, "keep_going", "sugars_daily"), suggestion(ids, "habit", "salt_daily")]
     assert [x["kind"] for x in prioritise(one, sheet)] == ["habit", "keep_going"]
+
+
+def test_fibre_comes_before_protein_unless_weight_should_change():
+    from app.coach.service import prioritise
+
+    rules = ("protein_vs_target", "saturated_fat_vs_limit", "fibre_vs_target")
+    facts = [{"id": r, "rule": r, "claim": "above" if "fat" in r else "below"} for r in rules]
+    cards = [{"kind": "habit", "body": "b", "fact_ids": [r]} for r in rules]
+    for goal, first in (("maintain", "fibre_vs_target"), ("lose", "protein_vs_target")):
+        out = prioritise(cards, {"facts": facts, "goal": {"type": goal}})
+        assert out[0]["fact_ids"] == [first]
 
 
 def test_usefulness_counts_problem_first_and_named_contributor():

@@ -103,6 +103,15 @@ def test_import_twice_same_counts(conn, tmp_path):
     assert (r1.names_set, r1.portions, r1.fastfood, r1.templates) == (2, 1, 1, 1)
 
 
+def test_real_ciqual_groups_and_milk_sugar():
+    data = load_curated(BACKEND / "catalogue_data")
+    by_name = {data.names[c]: v for c, v in data.info.items()}
+    milk = by_name["Milk, whole, UHT"]
+    assert milk["food_group"] == "dairy"
+    assert Decimal("4.6") <= milk["milk_sugar_lower"] <= milk["milk_sugar_upper"] <= Decimal("4.8")
+    assert sum(v["food_group"] is None for v in data.info.values()) <= 5
+
+
 def test_reimport_updates_changed_item(conn, tmp_path):
     d = _setup(conn, tmp_path)
     import_curated(conn, load_curated(d))

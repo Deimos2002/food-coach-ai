@@ -16,7 +16,8 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -24,14 +25,14 @@ from typing import Any
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
-from app.db import catalogue
 from app.db.tables import product
 from app.domain.contributors import ItemContribution, top_contributors
 from app.domain.day_state import DayItem
 from app.domain.day_status import DayStatus
+from app.domain.food_groups import countable_sugars
+from app.domain.food_guide import GuideItem, evaluate_guide
 from app.domain.item_calc import ItemNutrient
-from app.domain.quantity import Unit
-from app.domain.swaps import SwapCandidate, find_swaps, normalize_name
+from app.domain.swaps import SwapCandidate
 from app.domain.values import Nutrient, Qualifier, Range
 from app.domain.week_rules import (
     Card,
@@ -41,6 +42,7 @@ from app.domain.week_rules import (
     iso_week_days,
     week_coverage,
 )
+from app.services import food_info
 from app.services import weights as weights_svc
 from app.services.logging import (
     COOKING_ADDITION_NUTRIENTS,
@@ -51,6 +53,7 @@ from app.services.logging import (
     nutrients_from_json,
 )
 from app.services.profile import ProfileError, get_targets, profile_table
+from app.services.swaps import SwapFinder
 
 SCHEMA_VERSION = 1
 # Facts that call for contributors; swaps only where less of N is the direction of travel.
@@ -59,76 +62,11 @@ _SWAP_CLAIMS = frozenset({"exceeds", "above"})
 _UNKNOWN = ItemNutrient(False, None, Qualifier.NONE)
 _TENTH = Decimal("0.1")
 
-_LIVE_PRODUCTS = """
-    WITH live AS (
-        SELECT DISTINCT ON (ps.product_id) ps.product_id, ps.active_revision_id
-        FROM product_state ps
-        WHERE (ps.release_id IS NULL
-           OR ps.release_id = (SELECT release_id FROM active_release WHERE singleton))
-          AND ps.status = 'active'
-        ORDER BY ps.product_id, ps.release_id ASC NULLS FIRST
-    )
-    SELECT p.id, p.name, p.brand, p.basis_unit,
-           nv.known, nv.lower, nv.upper, nv.qualifier, nv.source, nv.derivation,
-           nv.verification
-    FROM product p
-    JOIN live ON live.product_id = p.id
-    JOIN nutrient_value nv ON nv.revision_id = live.active_revision_id AND nv.nutrient = :n
-"""
-_TARGET_SQL = sa.text(_LIVE_PRODUCTS + " WHERE p.id = :pid")
-# Pre-filter by basis unit, brand presence and name: every token of the target's
-# variant-stripped normalised name must occur in the candidate's ``search_text`` (the
-# normalised name and brand). This only narrows; find_swaps still does the exact
-# accent-insensitive brand and variant-name comparison.
-_CANDIDATES_SQL = sa.text(
-    _LIVE_PRODUCTS
-    + " WHERE p.basis_unit = :bu AND p.id <> :pid"
-    " AND ((CAST(:has_brand AS boolean) AND p.brand IS NOT NULL)"
-    " OR (NOT CAST(:has_brand AS boolean) AND p.brand IS NULL))"
-    " AND NOT EXISTS (SELECT 1 FROM unnest(CAST(:toks AS text[])) AS t(tok)"
-    " WHERE strpos(p.search_text, t.tok) = 0)"
-    " ORDER BY p.id"
-)
+# (product id, nutrient) -> the product as listed and what could replace it.
+Swaps = Callable[[int, Nutrient], tuple[SwapCandidate | None, list[SwapCandidate]]]
 
 
-def _candidate(row: Mapping[str, Any]) -> SwapCandidate:
-    return SwapCandidate(
-        product_id=row["id"],
-        name=row["name"],
-        brand=row["brand"],
-        basis_unit=Unit(row["basis_unit"]),
-        value=catalogue.row_to_value(row),
-    )
-
-
-_SwapResult = tuple[SwapCandidate | None, list[SwapCandidate]]
-
-
-def _swaps(
-    conn: Connection, product_id: int, nutrient: Nutrient,
-    cache: dict[tuple[int, Nutrient], _SwapResult],
-) -> _SwapResult:
-    key = (product_id, nutrient)
-    if key not in cache:
-        cache[key] = _lookup_swaps(conn, product_id, nutrient)
-    return cache[key]
-
-
-def _lookup_swaps(conn: Connection, product_id: int, nutrient: Nutrient) -> _SwapResult:
-    row = conn.execute(_TARGET_SQL, {"n": nutrient.value, "pid": product_id}).mappings().first()
-    if row is None:  # not live any more, or no value for N: never guess
-        return None, []
-    target = _candidate(row)
-    rows = conn.execute(
-        _CANDIDATES_SQL,
-        {"n": nutrient.value, "pid": product_id, "bu": row["basis_unit"],
-         "has_brand": row["brand"] is not None,
-         "toks": normalize_name(row["name"]).split()},
-    ).mappings()
-    return target, find_swaps(target, [_candidate(r) for r in rows])
-
-
-def _load_items(conn: Connection, days: list[date]) -> list[dict[str, Any]]:
+def load_items(conn: Connection, days: list[date]) -> list[dict[str, Any]]:
     rows = conn.execute(
         sa.select(
             meal.c.day,
@@ -136,6 +74,8 @@ def _load_items(conn: Connection, days: list[date]) -> list[dict[str, Any]]:
             meal_item.c.id,
             meal_item.c.resolved_product_id,
             meal_item.c.nutrients,
+            meal_item.c.qty_lower,
+            meal_item.c.qty_upper,
             product.c.name,
             product.c.kind,
             product.c.owner,
@@ -145,9 +85,19 @@ def _load_items(conn: Connection, days: list[date]) -> list[dict[str, Any]]:
         .join(product, product.c.id == meal_item.c.resolved_product_id)
         .where(meal.c.day.between(days[0], days[-1]))
         .order_by(meal.c.day, meal_item.c.meal_id, meal_item.c.id)
-    ).mappings()
+    ).mappings().all()
+    infos = food_info.load(conn, [r["resolved_product_id"] for r in rows])
     out = []
     for r in rows:
+        info = infos[r["resolved_product_id"]]
+        amount = Range(r["qty_lower"], r["qty_upper"])
+        nutrients = nutrients_from_json(r["nutrients"])
+        sugars = nutrients.get(Nutrient.SUGARS)
+        if sugars is not None and sugars.known and sugars.range is not None:
+            # The French limit does not count milk sugars (docs/design/france-first.md).
+            nutrients = {**nutrients, Nutrient.SUGARS: replace(
+                sugars, range=countable_sugars(sugars.range, amount, info.milk_sugar)
+            )}
         # A.3, as in the day view: an undeclared user dish is unresolved for salt and fat.
         undeclared = (
             r["kind"] == "dish" and r["owner"] == "user"
@@ -159,7 +109,9 @@ def _load_items(conn: Connection, days: list[date]) -> list[dict[str, Any]]:
             "item_id": r["id"],
             "product_id": r["resolved_product_id"],
             "name": r["name"],
-            "nutrients": nutrients_from_json(r["nutrients"]),
+            "nutrients": nutrients,
+            "amount": amount,
+            "group": info.group,
             "unresolved_for": COOKING_ADDITION_NUTRIENTS if undeclared else frozenset(),
         })
     return out
@@ -208,11 +160,10 @@ def _nutrient_unit(nutrient: Nutrient) -> str:
 
 
 def _fact_json(
-    conn: Connection,
     fact: RuleFact,
     items: list[dict[str, Any]],
     counters: dict[str, int],
-    swap_cache: dict[tuple[int, Nutrient], _SwapResult],
+    swaps: Swaps,
 ) -> dict[str, Any]:
     out: dict[str, Any] = {
         "id": fact.id,
@@ -268,7 +219,7 @@ def _fact_json(
         })
         if fact.claim not in _SWAP_CLAIMS:
             continue
-        target, found = _swaps(conn, c.product_id, fact.nutrient, swap_cache)
+        target, found = swaps(c.product_id, fact.nutrient)
         for s in found:
             counters["S"] += 1
             out["swaps"].append({
@@ -277,6 +228,7 @@ def _fact_json(
                 "name": s.name,
                 # For the Week screen; stripped by llm_view (the LLM only needs S#).
                 "product_id": s.product_id,
+                "at_store": s.at_store,
                 "values": {
                     "from_lower": dec(target.value.range.lower),
                     "to_upper": dec(s.value.range.upper),
@@ -289,8 +241,8 @@ def _fact_json(
     return out
 
 
-# Keys the LLM never sees and the hash ignores: item links and swap product ids.
-_PRIVATE_KEYS = frozenset({"item_refs", "product_id"})
+# Keys the LLM never sees and the hash ignores: item links, swap product ids, the usual store.
+_PRIVATE_KEYS = frozenset({"item_refs", "product_id", "at_store"})
 
 
 def _strip_refs(obj: Any) -> Any:
@@ -329,8 +281,11 @@ def assemble_sheet(
     return sheet
 
 
-def build_fact_sheet(conn: Connection, iso_week: str) -> dict[str, Any]:
+def build_fact_sheet(
+    conn: Connection, iso_week: str, finder: SwapFinder | None = None
+) -> dict[str, Any]:
     """The week's fact sheet. Raises ValueError for a malformed or impossible ISO week.
+    Pass a ``finder`` to read which swaps still need their ingredients checked.
 
     Call it inside ``snapshot_connection`` so every read sees one snapshot.
     """
@@ -343,7 +298,7 @@ def build_fact_sheet(conn: Connection, iso_week: str) -> dict[str, Any]:
             )
         )
     }
-    items = _load_items(conn, days)
+    items = load_items(conn, days)
     week_days: list[WeekDay] = []
     for d in days:
         status = statuses.get(d, DayStatus.NOT_LOGGED)
@@ -361,16 +316,40 @@ def build_fact_sheet(conn: Connection, iso_week: str) -> dict[str, Any]:
     logged = [w for w in week_days if w.status is not DayStatus.NOT_LOGGED]
     facts = evaluate_week(iso_week, logged, _cards(conn))
     counters = {"C": 0, "S": 0}
-    swap_cache: dict[tuple[int, Nutrient], _SwapResult] = {}
+    finder = finder or SwapFinder(conn)
     return assemble_sheet(
         week=iso_week,
         coverage=week_coverage(iso_week, week_days),
         days_included=[w.day.isoformat() for w in logged],
         days_missing=[w.day.isoformat() for w in week_days if w not in logged],
-        facts=[_fact_json(conn, f, items, counters, swap_cache) for f in facts],
+        facts=[_fact_json(f, items, counters, finder) for f in facts],
         goal=_goal(conn),
         trend=_trend(conn, days),
     )
+
+
+def build_guide(conn: Connection, iso_week: str) -> list[dict[str, Any]]:
+    """The week against the French food guide, for the Week screen. Decimals as strings."""
+    days = iso_week_days(iso_week)
+    complete = set(conn.execute(
+        sa.select(day_table.c.day).where(
+            day_table.c.day.between(days[0], days[-1]),
+            day_table.c.status == DayStatus.COMPLETE.value,
+        )
+    ).scalars())
+    items = [
+        GuideItem(it["day"], it["meal_id"], it["name"], it["group"], it["amount"])
+        for it in load_items(conn, days)
+    ]
+    return [
+        {
+            "key": x.key, "kind": x.kind, "unit": x.unit, "target": dec(x.target),
+            "lower": dec(x.lower.quantize(Decimal(1))),
+            "upper": None if x.upper is None else dec(x.upper.quantize(Decimal(1))),
+            "status": x.status, "foods": list(x.foods),
+        }
+        for x in evaluate_guide(items, complete)
+    ]
 
 
 def complete_days(conn: Connection, iso_week: str) -> int:

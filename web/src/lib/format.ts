@@ -112,6 +112,11 @@ export function scaledTotal(
   return { lower: String(lo), upper: hi === null ? null : String(hi) }
 }
 
+/** An ingredient's grams for a bigger or smaller serving, to the whole gram; the user can edit it. */
+export function scaledGrams(grams: Dec, scale: Dec): Dec {
+  return Number(scale) === 1 ? grams : String(Math.max(1, Math.round(Number(grams) * Number(scale))))
+}
+
 /** Display-only exact total; an open range or unresolved contribution is unknown. */
 export function nutrientDisplayValue(state: import('./types').NutrientState | undefined, digits?: number): number | null {
   if (!state || state.unresolved.length || state.unquantified.length || state.additions_undeclared.length || state.recorded.lower === null || state.recorded.upper === null || !sameDecimal(state.recorded.lower, state.recorded.upper)) return null
@@ -140,8 +145,10 @@ export function nutrientReading(state: import('./types').NutrientState | undefin
   if (!state || state.recorded.lower === null) return { text: '?', value: null, exact: false }
   const open = state.unresolved.length > 0 || state.unquantified.length > 0 || state.additions_undeclared.length > 0
   const value = Number(state.recorded.lower)
+  const whole = [state.recorded.lower, state.recorded.upper].map((x) => (x === null || open ? '' : formatDec(x, 0)))
   return {
-    text: formatRange(state.recorded.lower, open ? null : state.recorded.upper, unit).replace(` ${unit}`, ''),
+    // A range is only as precise as its width: whole units, "146–149" and not "145,6–149,1".
+    text: whole[0] !== whole[1] ? whole.join('–') : formatRange(state.recorded.lower, open ? null : state.recorded.upper, unit).replace(` ${unit}`, ''),
     value: Number.isFinite(value) ? value : null,
     exact: nutrientDisplayValue(state) !== null,
   }

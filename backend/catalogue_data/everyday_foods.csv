@@ -1,0 +1,205 @@
+alim_code,portion_g,piece_g,slice_g,fr,en
+9104,200,,,riz|riz blanc|riz cuit,rice|white rice|cooked rice
+9125,200,,,riz basmati,basmati rice
+9103,200,,,riz complet|riz brun,brown rice|wholegrain rice
+9811,200,,,pâtes|spaghetti|macaroni|penne|coquillettes|tagliatelles|nouilles,pasta|noodles
+9871,200,,,pâtes complètes|spaghetti complets,wholewheat pasta|wholemeal pasta|whole wheat pasta
+9683,200,,,semoule|semoule de couscous|graine de couscous,couscous grain|semolina
+25152,400,,,couscous|couscous viande,couscous|couscous with meat
+25138,400,,,couscous poulet|couscous au poulet,chicken couscous
+25150,400,,,couscous légumes|couscous aux légumes,vegetable couscous
+9691,200,,,boulgour|boulghour,bulgur
+9341,185,,,quinoa,quinoa
+4003,200,100,,pommes de terre|patates|pommes vapeur|pommes de terre vapeur,potatoes|boiled potatoes
+4026,200,170,,pommes de terre au four,baked potatoes|jacket potato
+4032,150,,,frites,fries|french fries
+4018,200,,,purée|purée de pommes de terre|purée maison,mashed potatoes|mash
+4102,200,130,,patate douce,sweet potato
+7001,50,250,25,baguette,baguette
+7001,50,25,25,pain|pain blanc|tartine|tartine de pain,bread|white bread|french bread
+7110,60,,32,pain complet|pain intégral|baguette complète,wholemeal bread|brown bread|wholewheat bread|whole wheat bread
+7255,60,,32,pain aux céréales|pain multicéréales,multigrain bread|seeded bread
+7200,60,30,30,pain de mie|toast,sandwich bread|toast|sliced bread
+7111,60,30,30,pain de mie complet,wholemeal toast|wholemeal sandwich bread
+7180,60,60,,pain pita|pita,pita|pita bread
+7815,50,50,,tortilla de blé|galette de blé,flour tortilla|tortilla wrap
+7300,20,10,10,biscotte,rusk
+7340,20,10,10,biscotte complète,wholemeal rusk
+7619,55,55,,croissant|croissant au beurre,croissant|butter croissant
+7733,65,65,,pain au chocolat|chocolatine,chocolate croissant
+7746,40,40,40,brioche|tranche de brioche,brioche
+32014,40,,,corn flakes,corn flakes|cornflakes
+32003,40,,,céréales|céréales du petit déjeuner,cereal|cereals|breakfast cereal
+32140,40,,,flocons d'avoine|avoine,oats|oat flakes|rolled oats
+9313,250,,,porridge|porridge d'avoine,porridge|oatmeal
+32004,50,,,muesli|granola,muesli|granola
+23799,80,40,,crêpe|crêpe nature,crepe|plain crepe
+23827,80,40,,pancake,pancake
+22010,100,50,,œuf|œuf dur|œuf à la coque|œuf mollet,egg|boiled egg|hard-boiled egg
+22505,100,46,,œuf au plat|œuf sur le plat,fried egg
+22502,120,60,,œufs brouillés,scrambled eggs
+22500,130,130,,omelette|omelette nature,omelette|plain omelette
+36018,130,150,,poulet|blanc de poulet|filet de poulet|escalope de poulet|poulet grillé,chicken|chicken breast|grilled chicken
+36005,120,,,poulet rôti,roast chicken
+36004,130,130,,cuisse de poulet|pilon de poulet,chicken leg|chicken thigh|chicken drumstick
+36306,130,130,,dinde|escalope de dinde|filet de dinde,turkey|turkey breast|turkey escalope
+28964,40,40,40,jambon de dinde|blanc de dinde,turkey ham
+28963,40,40,40,jambon de poulet,chicken ham
+6253,100,100,,steak haché|viande hachée|bœuf haché,minced beef|ground beef|beef patty
+6110,130,130,,steak|bœuf|bavette|entrecôte|faux-filet,steak|beef|beef steak
+21523,120,,,agneau|gigot d'agneau,lamb
+21522,120,60,,côtelette d'agneau,lamb chop
+6564,120,,,veau|escalope de veau,veal
+30156,100,50,,merguez,merguez
+28900,40,40,40,jambon|jambon blanc,ham
+25996,130,130,,saumon|pavé de saumon|filet de saumon,salmon|salmon fillet|grilled salmon
+26037,40,,20,saumon fumé,smoked salmon
+27006,130,130,,truite|filet de truite,trout
+26039,100,100,,thon|thon en boîte|thon au naturel,tuna|canned tuna|tinned tuna
+26034,90,25,,sardine|sardines à l'huile|sardines en boîte,sardine|canned sardines|tinned sardines
+26123,100,50,,maquereau|maquereau en boîte|filet de maquereau,mackerel|canned mackerel
+25997,130,130,,cabillaud|dos de cabillaud|filet de cabillaud,cod|cod fillet
+26140,130,130,,poisson|filet de poisson|poisson blanc,fish|white fish
+10007,100,8,,crevette,shrimp|prawn
+10013,150,,,moules,mussels
+20360,200,,,lentilles|lentilles cuites,lentils
+20507,200,,,pois chiches,chickpeas|chick peas
+20503,200,,,haricots rouges,kidney beans|red beans
+20502,200,,,haricots blancs,white beans
+20500,150,,,fèves,broad beans|fava beans
+20037,150,,,petits pois,peas|green peas|garden peas
+20030,200,,,haricots verts,green beans|french beans
+25621,50,,,houmous,hummus|houmous
+25590,100,20,,falafel,falafel
+20904,100,,,tofu,tofu
+19593,125,125,,yaourt|yaourt nature|yogourt,yogurt|plain yogurt|natural yogurt|yoghurt|plain yoghurt
+19860,140,125,,yaourt grec|yaourt à la grecque|yaourt grec nature,greek yogurt|greek yoghurt
+19682,125,125,,yaourt aux fruits,fruit yogurt
+19646,100,100,,fromage blanc|faisselle,fromage blanc|quark
+19644,100,100,,fromage blanc 0%|fromage blanc maigre,fat-free quark
+19724,140,140,,skyr|skyr nature,skyr
+19664,60,60,,petit suisse,petit suisse
+19033,200,,,lait|lait demi-écrémé,milk|semi-skimmed milk
+19016,200,,,lait entier,whole milk
+19050,200,,,lait écrémé,skimmed milk
+12999,30,,30,fromage,cheese
+12001,30,,30,camembert|brie,camembert|brie
+12115,30,,28,emmental|gruyère râpé|fromage râpé,emmental|grated cheese
+12114,30,,28,gruyère,gruyere
+12110,30,,28,comté,comté cheese
+12812,30,,15,chèvre|fromage de chèvre|bûche de chèvre,goat cheese|goat's cheese
+19590,60,125,20,mozzarella,mozzarella
+12061,40,,,feta,feta
+12120,10,,,parmesan,parmesan
+16400,10,,,beurre|noix de beurre,butter
+19410,30,,,crème|crème fraîche,cream|sour cream
+17270,10,,,huile d'olive|filet d'huile d'olive,olive oil
+17440,10,,,huile de tournesol|huile,sunflower oil|oil
+17130,10,,,huile de colza,rapeseed oil|canola oil
+11054,15,,,mayonnaise|mayo,mayonnaise|mayo
+11008,15,,,ketchup,ketchup
+11013,5,,,moutarde,mustard
+11187,15,,,vinaigrette|sauce salade,salad dressing|vinaigrette
+11112,5,,,harissa,harissa
+11104,10,,,sauce soja,soy sauce
+11107,100,,,sauce tomate,tomato sauce
+11179,40,,,pesto,pesto
+13039,150,150,,pomme,apple
+13005,120,120,,banane,banana
+13034,140,140,,orange,orange
+13024,120,70,,clémentine|mandarine,clementine|mandarin|tangerine
+13037,160,160,,poire,pear
+13043,140,140,,pêche,peach
+13399,140,140,,nectarine|brugnon,nectarine
+13000,100,40,,abricot,apricot
+13395,120,,,raisin|raisin blanc|raisin noir,grapes
+13014,150,12,,fraise,strawberry
+13015,125,5,,framboise,raspberry
+13028,100,1.5,,myrtille,blueberry
+13021,75,75,,kiwi,kiwi|kiwi fruit
+13026,200,,100,melon,melon|cantaloupe
+13036,250,,250,pastèque,watermelon
+13002,150,,80,ananas,pineapple
+13025,200,200,,mangue,mango
+13008,125,8,,cerise,cherry
+13100,100,50,,prune,plum
+13011,30,10,,datte,date
+13013,40,20,,figue sèche|figue séchée,dried fig
+13042,40,10,,pruneau,dried plum|pitted prune
+13001,40,8,,abricot sec,dried apricot
+13046,30,,,raisins secs,sultanas|dried raisins
+13004,70,140,,avocat,avocado
+13009,60,60,8,citron,lemon
+13185,100,100,,compote|compote de pommes|compote de fruits,compote|apple sauce|applesauce
+20385,120,120,20,tomate,tomato
+20172,100,15,,tomate cerise,cherry tomato
+20019,100,300,8,concombre,cucumber
+20009,120,80,,carotte|carotte râpée|carotte crue,carrot|grated carrot|raw carrot
+20353,150,80,,carotte cuite,cooked carrot
+25604,60,,,salade verte|salade|laitue|mâche|roquette,green salad|lettuce|side salad
+20021,200,200,,courgette,courgette|zucchini
+20002,200,250,,aubergine,aubergine|eggplant
+20088,120,120,,poivron|poivron rouge,bell pepper|red pepper|sweet pepper
+20035,50,100,,oignon,onion
+20102,100,20,,champignon|champignon de Paris,mushroom
+20336,150,,,épinards,spinach
+20351,150,,,brocoli|brocolis,broccoli
+20017,150,,,chou-fleur,cauliflower
+20015,150,,,chou|chou vert,cabbage
+20040,150,130,,poireau,leek
+20003,100,100,,betterave,beetroot|beet
+20066,70,,,maïs,sweetcorn|corn|sweet corn
+20499,200,,,légumes|légumes cuits|légumes vapeur,vegetables|cooked vegetables|steamed vegetables
+25018,200,,,ratatouille en boîte,canned ratatouille
+25903,250,,,soupe de légumes|soupe|velouté de légumes|potage,vegetable soup|soup
+25900,250,,,soupe de lentilles,lentil soup
+25915,300,,,chorba,chorba
+25608,200,,,taboulé,tabbouleh|tabouleh
+13033,30,4,,olive|olive verte,olive|green olive
+13032,30,4,,olive noire,black olive
+15000,30,1.2,,amande,almond
+15005,30,4,,noix|cerneau de noix,walnut
+15004,30,1.2,,noisette,hazelnut
+15054,30,1.6,,noix de cajou|cajou,cashew|cashew nut
+15001,30,,,cacahuète|cacahouète,peanut
+15044,30,,,pistache,pistachio
+15011,15,,,graines de tournesol,sunflower seeds
+15202,20,,,beurre de cacahuète|beurre de cacahouète,peanut butter
+31005,20,10,,chocolat noir|chocolat|carré de chocolat,dark chocolate|chocolate|square of chocolate
+31004,20,10,,chocolat au lait,milk chocolate
+31032,15,,,pâte à tartiner|nutella,chocolate spread|nutella
+31006,15,,,confiture|marmelade,jam|marmalade
+31008,15,,,miel,honey
+31016,5,5,,sucre|morceau de sucre,sugar
+24000,30,10,,biscuit|gâteau sec|cookie,biscuit|cookie
+23000,80,80,80,gâteau|part de gâteau,cake
+24630,25,25,,madeleine,madeleine
+39500,100,60,,glace|sorbet,ice cream|sorbet
+39212,125,125,,riz au lait,rice pudding
+4004,30,,,chips,crisps|potato chips
+25404,350,350,60,pizza|pizza margherita,pizza|pizza margherita
+25413,220,220,,hamburger|burger,hamburger|burger
+25414,130,130,,cheeseburger,cheeseburger
+25428,350,350,,kebab|döner|sandwich kebab,kebab|doner|doner kebab
+25522,200,200,,sandwich,sandwich
+25456,180,30,,sushi|maki,sushi|maki
+25405,150,150,150,quiche|quiche lorraine en part,quiche
+25081,300,,,lasagnes en barquette,ready-made lasagna
+25674,60,60,,nem,egg roll
+18004,100,100,,café|café noir|expresso|espresso|café allongé,coffee|black coffee|espresso
+18151,200,200,,café au lait|cappuccino|café crème|latte,cappuccino|latte|white coffee|coffee with milk
+18020,200,200,,thé|thé vert|thé noir,tea|green tea|black tea
+18022,200,200,,tisane|infusion|verveine,herbal tea|infusion
+19118,200,200,,chocolat chaud|lait chocolaté,hot chocolate|chocolate milk
+2070,200,,,jus d'orange,orange juice|oj
+2074,200,,,jus de pomme,apple juice
+18018,330,330,,coca|coca-cola|cola,coke|coca|cola|coca-cola
+18060,330,330,,coca zéro|coca light|cola sans sucre|coca sans sucre,coke zero|diet coke
+18010,200,,,limonade,lemonade
+18352,250,250,,boisson énergisante|red bull,energy drink|red bull
+18066,250,,,eau|eau du robinet,water|tap water
+18044,250,,,eau minérale,mineral water
+18900,200,,,lait de soja|boisson au soja,soy milk|soya milk
+18111,200,,,lait d'amande|boisson à l'amande,almond milk
+18899,200,,,lait d'avoine|boisson à l'avoine,oat milk
+2500,250,250,,smoothie,smoothie
