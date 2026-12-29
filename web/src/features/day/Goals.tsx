@@ -42,3 +42,13 @@ export function Goals({ title, goals, tried }: { title: string; goals: DayGoals;
     {without.length > 0 && <p className="soft"><Link to="/profile">Set your targets</Link> to see {without.join(' and ')}.</p>}
   </section>
 }
+
+/** "About 1 580 of 2 170 kcal, 590 left", and the same as one thin bar. */
+export function EnergyLine({ energy, tried, today }: { energy: DayGoals['energy']; tried?: DayGoals['energy']; today: boolean }) {
+  const { eaten, target, left, sure } = tried ?? energy
+  const share = (value: string) => ({ width: `${Math.min(100, (Number(value) / Number(target)) * 100)}%` })
+  return <>
+    <p className="energy"><b>{sure ? 'About' : 'At least'} {formatDec(eaten, 0)}</b> {target !== null && `of ${formatDec(target, 0)} `}kcal{today && left !== null && left !== '0' && `, ${sure ? '' : 'up to '}${formatDec(left, 0)} left`}</p>
+    {target !== null && <div className="energy-bar" aria-hidden="true">{tried && <i className="goal-new" style={share(tried.eaten)} />}<i style={share(energy.eaten)} /></div>}
+  </>
+}

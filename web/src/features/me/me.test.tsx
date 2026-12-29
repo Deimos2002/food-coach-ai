@@ -105,3 +105,24 @@ it('advanced holds aliases, usage stats, coach ops', async () => {
   expect(await screen.findByText('Calls')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Delete all my data' })).not.toBeInTheDocument()
 })
+
+it('a guideline is confirmed beside its quote and source, and can be taken back', async () => {
+  let checked: string | null = null
+  const card = () => ({ id: 'anses_fibre', source_org: 'ANSES', title: 'Reference values for adults', quote: 'Fibre: 30 g a day.', url: 'https://example.org/fibre',
+    retrieved_on: '2026-01-01', threshold: '30', unit: 'g', notes: null, verified_by_user_at: checked })
+  server.use(
+    http.get('*/cards', () => HttpResponse.json([card()])),
+    http.post('*/cards/anses_fibre/verify', () => { checked = '2026-12-29T08:00:00Z'; return HttpResponse.json(card()) }),
+    http.post('*/cards/anses_fibre/unverify', () => { checked = null; return HttpResponse.json(card()) }),
+  )
+  renderWithProviders(<AdvancedPage />)
+  const user = userEvent.setup()
+  const list = await screen.findByRole('region', { name: 'Guidelines' })
+  const quote = (await within(list).findByText('Fibre: 30 g a day.')).closest('li')!
+  expect(within(quote).getByRole('link', { name: 'Reference values for adults' })).toHaveAttribute('href', 'https://example.org/fibre')
+  expect(quote).toHaveTextContent('ANSES, not checked yet')
+  await user.click(within(quote).getByRole('button', { name: 'The source says this' }))
+  expect(await within(list).findByText(/ANSES, checked by you/)).toBeInTheDocument()
+  await user.click(within(list).getByRole('button', { name: 'Take back' }))
+  expect(await within(list).findByText(/ANSES, not checked yet/)).toBeInTheDocument()
+})

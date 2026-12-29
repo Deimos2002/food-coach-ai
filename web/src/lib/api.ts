@@ -3,6 +3,7 @@ import { getTokenProvider } from './auth'
 import type {
   AddItemPayload,
   Alias,
+  DayPicture,
   DayView,
   DeleteResult,
   FoodRules,
@@ -170,6 +171,10 @@ export const setSkipped = (mealId: number, skipped: boolean) =>
 
 export const setDayStatus = (day: IsoDay, status: Exclude<DayStatus, 'not_logged'>) =>
   apiFetch<{ day: IsoDay; status: DayStatus }>(`/days/${day}/status`, { method: 'PUT', body: { status } })
+
+/** The day's plate and goals with these foods added. Logs nothing. */
+export const tryFoods = (day: IsoDay, foods: AddItemPayload[]) =>
+  apiFetch<DayPicture>(`/days/${day}/try`, { method: 'POST', body: { foods } })
 
 // --- Search --------------------------------------------------------------------------------
 

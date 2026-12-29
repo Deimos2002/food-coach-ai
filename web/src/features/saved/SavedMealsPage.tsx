@@ -1,32 +1,25 @@
-import { PageHeader } from '../../ui'
-import '../restyle.css'
-import '../../ui/Card.css'
 import { useQuery } from '@tanstack/react-query'
 import { listSavedMeals } from '../../lib/api'
 import { formatDec } from '../../lib/format'
+import { PageHeader } from '../../ui'
+import '../add/AddPage.css'
+import { FoodRow } from '../add/FoodRow'
+import { FoodMark, SmallPlate } from '../day/Plate'
+import { dishPlate } from '../day/plateGeometry'
+import './saved.css'
 
 export function SavedMealsPage() {
-  const list = useQuery({ queryKey: ['saved-meals'], queryFn: () => listSavedMeals() })
-
-  return (
-    <main className="restyle-page ui-card">
-      <PageHeader title="Saved meals" />
-      {list.error && <p role="alert">{list.error.message}</p>}
-      {list.data?.length === 0 && <p>No saved meals yet. Open a meal's options on Today and choose Save as meal.</p>}
-      <ul>
-        {(list.data ?? []).map((m) => (
-          <li key={m.id}>
-            {m.name}
-            <ul>
-              {m.items.map((it) => (
-                <li key={it.product_id}>
-                  {it.name} — {formatDec(it.amount)} {it.unit}
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
+  const { data, error } = useQuery({ queryKey: ['saved-meals'], queryFn: listSavedMeals })
+  return <main className="saved-meals">
+    <PageHeader title="Saved meals" />
+    {error && <p role="alert">{error.message}</p>}
+    {data?.length === 0 && <p className="soft">None yet. Open a meal's options on Today and choose Save as meal.</p>}
+    {data?.map((meal) => <section key={meal.id}>
+      <div className="saved-head"><SmallPlate plate={dishPlate(meal.plate.slices)} /><h2>{meal.name}</h2></div>
+      <ul className="food-list">
+        {meal.items.map((food, n) => <FoodRow key={n} name={food.name} detail={`${formatDec(food.amount)} ${food.unit}`}
+          mark={<FoodMark family={food.family} group={food.group} name={food.name} />} />)}
       </ul>
-    </main>
-  )
+    </section>)}
+  </main>
 }

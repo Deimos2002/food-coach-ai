@@ -26,7 +26,6 @@
   --text-h: var(--ink);
   --text: var(--ink);
   --muted: var(--soft);
-  --text-secondary: var(--soft);
   --accent: var(--main);
   --accent-on: var(--on-main);
   --accent-text: var(--ink);
@@ -36,9 +35,6 @@
   --danger-on: light-dark(#ffffff, #321414);
   --border: var(--weft2);
   --track: var(--weft);
-  --bar: var(--rest);
-  --bar-hover: light-dark(#c7b4a1, #cdbdae);
-  --target: var(--soft);
   --radius: 12px;
   /* Text column: 600px at most, 20px from the edge of a phone. */
   --gut: max(20px, calc(50vw - 300px));
@@ -82,6 +78,26 @@ button, input, select, textarea { font-family: inherit; font-size: 16px; }
 button, a, input, select { min-height: 44px; }
 p a, li a, cite a { min-height: 0; }
 
+/* What is typed in or picked from: a tint of the cloth, no border. */
+input:not([type="checkbox"]), select, textarea { min-width: 0; padding: 8px 14px; border: 0; border-radius: 12px; background: var(--weft); color: var(--ink); }
+input[type="checkbox"] { flex: none; width: 22px; height: 22px; min-height: 22px; margin: 0; accent-color: var(--ink); }
+select { appearance: none; padding-right: 34px; background: linear-gradient(45deg, transparent 50%, var(--soft) 50%) right 19px center / 5px 5px no-repeat, linear-gradient(135deg, var(--soft) 50%, transparent 50%) right 14px center / 5px 5px no-repeat, var(--weft); }
+label.tick { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.fields { display: grid; gap: 16px; min-width: 0; }
+.fields label:not(.tick) { display: grid; gap: 6px; }
+
+/* A question with its answers side by side. */
+.choice { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice > span:first-child { flex-basis: 100%; margin-bottom: -2px; }
+
+/* A panel that slides over the page. */
+.side-panel { position: fixed; inset: 0 0 0 auto; z-index: 30; width: 470px; overflow-y: auto; margin: 0; padding: 34px 32px; background: var(--surface); box-shadow: 0 0 0 100vmax rgb(0 0 0 / .6); animation: panel-in 380ms var(--ease) backwards; }
+@keyframes panel-in { from { transform: translateX(100%); box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0); } }
+.side-panel form + form, .side-panel form + div { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--weft); }
+.side-panel h3 { margin: 0; }
+@media (max-width: 699px) { .side-panel { width: 100%; padding: 24px 20px; } }
+
+.soft { color: var(--soft); font-size: 14px; }
 summary { min-height: 44px; padding-block: 10px; cursor: pointer; }
 details::details-content { height: 0; overflow: clip; transition: height 280ms var(--ease), content-visibility 280ms allow-discrete; }
 details[open]::details-content { height: auto; }

@@ -1,5 +1,5 @@
 import { AddPage } from '../add/AddPage'
-import type { PickedProduct } from '../add/ProductSearch'
+import type { PickedProduct } from '../add/food'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -113,7 +113,7 @@ describe('DayPage', () => {
     const onAdd = renderDay()
     const user = userEvent.setup()
     const lunch = await screen.findByTestId('meal-lunch')
-    await user.click(within(lunch).getByRole('button', { name: 'Add' }))
+    await user.click(within(lunch).getByRole('button', { name: 'Add to Lunch' }))
     await waitFor(() => expect(onAdd).toHaveBeenCalledWith(42))
     expect(body).toEqual({ day: DAY, meal_type: 'lunch' })
   })
@@ -235,7 +235,7 @@ describe('DayPage', () => {
       // Clock skips to the next day without the scheduled midnight timer having fired yet,
       // simulating the moment right after midnight before the tab has re-rendered.
       vi.setSystemTime(new Date(2026, 9, 14, 0, 0, 5))
-      fireEvent.click(within(screen.getByTestId('meal-breakfast')).getByRole('button', { name: 'Add' }))
+      fireEvent.click(within(screen.getByTestId('meal-breakfast')).getByRole('button', { name: 'Add to Breakfast' }))
       expect(onAdd).not.toHaveBeenCalled()
       expect(screen.getByRole('button', { name: 'Choose date 2026-10-14' })).toBeInTheDocument()
     } finally {
@@ -247,7 +247,7 @@ describe('DayPage', () => {
 it('Today opens full-page Add after creating a missing meal', async () => {
   server.use(http.post('*/meals', () => HttpResponse.json({ meal_id: 42 })))
   renderWithProviders(<Routes><Route path="/day/:day" element={<DayPage />} /><Route path="/add/:day/:meal" element={<h1>Add for 2026-10-13 meal 42</h1>} /></Routes>, { route: `/day/${DAY}` })
-  await userEvent.setup().click(within(await screen.findByTestId('meal-lunch')).getByRole('button', { name: 'Add' }))
+  await userEvent.setup().click(within(await screen.findByTestId('meal-lunch')).getByRole('button', { name: 'Add to Lunch' }))
   expect(await screen.findByRole('heading', { name: 'Add for 2026-10-13 meal 42' })).toBeInTheDocument()
 })
 

@@ -1,68 +1,52 @@
-import { Button, Card } from '../../ui'
-import '../restyle.css'
+import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError, importOff, offSearch } from '../../lib/api'
 import type { Unit } from '../../lib/types'
-import { returnTarget } from './returnTarget'
+import { Button } from '../../ui'
+import { FoodRow, IconButton } from '../add/FoodRow'
+import '../add/AddPage.css'
+import { useOpenNew } from './useOpenNew'
 
+const needsBasis = (error: Error | null) =>
+  error instanceof ApiError && error.status === 409 && (error.body as { needs_basis?: unknown } | null)?.needs_basis === true
 
+/** Finds a product in Open Food Facts, by its barcode or its name. */
 export function OffImport() {
-  const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
-  const cache = useQueryClient()
-  const [barcode, setBarcode] = useState('')
-  const [query, setQuery] = useState('')
-  const [needsBasis, setNeedsBasis] = useState<string | null>(null)
+  const [text, setText] = useState('')
   const lookup = useMutation({ mutationFn: offSearch })
   const importer = useMutation({
     mutationFn: ({ code, basis }: { code: string; basis?: Unit }) => importOff(code, basis),
-    onSuccess: async ({ product_id }) => {
-      setNeedsBasis(null)
-      await cache.invalidateQueries({ queryKey: ['search'] })
-      const target = returnTarget(searchParams)
-      if (target) {
-        navigate(target.path, { state: { reopenMealId: target.mealId, productId: product_id } })
-      } else {
-        navigate(`/products/${product_id}`)
-      }
-    },
-    onError: (error, variables) => {
-      if (error instanceof ApiError && error.status === 409 &&
-        typeof error.body === 'object' && error.body !== null &&
-        'needs_basis' in error.body && error.body.needs_basis === true) {
-        setNeedsBasis(variables.code)
-      }
-    },
+    onSuccess: useOpenNew(),
   })
-  function start(code: string, basis?: Unit) {
-    if (importer.isPending) return
-    setNeedsBasis(null)
-    importer.mutate({ code, basis })
-  }
-  return <Card as="section" className="restyle-panel restyle-form">
-    <h2>Import from Open Food Facts</h2>
-    <form className="restyle-form" onSubmit={(event) => { event.preventDefault(); start(barcode.trim()) }}>
-      <label>Barcode <input className="restyle-control" required disabled={importer.isPending} inputMode="numeric" value={barcode}
-        onChange={(e) => { setBarcode(e.target.value); setNeedsBasis(null); importer.reset() }} /></label>
-      <Button type="submit" disabled={importer.isPending}>Import barcode</Button>
+  const asks = needsBasis(importer.error)
+  const busy = importer.isPending || lookup.isPending
+  const error = lookup.error ?? (asks ? null : importer.error)
+  const hits = lookup.data?.flatMap((hit) => (hit.code ? [{ code: hit.code, name: hit.product_name || hit.code, brand: typeof hit.brands === 'string' ? hit.brands : '' }] : []))
+
+  return <section className="off-import" aria-label="Open Food Facts">
+    <form onSubmit={(event) => {
+      event.preventDefault()
+      importer.reset()
+      lookup.reset()
+      const code = text.replaceAll(' ', '')
+      if (/^\d+$/.test(code)) importer.mutate({ code })
+      else lookup.mutate(text.trim())
+    }}>
+      <label>Barcode or name <input required autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} /></label>
+      <Button type="submit" variant="secondary" disabled={busy}>Find</Button>
     </form>
-    <form className="restyle-form" onSubmit={(event) => { event.preventDefault(); lookup.mutate(query.trim()) }}>
-      <label>OFF name search <input className="restyle-control" required value={query} onChange={(e) => setQuery(e.target.value)} /></label>
-      <Button type="submit" disabled={lookup.isPending}>Search Open Food Facts</Button>
-    </form>
-    {lookup.error && <p role="alert">{lookup.error.message}</p>}
-    {lookup.isSuccess && lookup.data.length === 0 && <p>No products found.</p>}
-    {lookup.data?.map((hit, index) => <Button className="restyle-wrap"
-      key={`${hit.code ?? ''}-${index}`} disabled={importer.isPending || !hit.code}
-      onClick={() => { if (hit.code) start(hit.code) }}>
-      Import {hit.product_name || hit.code || 'Unnamed product'}
-    </Button>)}
-    {needsBasis && <fieldset className="restyle-fieldset"><legend>Per 100 g or per 100 ml?</legend>
-      <Button type="button" disabled={importer.isPending} onClick={() => start(needsBasis, 'g')}>Per 100 g</Button>
-      <Button type="button" disabled={importer.isPending} onClick={() => start(needsBasis, 'ml')}>Per 100 ml</Button>
-    </fieldset>}
-    {importer.error && !needsBasis && <p role="alert">{importer.error.message}</p>}
-  </Card>
+    <p className="soft">Looks in Open Food Facts.</p>
+    {busy && <p role="status">Looking…</p>}
+    {error && <p role="alert">{error.message}</p>}
+    {hits?.length === 0 && <p>No product found.</p>}
+    {asks && <div role="group" aria-label="Is the label per 100 g or per 100 ml?" className="asks">
+      <p>Is the label per 100 g or per 100 ml?</p>
+      {(['g', 'ml'] as const).map((basis) => <Button key={basis} onClick={() => importer.mutate({ code: importer.variables!.code, basis })}>Per 100 {basis}</Button>)}
+    </div>}
+    {hits && hits.length > 0 && <ul className="food-list" aria-label="Found products">
+      {hits.map((hit, n) => <FoodRow key={`${hit.code}-${n}`} mark={null} name={hit.name} detail={hit.brand}>
+        <IconButton icon="add" label={`Import ${hit.name}`} disabled={busy} onClick={() => importer.mutate({ code: hit.code })} />
+      </FoodRow>)}
+    </ul>}
+  </section>
 }

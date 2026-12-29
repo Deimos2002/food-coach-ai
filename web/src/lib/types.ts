@@ -46,11 +46,9 @@ export interface ItemNutrient {
   qualifier: Qualifier
 }
 
-export interface ItemView {
+export interface ItemView extends FoodKind {
   item_id: number
   name: string
-  group?: string | null
-  family?: Family
   requested_product_id: number
   resolved_product_id: number
   profile_revision_id: number
@@ -76,6 +74,12 @@ export interface NutrientState {
   additions_undeclared: string[]
   fields_complete: boolean
   log_complete: boolean
+}
+
+/** What a food is drawn with: its kind and its colour. */
+export interface FoodKind {
+  group?: string | null
+  family?: Family
 }
 
 /** The food colours: fruit and veg; grains, beans and nuts; fish; what to keep low; the rest. */
@@ -160,7 +164,7 @@ export interface Portion {
   kind: string
 }
 
-export interface SearchResult {
+export interface SearchResult extends FoodKind {
   type?: 'product'
   product_id: number
   name: string
@@ -180,6 +184,7 @@ export interface MealResult {
   cuisine: string | null
   chain: string | null
   estimate: boolean
+  plate?: PlateView
 }
 
 export type SearchHit = SearchResult | MealResult
@@ -199,21 +204,22 @@ export interface MealTemplate {
   chain: string | null
   estimate: boolean
   source_url: string | null
-  items: {
+  items: (FoodKind & {
     product_id: number
     name: string
     name_en: string | null
     grams: Dec
     nutrients: Partial<Record<Nutrient, TemplateNutrient>>
-  }[]
+  })[]
   totals: Partial<Record<Nutrient, TemplateNutrient>>
   /** Null when no food rule is set. */
   rules?: RuleVerdict | null
 }
 
-export interface RecentItem {
+export interface RecentItem extends FoodKind {
   product_id: number
   name: string
+  name_en?: string | null
   brand: string | null
   basis_unit: Unit
   last_amount: Dec
@@ -253,10 +259,11 @@ export interface ProductOverride {
   needs_reconfirm: boolean
 }
 
-export interface Product {
+export interface Product extends FoodKind {
   product_id: number
   owner: 'user' | 'catalogue'
   name: string
+  name_en?: string | null
   brand: string | null
   basis_unit: Unit
   kind: 'product' | 'dish'
@@ -360,7 +367,7 @@ export interface RuleVerdict {
 
 // --- Typed sentences and ideas for the next meal -----------------------------------------
 
-export interface ParsedItem {
+export interface ParsedItem extends FoodKind {
   product_id: number
   name: string
   unit: Unit
@@ -398,7 +405,7 @@ export interface MealIdeas {
 
 // --- Saved meals and aliases -----------------------------------------------------------
 
-export interface SavedMealItem {
+export interface SavedMealItem extends FoodKind {
   product_id: number
   name: string
   amount: Dec

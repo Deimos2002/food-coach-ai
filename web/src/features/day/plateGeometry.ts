@@ -17,22 +17,29 @@ export interface Piece {
 
 const at = (r: number, angle: number) => `${(r * Math.sin(angle)).toFixed(2)} ${(-r * Math.cos(angle)).toFixed(2)}`
 
+/** Whether two names, about 7 units a letter and 15 high, would touch. */
+const touch = (a: Piece, b: Piece) => Math.abs(a.y - b.y) < 15 && Math.abs(a.x - b.x) < (a.label!.length + b.label!.length) * 3.5
+
 export function slicePaths({ fill, slices }: PlateView): Piece[] {
   const r = Number((Number(fill) * FULL).toFixed(2))
   let end = 0
-  return slices.map((slice) => {
+  const pieces: Piece[] = []
+  for (const slice of slices) {
     const start = end
     const width = Number(slice.share) * Math.PI * 2
     end += width
     const middle = start + width / 2
-    return {
+    const piece: Piece = {
       slice,
       d: width > 6.28 ? `M0 ${-r}A${r} ${r} 0 1 1 -.01 ${-r}z` : `M0 0L${at(r, start)}A${r} ${r} 0 ${width > Math.PI ? 1 : 0} 1 ${at(r, end)}z`,
       x: width > 6.28 ? 0 : r * 0.7 * Math.sin(middle),
       y: width > 6.28 ? 0 : -r * 0.7 * Math.cos(middle),
       label: slice.name && slice.name.length <= 14 && width * r > 40 ? slice.name : null,
     }
-  })
+    if (piece.label && pieces.some((other) => other.label && touch(piece, other))) piece.label = null
+    pieces.push(piece)
+  }
+  return pieces
 }
 
 /** One dish alone on a small plate, which it fills at DISH_G. */

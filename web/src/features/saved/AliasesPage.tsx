@@ -1,11 +1,13 @@
-import { Button, PageHeader } from '../../ui'
-import '../restyle.css'
-import '../../ui/Card.css'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { createAlias, listAliases, updateAlias } from '../../lib/api'
-import { ProductSearch, type PickedProduct } from '../add/ProductSearch'
+import { ProductSearch } from '../add/ProductSearch'
+import { type PickedProduct } from '../add/food'
 import type { Alias } from '../../lib/types'
+import { Button, PageHeader } from '../../ui'
+import { FoodMark } from '../day/Plate'
+import '../rules/rules.css'
+import './saved.css'
 
 interface AliasFormProps {
   initial?: Alias
@@ -30,62 +32,35 @@ function AliasForm({ initial, onClose }: AliasFormProps) {
     },
   })
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault()
-    mutation.mutate()
-  }
-
-  return (
-    <div className="restyle-dialog ui-card" role="dialog" aria-modal="true" aria-label={initial ? 'Edit alias' : 'New alias'}>
-      <form className="restyle-form" onSubmit={submit}>
-        <label htmlFor="alias-text">Alias text</label>
-        <input id="alias-text" value={text} onChange={(e) => setText(e.target.value)} />
-        {product ? (
-          <p>
-            <strong>{product.name}</strong>{' '}
-            <Button type="button" onClick={() => setProduct(null)}>
-              Change
-            </Button>
-          </p>
-        ) : (
-          <ProductSearch onPick={setProduct} />
-        )}
-        {mutation.error && <p role="alert">{mutation.error.message}</p>}
-        <Button type="submit" disabled={mutation.isPending || !text.trim() || productId === null}>
-          Save alias
-        </Button>
-        <Button variant="secondary" type="button" onClick={onClose}>
-          Cancel
-        </Button>
-      </form>
-    </div>
-  )
+  return <div className="side-panel" role="dialog" aria-modal="true" aria-label={initial ? 'Edit alias' : 'New alias'}>
+    <h2>{initial ? 'Edit alias' : 'New alias'}</h2>
+    <form className="fields" onSubmit={(e) => { e.preventDefault(); mutation.mutate() }}>
+      <label>Alias text <input autoFocus value={text} onChange={(e) => setText(e.target.value)} /></label>
+      {product ? <div className="food-head">
+        <FoodMark family={product.family} group={product.group} name={product.name} /><h2>{product.name}</h2>
+        <Button variant="secondary" onClick={() => setProduct(null)}>Change</Button>
+      </div> : <ProductSearch onPick={setProduct} />}
+      {mutation.error && <p role="alert">{mutation.error.message}</p>}
+      <Button type="submit" disabled={mutation.isPending || !text.trim() || productId === null}>Save alias</Button>
+      <Button variant="secondary" onClick={onClose}>Cancel</Button>
+    </form>
+  </div>
 }
 
 export function AliasesPage() {
-  const list = useQuery({ queryKey: ['aliases'], queryFn: () => listAliases() })
+  const { data, error } = useQuery({ queryKey: ['aliases'], queryFn: listAliases })
   const [editing, setEditing] = useState<Alias | 'new' | null>(null)
-
-  return (
-    <main className="restyle-page ui-card">
-      <PageHeader title="Aliases" />
-      {list.error && <p role="alert">{list.error.message}</p>}
-      <ul>
-        {(list.data ?? []).map((a) => (
-          <li key={a.id}>
-            {a.text}
-            {a.suspended && <span> Suspended</span>}
-            <Button type="button" onClick={() => setEditing(a)}>
-              Edit
-            </Button>
-          </li>
-        ))}
-      </ul>
-      <Button type="button" onClick={() => setEditing('new')}>
-        New alias
-      </Button>
-      {editing === 'new' && <AliasForm onClose={() => setEditing(null)} />}
-      {editing !== null && editing !== 'new' && <AliasForm initial={editing} onClose={() => setEditing(null)} />}
-    </main>
-  )
+  return <main className="aliases">
+    <PageHeader title="Aliases" />
+    <p className="soft">Your own words for a food: type one in the search and it finds that food.</p>
+    {error && <p role="alert">{error.message}</p>}
+    {data && data.length > 0 && <div className="rows">
+      {data.map((a) => <div key={a.id} className="row">
+        <span>{a.text}</span>{a.suspended && <small>Suspended</small>}
+        <Button variant="secondary" onClick={() => setEditing(a)}>Edit</Button>
+      </div>)}
+    </div>}
+    <Button onClick={() => setEditing('new')}>New alias</Button>
+    {editing && <AliasForm initial={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />}
+  </main>
 }

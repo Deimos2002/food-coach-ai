@@ -1,15 +1,3 @@
-.me-page { display: grid; min-width: 0; align-content: start; }
-.me-page .ui-page-header { margin-bottom: 18px; }
-.me-page h2 { margin: 0; font-size: 17px; }
-.me-link, .me-destination { display: inline-flex; align-items: center; color: var(--text-h); border-radius: var(--radius); }
-.me-destination { display: flex; justify-content: space-between; gap: 16px; font-weight: 600; text-decoration: none; }
-.me-destination span:last-child { transition: transform 260ms var(--ease); }
-.me-destination:hover span:last-child { transform: translateX(6px); }
-.me-page > .ui-card:has(> .me-destination) { padding-block: 10px; }
-.your-data-dialog { display: grid; justify-items: start; gap: 16px; width: 100%; border-top: 1px solid var(--border); padding-top: 16px; }
-.your-data-dialog label { display: grid; gap: 8px; }
-.your-data-dialog input { width: 100%; padding: 10px 12px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
-
 /* The Me tab. */
 .me h1 { min-height: 1.14em; margin-top: 8px; }
 .me section { margin-top: 34px; }

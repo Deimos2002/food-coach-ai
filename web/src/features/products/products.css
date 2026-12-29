@@ -1,0 +1,31 @@
+/* A nutrition label, to read and to fill in. */
+.new-product > h2 { margin-block: 34px 14px; }
+.off-import > .soft { margin-top: 8px; }
+.off-import { margin-top: 8px; }
+.off-import form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; }
+.off-import label { display: grid; gap: 6px; }
+.off-import .food-list { margin-top: 12px; }
+.off-import .food-row { grid-template-columns: minmax(0, 1fr) auto; }
+.asks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.asks p { flex-basis: 100%; }
+.label-lines { min-width: 0; margin: 0; padding: 0; border: 0; }
+.label-lines legend { padding: 0; font-size: 20px; font-weight: 640; }
+.fields .label-lines label { display: grid; grid-template-columns: minmax(0, 1fr) 104px 34px; align-items: center; gap: 10px; min-height: 56px; border-top: 1px solid var(--weft); }
+.label-lines .soft { margin: 4px 0 10px; }
+.label-lines .part > span:first-child { padding-left: 16px; }
+.label-lines small { display: block; color: var(--soft); font-size: 14px; }
+.label-lines input { text-align: right; }
+.label-lines label > span:last-child { color: var(--soft); }
+
+.product-page .ui-page-header { padding-block: 8px; }
+.product-kind { display: flex; align-items: center; gap: 12px; color: var(--soft); }
+.product-page .lead > :is(section, details, .rule-note, .choice) { margin-top: 24px; }
+.product-page details + details { margin-top: 0; }
+.product-page summary { font-weight: 560; }
+.label-table { width: 100%; border-collapse: collapse; }
+.label-table th, .label-table td { padding: 9px 0; border-top: 1px solid var(--weft); font-weight: 400; text-align: left; vertical-align: top; }
+.label-table td { font-weight: 620; text-align: right; }
+.label-table small { display: block; color: var(--soft); font-size: 14px; font-weight: 400; }
+.label-table .part th { padding-left: 16px; }
+.label-table + .soft { margin-top: 8px; }
+.history { margin: 0 0 12px; padding: 0; list-style: none; color: var(--soft); }

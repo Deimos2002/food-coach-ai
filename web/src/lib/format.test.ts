@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDec, formatQuantity, formatRange, scaledTotal } from './format'
+import { formatDec, formatQuantity, formatRange, inputDec, scaledTotal, stepped } from './format'
 
 describe('formatRange', () => {
   it('renders equal bounds as one value', () => {
@@ -95,4 +95,22 @@ describe('scaledTotal', () => {
   it('a zero base is unknown', () => {
     expect(show([part('200', '200', '50', '0')])).toBe('?')
   })
+})
+
+it('shows an amount in a box as it is typed in France', () => {
+  expect(inputDec('40.5')).toBe('40,5')
+  expect(inputDec('100.00')).toBe('100')
+  expect(inputDec('100')).toBe('100')
+  expect(inputDec('')).toBe('')
+})
+
+it('steps a typed amount to the next ten, never down to nothing', () => {
+  expect(stepped('100', 10)).toBe('110')
+  expect(stepped('104', 10)).toBe('110')
+  expect(stepped('104', -10)).toBe('100')
+  expect(stepped('12,5', 10)).toBe('20')
+  expect(stepped('10', -10)).toBeNull()
+  expect(stepped('7,5', -10)).toBeNull()
+  expect(stepped('', 10)).toBe('10')
+  expect(stepped('abc', -10)).toBeNull()
 })

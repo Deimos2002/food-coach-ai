@@ -7,11 +7,12 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, Query, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.engine import Engine
 
 from app.api.auth import CurrentUser, get_current_user
 from app.db.engine import get_engine
+from app.services import day_picture, food_info
 from app.services import logging as svc
 from app.services.day_picture import day_view
 from app.services.privacy import require_generation
@@ -44,6 +45,10 @@ class SkippedIn(BaseModel):
 
 class MoveIn(BaseModel):
     meal_id: int
+
+
+class TryIn(BaseModel):
+    foods: list[svc.AddItemIn] = Field(min_length=1, max_length=40)
 
 
 class DayStatusIn(BaseModel):
@@ -138,7 +143,9 @@ def recent_items(
     limit: int = Query(default=20, ge=1, le=50), engine: Engine = _engine
 ):
     with engine.connect() as conn:
-        return svc.recent_items(conn, limit)
+        foods = svc.recent_items(conn, limit)
+        food_info.mark(conn, foods)
+        return foods
 
 
 @router.get("/days/{day}")
@@ -148,6 +155,17 @@ def get_day(day: date, engine: Engine = _engine):
     # the reduced items (A.3, A17).
     with svc.snapshot_connection(engine) as conn:
         return day_view(conn, day)
+
+
+@router.post("/days/{day}/try")
+def try_foods(
+    day: date, body: TryIn, user: CurrentUser = _user, engine: Engine = _engine, now: datetime = _now
+):
+    """The plate and the goals of the day with these foods added. Logs nothing."""
+    try:
+        return day_picture.try_foods(engine, day, body.foods, user.oid, now)
+    except svc.LoggingError as exc:
+        return _error(exc)
 
 
 @router.put("/days/{day}/status")

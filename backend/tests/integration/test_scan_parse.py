@@ -10,6 +10,7 @@ import respx
 import sqlalchemy as sa
 from test_food_rules_api import client, engine  # noqa: F401  (shared fixtures)
 
+from app.api import routes_meals, routes_saved
 from app.db import catalogue
 from app.db.engine import get_engine
 from app.domain.identity import ProductState, Status
@@ -65,7 +66,8 @@ def foods(engine):  # noqa: F811
 
 @pytest.fixture
 def api(client, engine):  # noqa: F811
-    client.app.dependency_overrides[get_engine] = lambda: engine
+    for source in (get_engine, routes_meals.get_db_engine, routes_saved.get_db_engine):
+        client.app.dependency_overrides[source] = lambda: engine
     client.put("/food-rules", json=NO_RULES)
     return client
 
@@ -100,6 +102,75 @@ def test_the_users_own_word_wins_and_keeps_the_other_names(api, engine, foods): 
             assert foods["egg"] in [r.get("product_id") for r in search(c, q)], q
     (p,) = api.post("/parse", json={"text": "un œuf du matin"}).json()
     assert p["choices"][0]["items"][0]["product_id"] == foods["egg"]
+
+
+def test_every_food_shown_in_a_list_says_what_kind_it_is(api, foods):
+    """The app draws each food's mark from it, as on the plate."""
+    def kind(food):
+        return food["group"], food["family"]
+
+    ham, biscuit = foods["ham"], foods["biscuit"]
+    hits = api.get("/search", params={"q": "jambon"}).json()
+    assert [kind(h) for h in hits if h["type"] == "product"] == [("processed_meat", "limit")]
+    (dish,) = [h for h in hits if h["type"] == "meal"]
+    assert {s["family"]: s["lower"] for s in dish["plate"]["slices"]} == {"rest": "100", "limit": "50"}
+    template = api.get(f"/meal-templates/{dish['template_id']}").json()
+    assert [kind(i) for i in template["items"]] == [("eggs", "rest"), ("processed_meat", "limit")]
+    (said,) = api.post("/parse", json={"text": "un œuf"}).json()
+    assert kind(said["choices"][0]["items"][0]) == ("eggs", "rest")
+    assert kind(api.post("/scan/0300000000113").json()) == ("sweet", "limit")
+
+    page = api.get(f"/products/{ham}").json()
+    assert (kind(page), page["name_en"]) == (("processed_meat", "limit"), "Cooked ham")
+
+    meal = api.post("/meals", json={"day": "2026-10-13", "meal_type": "snack"}).json()["meal_id"]
+    added = api.post(f"/meals/{meal}/items", headers={"Idempotency-Key": "kinds"}, json={
+        "product_id": biscuit, "amount": "30", "unit": "g", "quantity_source": "weighed"})
+    assert added.status_code == 201, added.text
+    (recent,) = api.get("/recent-items").json()
+    assert (kind(recent), recent["name_en"]) == (("sweet", "limit"), "Biscuits choco")
+    api.post("/saved-meals", json={
+        "name": "Goûter", "items": [{"product_id": biscuit, "amount": "30", "unit": "g"}]})
+    assert kind(api.get("/saved-meals").json()[0]["items"][0]) == ("sweet", "limit")
+
+
+def test_foods_can_be_tried_on_a_day_without_logging_them(api, engine, foods):  # noqa: F811
+    def food(key, amount):
+        return {"product_id": foods[key], "amount": amount, "unit": "g",
+                "quantity_source": "user_estimate"}
+
+    def add(key, amount):
+        return api.post(f"/meals/{meal}/items", headers={"Idempotency-Key": f"try-{key}"},
+                        json=food(key, amount))
+
+    def rows():
+        with engine.connect() as c:
+            return [c.execute(sa.text(f"SELECT count(*) FROM {t}")).scalar_one()
+                    for t in ("day", "meal", "meal_item", "idempotency_key")]
+
+    day = "2026-10-20"
+    meal = api.post("/meals", json={"day": day, "meal_type": "lunch"}).json()["meal_id"]
+    assert add("egg", "100").status_code == 201
+    before, logged = rows(), api.get(f"/days/{day}").json()
+
+    tried = api.post(f"/days/{day}/try", json={"foods": [food("ham", "50")]})
+    assert tried.status_code == 200, tried.text
+    slices = {s["name"]: s["fresh"] for s in tried.json()["plate"]["slices"]}
+    assert slices == {"Oeuf": False, "Jambon cuit": True}
+    assert rows() == before and api.get(f"/days/{day}").json() == logged
+
+    assert add("ham", "50").status_code == 201
+    real = api.get(f"/days/{day}").json()
+    assert tried.json()["goals"] == real["goals"]
+    # The same slices; the ones being tried are drawn last.
+    drawn = {s["name"]: {**s, "fresh": False} for s in tried.json()["plate"]["slices"]}
+    assert drawn == {s["name"]: s for s in real["plate"]["slices"]}
+
+
+def test_trying_a_food_that_cannot_be_logged_says_why(api, foods):
+    unknown = {"product_id": 999999, "amount": "50", "unit": "g", "quantity_source": "user_estimate"}
+    assert api.post("/days/2026-10-21/try", json={"foods": [unknown]}).status_code == 404
+    assert api.post("/days/2026-10-21/try", json={"foods": []}).status_code == 422
 
 
 @pytest.mark.parametrize("text", ["", "x" * 501])

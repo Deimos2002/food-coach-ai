@@ -603,6 +603,7 @@ def recent_items(conn: Connection, limit: int) -> list[dict[str, Any]]:
             inner.c.unit,
             inner.c.logged_at,
             product.c.name,
+            sa.column("name_en"),
             product.c.brand,
             product.c.basis_unit,
         )
@@ -615,6 +616,7 @@ def recent_items(conn: Connection, limit: int) -> list[dict[str, Any]]:
         {
             "product_id": r["resolved_product_id"],
             "name": r["name"],
+            "name_en": r["name_en"],
             "brand": r["brand"],
             "basis_unit": r["basis_unit"],
             "last_amount": dec(r["qty_value"]),

@@ -11,45 +11,41 @@ test('log, complete, delete, weigh, and fit on a phone', async ({ page }) => {
   // 1. Open Today.
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
-  // 2. Add breakfast.
+  // 2. Open the Add page for breakfast.
   const breakfast = page.getByTestId('meal-breakfast')
-  await breakfast.getByRole('button', { name: 'Add' }).click()
-
-  const sheet = page.getByRole('dialog', { name: 'Add item' })
-  await expect(sheet).toBeVisible()
+  await breakfast.getByRole('button', { name: 'Add to Breakfast' }).click()
 
   // 3. Search "pain" and pick the first result.
-  await sheet.getByRole('searchbox', { name: 'Search food' }).fill('pain')
-  const results = sheet.getByRole('list', { name: 'Search results' })
-  const firstResult = results.getByRole('listitem').first()
-  await expect(firstResult).toBeVisible()
-  await firstResult.getByRole('button').click()
+  await page.getByRole('searchbox').fill('pain')
+  const results = page.getByRole('list', { name: 'Search results' })
+  await results.getByRole('listitem').first().locator('.food-name').click()
 
-  // 4. Enter 60 g and add it. Expect the item to appear with an energy value.
-  await sheet.getByLabel('Amount').fill('60')
-  await sheet.getByRole('button', { name: 'Add' }).click()
-  await expect(sheet).not.toBeVisible()
+  // 4. Enter 60 g and add it. Expect it on the Add page, then in the meal with an energy value.
+  await page.getByLabel('Amount').fill('60')
+  await page.getByRole('button', { name: 'Add to breakfast' }).click()
+  await expect(page.getByRole('button', { name: /^Undo / })).toBeVisible()
+  await page.getByRole('link', { name: 'Today' }).click()
 
   const itemRow = breakfast.getByRole('listitem').first()
   await expect(itemRow).toBeVisible()
-  await expect(itemRow).not.toContainText('?')
+  await expect(breakfast.getByRole('group', { name: 'Meal energy' })).not.toContainText('?')
 
-  // 5. Mark the day complete. Expect "Based on your completed log".
+  // 5. Mark the day complete. Expect "Complete".
   await page.getByRole('button', { name: 'Mark day complete' }).click()
-  await expect(page.getByText('Based on your completed log')).toBeVisible()
+  await expect(page.getByText('Complete ✓')).toBeVisible()
 
   // 6. Delete the item. Expect the status to show "Partial".
-  await itemRow.getByRole('button', { name: 'Edit' }).click()
+  await itemRow.getByRole('button').click()
   const editDialog = page.getByRole('dialog', { name: 'Edit item' })
   await editDialog.getByRole('button', { name: 'Delete' }).click()
   await editDialog.getByRole('button', { name: 'Confirm delete' }).click()
   await expect(page.getByText('Partial')).toBeVisible()
 
-  // 7. Log a weight of 72.5. Expect it in the list.
-  await page.getByRole('link', { name: 'Weight' }).click()
+  // 7. Log a weight of 72.5 on Trends. Expect it there.
+  await page.getByRole('link', { name: 'Trends' }).click()
   await page.getByLabel("Today's weight (kg)").fill('72.5')
   await page.getByRole('button', { name: 'Log weight' }).click()
-  await expect(page.getByText(/72[.,]5/)).toBeVisible()
+  await expect(page.getByText(/72[.,]5/).first()).toBeVisible()
 
   // 8. Resize to 360 px wide. Expect no horizontal scroll.
   await page.setViewportSize({ width: 360, height: 800 })

@@ -1,7 +1,6 @@
 # The plate look: plan
 
-Status: approved on 2026-12-29. Parts 1 (figures), 2 (the look and Today), 3 (Week and the
-coach) and 4 (Trends and Me) are built; part 5 is not.
+Status: approved on 2026-12-29. All five parts are built.
 
 The target is [plate-look.html](plate-look.html) (open it in a browser; its foods and figures are
 made up). The app must match it, apart from the changes listed under "What differs".
@@ -23,8 +22,8 @@ the bottom of Coach.
 | Trends | Twelve weeks of the food guide, fibre, sugars, saturated fat and salt, weight, calories burned | Progress |
 | Me | Goal, food rules, allergies, shop, saved meals, data | Me |
 
-"What did you eat?" and the scan button stay on screen on all four tabs. They open the Add page
-that exists today, on the next meal to come, with a switch to another meal. Old addresses
+"What did you eat?" and the scan button stay on screen on all four tabs. They open the Add page,
+on the next meal to come, with a switch to another meal. Old addresses
 (`/coach`, `/progress`, `/weight`) lead to the new tabs.
 
 ## Rules for the plate
@@ -71,6 +70,13 @@ Test days hold 22 foods on average and up to 32, where the mock-up had 5 to 12. 
 - **A food rule saves as soon as it is touched.** If that fails, the switch goes back.
 - **The shop** puts its swaps first; it hides none. **Saved meals** list their foods, because how
   often each one was eaten is not kept.
+- **The Add page** shows the day's plate and goals with the food on it before it is added. A typed
+  sentence hides the search lists under it, so the plate stays close on a phone.
+- **A product page** reads like a French nutrition label, says its source once, names what is not
+  known, and shows what a usual helping does to today. **A new product** starts with Open Food Facts;
+  its boxes carry the French words of the pack, and an empty box means not known.
+- **Guidelines** are checked on the Advanced page, each beside its quote and source. No screen
+  offered this before, so the coach could not quote any.
 - **Light or dark** follows the phone, and the switch still overrides it. Today the app always starts dark, and
   saves that as if it had been chosen; the new switch ignores that old value.
 
@@ -88,6 +94,10 @@ no new library, no change to what the model receives.
    `changes` says which of the four moved, and `since` when.
 6. `GET /weights/trend`: each weigh-in beside the trend. `GET /targets`: the margin of the standard
    formula. `GET /saved-meals`: the plate of each meal.
+
+7. `POST /days/{day}/try`, new: the day's plate and goals with some foods added. It logs nothing.
+8. Every list of foods (search, recent, saved meals, a read sentence, a dish): the kind of each food,
+   and the plate of each dish. `GET /products/{id}`: its kind and English name.
 
 The slicing rule, the goals and the comparison are small pure modules: `domain/plate.py`,
 `domain/day_goals.py` and `domain/changes.py`. The daily limits, now repeated in several files, move to one place.
@@ -116,7 +126,7 @@ the result before going on.
 - By eye against the mock-up: 360, 390, 768 and 1280 px wide, light and dark, on an empty day, a
   usual day and the 32-food day.
 - Food colours stay the ones that passed the colour-blind check. Every chart has a text or table form.
-- The browser test in `web/e2e` still expects the old Add dialog and a Weight link, so it is updated.
+- The browser test in `web/e2e` logs a food, completes the day, deletes it and logs a weight.
 
 ## Not in this plan
 

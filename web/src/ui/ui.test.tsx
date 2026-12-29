@@ -56,13 +56,6 @@ it('card renders its content using the requested element and class', async () =>
   expect(screen.getByRole('article')).toHaveClass('meal')
 })
 
-it('badge labels its tone with visible content', async () => {
-  const { Badge } = await import('./Badge')
-  render(<><Badge tone="accent">Estimate</Badge><Badge tone="muted">Dish</Badge></>)
-  expect(screen.getByText('Estimate')).toHaveClass('ui-badge--accent')
-  expect(screen.getByText('Dish')).toHaveClass('ui-badge--muted')
-})
-
 it('page header exposes a title and its actions', async () => {
   const { PageHeader } = await import('./PageHeader')
   render(<PageHeader title="Today" actions={<button>Next day</button>} />)

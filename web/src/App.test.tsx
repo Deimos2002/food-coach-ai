@@ -167,3 +167,18 @@ it('Add can switch to another meal without losing what was typed', async () => {
   expect(created).toEqual([{ day: '2026-10-12', meal_type: 'dinner' }])
   expect(screen.getByRole('searchbox')).toHaveValue('pear')
 })
+
+it('the saved list of a meal opens on the Add page', async () => {
+  server.use(
+    http.get('*/days/:day', ({ params }) => HttpResponse.json(lunchLogged(String(params.day)))),
+    http.get('*/saved-meals', () => HttpResponse.json([{ id: 3, name: 'Lunch combo', plate: { fill: '0', slices: [] }, items: [] }])),
+  )
+  window.history.replaceState(null, '', '/day/2026-10-12')
+  render(<App />)
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Meal options' }))
+  await user.click(screen.getByRole('link', { name: 'Add saved meal' }))
+  expect(await screen.findByRole('main', { name: 'Add food' })).toBeInTheDocument()
+  expect(window.location.pathname).toBe('/add/2026-10-12/42')
+  expect(await screen.findByRole('button', { name: 'Lunch combo' })).toBeInTheDocument()
+})

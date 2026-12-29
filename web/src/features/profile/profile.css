@@ -1,0 +1,9 @@
+.profile-form { margin-top: 18px; }
+.profile-form fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.profile-form .rows { margin-block: 22px 20px; }
+.profile-form .row > input { flex: none; width: 104px; text-align: right; }
+.profile-form .row > select { max-width: 76%; }
+.profile-form [role="status"] { margin-top: 12px; }
+.targets dl { margin: 10px 0 0; }
+.targets dd { margin: 0; font-weight: 640; white-space: nowrap; }
+@media (max-width: 959px) { .targets { padding-bottom: 20px; } }

@@ -14,7 +14,7 @@
 .switch i::before { content: ''; display: block; width: 24px; height: 24px; border-radius: 50%; background: var(--cloth); transition: transform 200ms var(--ease); }
 .switch[aria-checked="true"] i { background: var(--ink); }
 .switch[aria-checked="true"] i::before { transform: translateX(22px); }
-.row select { max-width: 60%; padding: 0 12px; border: 0; border-radius: 12px; background: var(--weft); color: var(--ink); }
+.row :is(select, input) { max-width: 60%; }
 .allergies { margin-top: 16px; }
 .allergies h3 { margin: 0; font-size: 16px; font-weight: 400; letter-spacing: 0; }
 .allergies p { margin-top: 12px; color: var(--soft); font-size: 15px; }

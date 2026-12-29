@@ -3,15 +3,16 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { createMeal, getDay, getProduct, setDayStatus, setSkipped } from '../../lib/api'
 import { localDay } from '../../lib/dates'
-import { formatDec } from '../../lib/format'
-import type { DayGoals, DayStatus, ItemView, MealType } from '../../lib/types'
+import type { DayStatus, ItemView, MealType } from '../../lib/types'
 import { TodayCoach } from '../coach/TodayCoach'
 import { EditItemDialog } from './EditItemDialog'
 import { MealCard } from './MealCard'
 import { NextMeal } from './NextMeal'
 import { Button } from '../../ui/Button'
 import { DateSwitcher } from '../../ui/DateSwitcher'
-import { Goals } from './Goals'
+import { Toast } from '../../ui/Toast'
+import { toPicked } from '../add/food'
+import { EnergyLine, Goals } from './Goals'
 import { headline } from './headline'
 import { MEAL_TYPES } from './mealFor'
 import { DayPlate, PlateKey } from './Plate'
@@ -31,16 +32,6 @@ export interface DayPageProps {
   onAdd?: (mealId: number) => void
   /** The hour of the day, for the next meal. Defaults to the clock. */
   hour?: number
-}
-
-/** "About 1 580 of 2 170 kcal, 590 left", and the same as one thin bar. */
-function EnergyLine({ energy, tried, today }: { energy: DayGoals['energy']; tried?: DayGoals['energy']; today: boolean }) {
-  const { eaten, target, left, sure } = tried ?? energy
-  const share = (value: string) => ({ width: `${Math.min(100, (Number(value) / Number(target)) * 100)}%` })
-  return <>
-    <p className="energy"><b>{sure ? 'About' : 'At least'} {formatDec(eaten, 0)}</b> {target !== null && `of ${formatDec(target, 0)} `}kcal{today && left !== null && left !== '0' && `, ${sure ? '' : 'up to '}${formatDec(left, 0)} left`}</p>
-    {target !== null && <div className="energy-bar" aria-hidden="true">{tried && <i className="goal-new" style={share(tried.eaten)} />}<i style={share(energy.eaten)} /></div>}
-  </>
 }
 
 export function DayPage({ onAdd: onAddProp, hour = new Date().getHours() }: DayPageProps) {
@@ -94,7 +85,7 @@ export function DayPage({ onAdd: onAddProp, hour = new Date().getHours() }: DayP
     getProduct(productId)
       .then((p) => {
         if (!active) return
-        navigate(`/add/${day}/${reopenMealId}`, { replace: true, state: { initialProduct: { product_id: p.product_id, name: p.name, basis_unit: p.basis_unit, portions: p.portions } } })
+        navigate(`/add/${day}/${reopenMealId}`, { replace: true, state: { initialProduct: toPicked(p) } })
       })
       .catch(() => {
         if (!active) return
@@ -154,11 +145,6 @@ export function DayPage({ onAdd: onAddProp, hour = new Date().getHours() }: DayP
   const { tried, add, undo } = next
   // The offer to undo goes away by itself; the foods stay under Meals.
   const { data: added, reset: forget } = add
-  useEffect(() => {
-    if (!added) return
-    const timer = setTimeout(forget, 8000)
-    return () => clearTimeout(timer)
-  }, [added, forget])
   const logged = data?.meals.some((m) => m.items.length > 0) ?? false
   // Nothing logged on a day that is over is unknown, not zero: no figures then.
   const unknown = !logged && day < now
@@ -223,9 +209,9 @@ export function DayPage({ onAdd: onAddProp, hour = new Date().getHours() }: DayP
           <NutrientPanel nutrients={data.nutrients} />
         </>}
       </aside>
-      {added && <div className="toast" role="status">
+      {added && <Toast key={added.ids[0]} onEnd={forget}>
         <span>Added to {added.meal}</span><Button variant="ghost" disabled={undo.isPending} onClick={() => undo.mutate(added.ids)}>Undo</Button>
-      </div>}
+      </Toast>}
       {editingItem && <EditItemDialog item={editingItem} day={day} onClose={() => setEditingItem(null)} />}
     </div>
   )

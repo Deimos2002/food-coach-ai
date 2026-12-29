@@ -39,6 +39,17 @@ describe('ProductSearch', () => {
     expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ product_id: 1, name: 'Apple' }))
   })
 
+  it('draws each food as on the plate, and a dish as its own small plate', async () => {
+    await search([
+      product({ family: 'veg', group: 'fruit_veg' }),
+      { type: 'meal', template_id: 9, name: 'Tajine', name_en: null, cuisine: null, chain: null, estimate: false,
+        plate: { fill: '0.4', slices: [{ name: 'Lamb', family: 'limit', group: 'red_meat', lower: '100', upper: '100', share: '1', foods: 1, fresh: false }] } },
+    ])
+    const [apple, tajine] = (await screen.findAllByRole('listitem'))
+    expect(apple!.querySelector('.food-mark circle')?.getAttribute('fill')).toMatch(/^url\(#food-veg-/)
+    expect(tajine!.querySelector('.small-plate path')?.getAttribute('fill')).toBe('var(--limit)')
+  })
+
   it('shows chain badge and estimate badge', async () => {
     const { onPickMeal } = await search([
       { type: 'meal', template_id: 9, name: 'Big Mac', name_en: null, cuisine: 'fast food', chain: 'McDonalds', estimate: true },

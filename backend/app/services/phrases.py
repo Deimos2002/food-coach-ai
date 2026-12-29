@@ -13,6 +13,7 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from app.domain.phrase import Amount, Everyday, Lexicon, Phrase, read_sentence, usual
+from app.services import food_info
 from app.services.food_rules import verdict
 from app.services.search import search
 from app.services.templates import get_template
@@ -129,6 +130,7 @@ def parse(conn: Connection, text: str) -> list[dict[str, Any]]:
                 choices.append(known(mixed[i], [usual(f) for f in mixed[i]]))
         for c in choices:
             c["rules"] = verdict(conn, [i["product_id"] for i in c["items"]])
+            food_info.mark(conn, c["items"])
         sure = p.match is not None or (len(choices) == 1 and choices[0]["dish"] is not None)
         out.append({"text": p.text, "sure": sure, "choices": choices})
     return out

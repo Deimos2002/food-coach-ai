@@ -5,21 +5,11 @@ import type { DayView, IsoDay, MealIdea } from '../../lib/types'
 import { Button } from '../../ui/Button'
 import { Pill } from '../../ui/Pill'
 import { MealTemplateSheet } from '../add/MealTemplateSheet'
+import { gains } from './gains'
 import { MEAL_NAMES, mealFor } from './mealFor'
 import { SmallPlate } from './Plate'
 import { dishOf } from './plateGeometry'
 import type { useNextMeal } from './useNextMeal'
-
-const GAINS = { fruit_veg: 'fruit and veg', fibre: 'fibre', protein: 'protein' } as const
-
-/** What the dish brings to the goals to reach: "fibre 12 → 24 g". */
-function gains(now: DayView['goals']['lines'], idea: MealIdea): string {
-  const parts = Object.entries(GAINS).flatMap(([key, name]) => {
-    const [before, after] = [now, idea.goals.lines].map((lines) => lines.find((x) => x.key === key))
-    return before && after && before.lower !== after.lower ? [`${name} ${formatDec(before.lower, 0)} → ${formatDec(after.lower, 0)}\u00a0g`] : []
-  }).join(', ')
-  return parts && `${parts[0]!.toUpperCase()}${parts.slice(1)}`
-}
 
 /** Dishes that fit what is left of the day and of the week; tapping one tries it on the plate. */
 export function NextMeal({ day, view, next }: { day: IsoDay; view: DayView; next: ReturnType<typeof useNextMeal> }) {
@@ -49,7 +39,7 @@ export function NextMeal({ day, view, next }: { day: IsoDay; view: DayView; next
         </button>
         {idea === tried && <div className="idea-more">
           {idea.reasons.length > 0 && <p>{idea.reasons.join(' ')}</p>}
-          <p className="soft">{gains(view.goals.lines, idea)}</p>
+          <p className="soft">{gains(view.goals.lines, idea.goals.lines)}</p>
           {idea.cautions.length > 0 && <p className="soft">{idea.cautions.join(' ')}</p>}
           {idea.notes.length > 0 && <p>Your food rules: {idea.notes.join('; ')}.</p>}
           {add.error && <p role="alert">{add.error.message}</p>}
@@ -63,5 +53,5 @@ export function NextMeal({ day, view, next }: { day: IsoDay; view: DayView; next
     {left > 0 && <small>{left} {left === 1 ? 'dish' : 'dishes'} left out by your food rules</small>}
   </section>}
   {/* Outside the section: it stays open while its own foods end the meal "to come". */}
-  {sheet && <MealTemplateSheet templateId={sheet.idea.template_id} scale={sheet.idea.scale} mealId={sheet.mealId} day={day} onBack={close} onClose={close} />}</>
+  {sheet && <MealTemplateSheet templateId={sheet.idea.template_id} scale={sheet.idea.scale} mealId={sheet.mealId} day={day} to={meal ? ` to ${meal}` : ''} onClose={close} />}</>
 }

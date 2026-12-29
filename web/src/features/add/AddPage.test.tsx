@@ -1,9 +1,9 @@
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { handlers } from '../../test/handlers'
+import { emptyDay, goalLines, handlers } from '../../test/handlers'
 import { renderWithProviders } from '../../test/render'
 import type { SearchResult } from '../../lib/types'
 import { _resetForTests, stats } from '../../lib/trial'
@@ -51,10 +51,9 @@ function captureAdds(respond?: (n: number) => Response) {
   return calls
 }
 
-function renderSheet(onClose = vi.fn()) {
-  const r = renderWithProviders(<AddPage mealId={MEAL} day={DAY} onAdded={onClose} onClose={() => {}} />)
-  return { onClose, ...r }
-}
+const renderSheet = () => renderWithProviders(<AddPage mealId={MEAL} day={DAY} onClose={() => {}} />)
+/** The food is in once it can be taken out again. */
+const isIn = (name: string) => screen.findByRole('button', { name: `Undo ${name}` }, { timeout: 3000 })
 
 async function pickYogurt(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByRole('searchbox', { name: 'Search food' }), 'yog')
@@ -65,13 +64,13 @@ describe('AddPage', () => {
   it('double_tap_add_sends_one_request', async () => {
     serveSearch()
     const calls = captureAdds()
-    const { onClose, queryClient } = renderSheet()
+    const { queryClient } = renderSheet()
     const inv = vi.spyOn(queryClient, 'invalidateQueries')
     const user = userEvent.setup()
     await pickYogurt(user)
     await user.type(screen.getByLabelText('Amount'), '150')
     await user.dblClick(screen.getByRole('button', { name: 'Add' }))
-    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    await isIn('Greek yogurt')
     expect(calls).toHaveLength(1)
     expect(calls[0]?.body).toEqual({ product_id: 11, amount: '150', unit: 'g', quantity_source: 'user_estimate' })
     expect(inv).toHaveBeenCalledWith({ queryKey: ['day', DAY] })
@@ -84,12 +83,12 @@ describe('AddPage', () => {
     const calls = captureAdds((n) =>
       n === 1 ? HttpResponse.error() : HttpResponse.json({ item_id: 100, nutrients: {} }),
     )
-    const { onClose } = renderSheet()
+    renderSheet()
     const user = userEvent.setup()
     await pickYogurt(user)
     await user.type(screen.getByLabelText('Amount'), '150')
     await user.click(screen.getByRole('button', { name: 'Add' }))
-    await waitFor(() => expect(onClose).toHaveBeenCalled(), { timeout: 3000 })
+    await isIn('Greek yogurt')
     expect(calls).toHaveLength(2)
     expect(calls[0]?.key).toBeTruthy()
     expect(calls[1]?.key).toBe(calls[0]?.key)
@@ -187,16 +186,18 @@ describe('AddPage', () => {
       http.get('*/products/21', () => HttpResponse.json({ detail: 'not found' }, { status: 404 })),
       http.get('*/products/22', () => HttpResponse.json({ detail: 'not found' }, { status: 404 })),
     )
-    const { onClose } = renderSheet()
+    renderSheet()
     const user = userEvent.setup()
     await pickYogurt(user)
     await user.type(screen.getByLabelText('Amount'), '150')
     await user.click(screen.getByRole('button', { name: 'Add' }))
     expect(await screen.findByText('This product was replaced')).toBeInTheDocument()
-    await user.click(await screen.findByRole('button', { name: 'Use #22' }))
+    const other = await screen.findByRole('button', { name: 'Use #22' })
+    await waitFor(() => expect(other).toBeEnabled())
+    await user.click(other)
     await user.selectOptions(screen.getByLabelText('Unit'), 'g')
     await user.click(screen.getByRole('button', { name: 'Add' }))
-    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    await isIn('Product #22')
     expect(calls[1]?.body.product_id).toBe(22)
     expect(calls[1]?.key).not.toBe(calls[0]?.key)
   })
@@ -355,11 +356,11 @@ describe('AddPage', () => {
     )
     renderSheet()
     const user = userEvent.setup()
-    expect(await screen.findByRole('button', { name: /Oats/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^Oats/ })).toBeInTheDocument()
     await user.type(screen.getByRole('searchbox', { name: 'Search food' }), 'o')
     await new Promise((r) => setTimeout(r, 300))
     expect(searched).toBe(false)
-    expect(screen.getByRole('button', { name: /Oats/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Oats/ })).toBeInTheDocument()
   })
 })
 
@@ -392,7 +393,7 @@ it('portion chip then plus adds that amount; added tray totals and undo deletes 
   renderSheet()
   const user = userEvent.setup()
   await user.type(screen.getByRole('searchbox'), 'yog')
-  await user.click(await screen.findByRole('button', { name: '1 pot' }))
+  await user.click(await screen.findByRole('button', { name: '1 pot (170 g)' }))
   await user.click(screen.getByRole('button', { name: 'Add Greek yogurt' }))
   expect(await screen.findByLabelText('Added total')).toHaveTextContent('165 kcal')
   expect(calls[0]?.body).toMatchObject({ amount: '170', quantity_source: 'label_portion' })
@@ -419,7 +420,7 @@ it('failed quick add keeps the same key and portion on retry', async () => {
   const calls = captureAdds((n) => n === 1 ? HttpResponse.json({ detail: 'try again' }, { status: 422 }) : HttpResponse.json({ item_id: 100, nutrients: {} }))
   renderSheet(); const user = userEvent.setup()
   await user.type(screen.getByRole('searchbox'), 'yog')
-  await user.click(await screen.findByRole('button', { name: '1 pot' }))
+  await user.click(await screen.findByRole('button', { name: '1 pot (170 g)' }))
   await user.click(screen.getByRole('button', { name: 'Add Greek yogurt' }))
   expect(await screen.findByText('try again')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Add' }))
@@ -445,12 +446,12 @@ it('dish partial success appears in tray and retry adds only remaining ingredien
 it('Saved shows saved meals and Recent returns to recent items', async () => {
   server.use(http.get('*/saved-meals', () => HttpResponse.json([{ id: 8, name: 'Evening bowl', items: [] }])), http.get('*/recent-items', () => HttpResponse.json([{ product_id: 5, name: 'Oats', brand: null, basis_unit: 'g', last_amount: '40', last_unit: 'g' }])))
   renderSheet(); const user = userEvent.setup()
-  expect(await screen.findByRole('button', { name: /Oats/ })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: /^Oats/ })).toBeInTheDocument()
   await user.click(screen.getByRole('tab', { name: 'Saved' }))
   expect(await screen.findByRole('button', { name: 'Evening bowl' })).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: /Oats/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^Oats/ })).not.toBeInTheDocument()
   await user.click(screen.getByRole('tab', { name: 'Recent' }))
-  expect(await screen.findByRole('button', { name: /Oats/ })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: /^Oats/ })).toBeInTheDocument()
 })
 
 it('saved additions remain undoable if refreshing their details fails', async () => {
@@ -506,7 +507,7 @@ it('named 100 g portion and default grams chip have exclusive selected states', 
   serveSearch([{ ...yogurt, portions: [{ label: 'Small pot', amount: '100', kind: 'label' }] }])
   renderSheet(); const user = userEvent.setup()
   await user.type(screen.getByRole('searchbox'), 'yog')
-  const named = await screen.findByRole('button', { name: 'Small pot' })
+  const named = await screen.findByRole('button', { name: 'Small pot (100 g)' })
   const grams = screen.getByRole('button', { name: '100 g' })
   await user.click(named)
   expect(named).toHaveAttribute('aria-pressed', 'true')
@@ -514,4 +515,99 @@ it('named 100 g portion and default grams chip have exclusive selected states', 
   await user.click(grams)
   expect(grams).toHaveAttribute('aria-pressed', 'true')
   expect(named).toHaveAttribute('aria-pressed', 'false')
+})
+
+const OATS = { product_id: 5, name: 'Flocons d\'avoine', name_en: 'Oats', brand: null, basis_unit: 'g', last_amount: '40.5', last_unit: 'g', family: 'seed', group: 'whole_grain' }
+const slice = (name: string, over = {}) => ({ name, family: 'seed', group: 'whole_grain', lower: '40', upper: '40', share: '1', foods: 1, fresh: false, ...over })
+
+it('a recent food goes in again with one tap, and the list stays where it was', async () => {
+  server.use(http.get('*/recent-items', () => HttpResponse.json([OATS])))
+  const calls = captureAdds()
+  renderSheet(); const user = userEvent.setup()
+  const row = (await screen.findByRole('button', { name: /^Oats/ })).closest('li')!
+  expect(row).toHaveTextContent('40,5 g')
+  expect(row.querySelector('.food-mark circle')?.getAttribute('fill')).toMatch(/^url\(#food-seed-/)
+  await user.click(within(row).getByRole('button', { name: 'Add Oats again' }))
+  await isIn('Oats')
+  expect(calls[0]?.body).toEqual({ product_id: 5, amount: '40.5', unit: 'g', quantity_source: 'user_estimate' })
+  expect(row).toBeInTheDocument()
+  expect(within(screen.getByRole('status')).getByRole('button', { name: 'Undo' })).toBeInTheDocument()
+  // Tapping again is a second helping, not a retry.
+  await user.click(within(row).getByRole('button', { name: 'Add Oats again' }))
+  await waitFor(() => expect(calls).toHaveLength(2))
+  expect(calls[1]?.key).not.toBe(calls[0]?.key)
+})
+
+it('going back from a food returns to the same results', async () => {
+  serveSearch(); renderSheet(); const user = userEvent.setup()
+  await pickYogurt(user)
+  await user.click(screen.getByRole('button', { name: 'Change' }))
+  expect(screen.getByRole('searchbox')).toHaveValue('yog')
+  expect(screen.getByRole('button', { name: /^Greek yogurt/ })).toBeInTheDocument()
+})
+
+it('shows the day filling up: its plate, its energy and its goals after each food', async () => {
+  let eaten = false
+  server.use(
+    http.get('*/recent-items', () => HttpResponse.json([OATS])),
+    http.post('*/meals/7/items', () => { eaten = true; return HttpResponse.json({ item_id: 100, nutrients: {} }) }),
+    http.get('*/days/:day', () => HttpResponse.json({
+      ...emptyDay(DAY),
+      ...(eaten ? { plate: { fill: '0.4', slices: [slice('Oats')] }, goals: { energy: { eaten: '150', target: '2170', left: '2020', sure: true }, lines: goalLines({ fibre: { lower: '4', upper: '4' } }) } } : {}),
+    })),
+  )
+  renderSheet(); const user = userEvent.setup()
+  expect(await screen.findByRole('img', { name: 'An empty plate' })).toBeInTheDocument()
+  await user.click(await screen.findByRole('button', { name: 'Add Oats again' }))
+  expect(await screen.findByRole('img', { name: 'Your plate by weight: Oats, 40 g' })).toBeInTheDocument()
+  expect(screen.getByText('About 150')).toBeInTheDocument()
+  expect(within(screen.getByRole('region', { name: 'Goals' })).getByText(/of 30 g/)).toHaveTextContent('4 of 30 g')
+})
+
+it('tries an amount on the day before it is added', async () => {
+  serveSearch()
+  const asked: unknown[] = []
+  server.use(http.post('*/days/:day/try', async ({ request }) => {
+    asked.push(await request.json())
+    return HttpResponse.json({ plate: { fill: '0.4', slices: [slice('Yogurt', { fresh: true })] }, goals: { ...emptyDay(DAY).goals, lines: goalLines({ protein: { lower: '17', upper: '17' } }) } })
+  }))
+  renderSheet(); const user = userEvent.setup()
+  await pickYogurt(user)
+  await user.click(screen.getByRole('button', { name: '1 pot (170 g)' }))
+  expect(await screen.findByText('Protein 0 → 17 g')).toBeInTheDocument()
+  expect(screen.getByRole('img', { name: 'Your plate by weight: Yogurt, 40 g, being tried' })).toBeInTheDocument()
+  expect(asked).toEqual([{ foods: [{ product_id: 11, amount: '170', unit: 'g', quantity_source: 'label_portion' }] }])
+  await user.click(screen.getByRole('button', { name: 'Change' }))
+  expect(await screen.findByRole('img', { name: 'An empty plate' })).toBeInTheDocument()
+})
+
+it('a food replaced since the meal was saved is chosen again, with its amount', async () => {
+  const calls = captureAdds()
+  let used = 0
+  server.use(
+    http.get('*/saved-meals', () => HttpResponse.json([{ id: 3, name: 'Lunch combo', items: [{ product_id: 5, name: 'Rice', amount: '100', unit: 'g' }] }])),
+    http.post('*/saved-meals/3/use', () => { used++; return HttpResponse.json({ added: [101], blocked: [{ product_id: 5, reason: 'retired', successors: [21, 22] }] }) }),
+    http.get('*/products/22', () => HttpResponse.json({ product_id: 22, name: 'Basmati rice', basis_unit: 'g', portions: [], values: {} })),
+  )
+  renderWithProviders(<AddPage mealId={MEAL} day={DAY} tab="Saved" onClose={() => {}} />)
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Lunch combo Rice' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Rice was replaced')
+  await user.click(await screen.findByRole('button', { name: 'Use Basmati rice' }))
+  // Nothing goes in on its own.
+  expect(screen.getByLabelText('Amount')).toHaveValue('100')
+  expect(screen.getByLabelText('Unit')).toHaveValue('g')
+  expect(calls).toHaveLength(0)
+  await user.click(screen.getByRole('button', { name: 'Add' }))
+  await isIn('Basmati rice')
+  expect(calls[0]?.body).toMatchObject({ product_id: 22, amount: '100', unit: 'g', quantity_source: 'user_estimate' })
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(used).toBe(1)
+})
+
+it('a portion that already says its weight does not say it twice', async () => {
+  server.use(http.get('*/products/5', () => HttpResponse.json({ product_id: 5, name: 'Yaourt', basis_unit: 'g', values: {}, portions: [{ label: '1 pot (170 g)', amount: '170', kind: 'portion' }, { label: '1 bowl', amount: '250', kind: 'portion' }] })))
+  renderWithProviders(<AddPage mealId={MEAL} day={DAY} onClose={() => {}} initialProduct={{ product_id: 5, name: 'Yogurt', basis_unit: 'g', portions: [] }} />)
+  expect(await screen.findByRole('button', { name: '1 pot (170 g)' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '1 bowl (250 g)' })).toBeInTheDocument()
 })
