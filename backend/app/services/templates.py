@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 import sqlalchemy as sa
@@ -11,8 +12,11 @@ from app.db import catalogue
 from app.db.tables import meal_template, meal_template_item, product
 from app.domain.day_state import DayItem, day_nutrient_state
 from app.domain.item_calc import ItemNutrient, compute_item_nutrients
+from app.domain.plate import PlateFood, plate
 from app.domain.quantity import Quantity, QuantityKind, QuantitySource, Unit
-from app.domain.values import Nutrient
+from app.domain.values import Nutrient, Range
+from app.services import food_info
+from app.services.day_picture import plate_json
 from app.services.food_rules import verdict
 
 
@@ -20,6 +24,22 @@ def _item_json(n: ItemNutrient | None) -> dict[str, Any]:
     if n is None or not n.known or n.range is None:
         return {"known": False, "lower": None, "upper": None}
     return {"known": True, "lower": n.range.lower, "upper": n.range.upper}
+
+
+def plates(conn: Connection, template_ids: Sequence[int]) -> dict[int, dict[str, Any]]:
+    """The plate of each dish."""
+    rows = conn.execute(
+        sa.select(meal_template_item.c.template_id, meal_template_item.c.grams,
+                  product.c.id, product.c.name)
+        .join(product, product.c.id == meal_template_item.c.product_id)
+        .where(meal_template_item.c.template_id.in_(template_ids))
+        .order_by(meal_template_item.c.position)
+    ).all()
+    infos = food_info.load(conn, [r.id for r in rows])
+    foods: dict[int, list[PlateFood]] = {t: [] for t in template_ids}
+    for r in rows:
+        foods[r.template_id].append(PlateFood(r.name, infos[r.id].group, Range.point(r.grams)))
+    return {t: plate_json(plate(f)) for t, f in foods.items()}
 
 
 def get_template(conn: Connection, template_id: int) -> dict[str, Any] | None:
@@ -64,6 +84,7 @@ def get_template(conn: Connection, template_id: int) -> dict[str, Any] | None:
             "nutrients": {n.value: _item_json(nutrients.get(n)) for n in Nutrient},
         })
 
+    food_info.mark(conn, items)
     totals = {}
     for n in Nutrient:
         state = day_nutrient_state(day_items, n, True)

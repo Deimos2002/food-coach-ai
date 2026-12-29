@@ -23,7 +23,7 @@ from sqlalchemy.engine import Connection
 from app.db import catalogue
 from app.db.tables import product
 from app.domain.identity import SavedItemRef, Status, resolve
-from app.domain.plate import PlateFood, plate
+from app.domain.plate import PlateFood, family, plate
 from app.domain.quantity import QuantitySource, Unit
 from app.domain.values import Range
 from app.services import food_info
@@ -140,6 +140,8 @@ def list_saved_meals(conn: Connection) -> list[dict[str, Any]]:
                 "name": row.name,
                 "amount": dec(row.amount),
                 "unit": row.unit,
+                "group": infos[row.product_id].group,
+                "family": family(infos[row.product_id].group),
             }
         )
     return [

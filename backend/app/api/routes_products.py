@@ -33,6 +33,7 @@ from app.db.tables import (
 )
 from app.domain.food_rules import Rules
 from app.domain.identity import ProductState, Status
+from app.domain.plate import family
 from app.domain.quantity import Unit
 from app.domain.revisions import Override, split_overrides
 from app.domain.values import (
@@ -50,6 +51,7 @@ from app.services.phrases import parse
 from app.services.privacy import require_generation
 from app.services.search import by_barcode
 from app.services.search import search as run_search
+from app.services.templates import plates
 
 router = APIRouter(dependencies=[Depends(get_current_user)])
 
@@ -189,6 +191,11 @@ def _value_to_json(value: NutrientValue) -> dict[str, Any]:
 @router.get("/search")
 def search_endpoint(q: str = "", conn: ConnDep = None, _: UserDep = None) -> Response:
     results = run_search(conn, q)
+    food_info.mark(conn, [r for r in results if r["type"] == "product"])
+    dishes = [r for r in results if r["type"] == "meal"]
+    drawn = plates(conn, [d["template_id"] for d in dishes]) if dishes else {}
+    for d in dishes:
+        d["plate"] = drawn[d["template_id"]]
     return _json(results)
 
 
@@ -214,9 +221,14 @@ async def scan_endpoint(
     if not re.fullmatch(r"\d{8,14}", barcode):
         raise HTTPException(status_code=422, detail="A barcode is 8 to 14 digits.")
 
+    def found(conn: Connection) -> dict[str, Any] | None:
+        hit = by_barcode(conn, barcode)
+        food_info.mark(conn, [hit] if hit else [])
+        return hit
+
     def known() -> tuple[dict[str, Any] | None, bool]:
         with engine.begin() as conn:
-            hit = by_barcode(conn, barcode)
+            hit = found(conn)
             if hit is None:
                 return None, True
             unread = not food_info.load(conn, [hit["product_id"]])[hit["product_id"]].checked
@@ -228,7 +240,7 @@ async def scan_endpoint(
                 food_info.save(conn, [food_info.details(hit["product_id"], record)])
             else:
                 import_off_product(conn, record, basis, require_generation(conn, user.oid))
-            return by_barcode(conn, barcode)
+            return found(conn)
 
     hit, ask = await run_in_threadpool(known)
     if not ask:
@@ -309,7 +321,9 @@ async def import_off_endpoint(
 
 @router.get("/products/{product_id}")
 def get_product(product_id: int, conn: ConnDep = None, _: UserDep = None) -> Response:
-    row = conn.execute(sa.select(product).where(product.c.id == product_id)).mappings().one_or_none()
+    row = conn.execute(
+        sa.select(product, sa.column("name_en")).where(product.c.id == product_id)
+    ).mappings().one_or_none()
     if row is None:
         raise HTTPException(status_code=404, detail="not found")
     try:
@@ -352,10 +366,14 @@ def get_product(product_id: int, conn: ConnDep = None, _: UserDep = None) -> Res
     _applied, needs_reconfirm = split_overrides(overrides, active_id)
     needs_reconfirm_ids = {o.id for o in needs_reconfirm}
 
+    group = food_info.load(conn, [product_id])[product_id].group
     return _json(
         {
             "product_id": product_id,
             "name": row["name"],
+            "name_en": row["name_en"],
+            "group": group,
+            "family": family(group),
             "brand": row["brand"],
             "basis_unit": row["basis_unit"],
             "kind": row["kind"],

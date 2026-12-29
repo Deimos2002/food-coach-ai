@@ -7,7 +7,8 @@ import { handlers, emptyDay } from '../../test/handlers'
 import { renderWithProviders } from '../../test/render'
 import { localDay } from '../../lib/dates'
 import * as trial from '../../lib/trial'
-import { SettingsPage } from './SettingsPage'
+import { TrialStats } from './TrialStats'
+import { YourData } from './YourData'
 
 const server = setupServer(...handlers)
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' } as Parameters<typeof server.listen>[0]))
@@ -20,7 +21,7 @@ beforeEach(() => {
   vi.useRealTimers()
 })
 
-describe('settings page', () => {
+describe('your data and usage stats', () => {
   it('export_downloads_json', async () => {
     server.use(
       http.get('*/export', () =>
@@ -33,7 +34,7 @@ describe('settings page', () => {
     URL.revokeObjectURL = revokeObjectURL
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
 
-    renderWithProviders(<SettingsPage />)
+    renderWithProviders(<YourData />)
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Export my data' }))
 
@@ -54,7 +55,7 @@ describe('settings page', () => {
         return HttpResponse.json({ generation: 4, deleted: { meal_item: 2 } })
       }),
     )
-    renderWithProviders(<SettingsPage />)
+    renderWithProviders(<YourData />)
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Delete all my data' }))
 
@@ -80,7 +81,7 @@ describe('settings page', () => {
       cold: { n: 3, medianMs: 52000 },
       warm: { n: 10, medianMs: 21000 },
     })
-    renderWithProviders(<SettingsPage />)
+    renderWithProviders(<TrialStats />)
     await screen.findByText(/45 s/)
     expect(screen.getByText(/52(\.0)? s/)).toBeInTheDocument()
     expect(screen.getByText(/n=3/)).toBeInTheDocument()
@@ -101,7 +102,7 @@ describe('settings page', () => {
         return HttpResponse.json({ ...view, status: complete ? 'complete' : 'partial' })
       }),
     )
-    renderWithProviders(<SettingsPage />)
+    renderWithProviders(<TrialStats />)
 
     // The 14-day fetch must not happen until the stats section is opened.
     expect(requestedDays).toHaveLength(0)

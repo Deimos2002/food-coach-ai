@@ -10,7 +10,7 @@ import { MePage } from './features/me/MePage'
 import { AdvancedPage } from './features/me/AdvancedPage'
 import { TrendsPage } from './features/trends/TrendsPage'
 import { localDay } from './lib/dates'
-import type { PickedProduct } from './features/add/ProductSearch'
+import type { PickedProduct } from './features/add/food'
 import { AddPage } from './features/add/AddPage'
 import { LogBar } from './features/add/LogBar'
 import { FoodTextures } from './features/day/Plate'
@@ -23,12 +23,12 @@ function AddRoute() {
   const { day = localDay(), meal = '' } = useParams<{ day: string; meal: string }>()
   const navigate = useNavigate()
   const location = useLocation()
-  const { initialProduct, scan } = (location.state ?? {}) as { initialProduct?: PickedProduct; scan?: boolean }
+  const { initialProduct, scan, tab } = (location.state ?? {}) as { initialProduct?: PickedProduct; scan?: boolean; tab?: string }
   const mealId = Number(meal)
   if (!/^[1-9]\d*$/.test(meal) || !Number.isSafeInteger(mealId)) {
     return <Navigate to={`/day/${day}`} replace />
   }
-  return <AddPage initialProduct={initialProduct} mealId={mealId} day={day} scan={scan}
+  return <AddPage initialProduct={initialProduct} mealId={mealId} day={day} scan={scan} tab={tab}
     onMeal={(id) => navigate(`/add/${day}/${id}`, { replace: true })} onClose={() => navigate(`/day/${day}`)} />
 }
 

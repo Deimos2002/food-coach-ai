@@ -1,15 +1,19 @@
 import { Link } from 'react-router-dom'
-import { Card } from '../../ui/Card'
-import { PageHeader } from '../../ui/PageHeader'
-import { TrialStats } from '../settings/TrialStats'
+import { PageHeader } from '../../ui'
 import { CoachOps } from '../coach/CoachOps'
+import '../rules/rules.css'
+import { TrialStats } from '../settings/TrialStats'
 import './AdvancedPage.css'
+import { Guidelines } from './Guidelines'
 
 export function AdvancedPage() {
-  return <main className="me-page advanced-page">
-    <PageHeader title="Advanced" actions={<Link className="me-link" to="/me">Back to Me</Link>} />
-    <Card><Link className="me-destination" to="/aliases"><span>Aliases</span><span aria-hidden="true">&gt;</span></Link></Card>
-    <Card><TrialStats /></Card>
-    <Card><CoachOps /></Card>
+  return <main className="advanced">
+    <PageHeader title="Advanced" />
+    <div className="rows">
+      <Link className="row" to="/aliases">Aliases, your own words for a food</Link>
+    </div>
+    <Guidelines />
+    <TrialStats />
+    <CoachOps />
   </main>
 }

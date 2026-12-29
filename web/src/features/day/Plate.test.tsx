@@ -37,3 +37,11 @@ it('an idea alone is its own small plate', () => {
   expect(dish.slices.map((s) => Number(s.share).toFixed(2))).toEqual(['0.60', '0.40'])
   expect(Number(dish.fill)).toBe(1)
 })
+
+it('leaves out a name that would be written over another', () => {
+  // Two large slices whose names meet at the top of the plate.
+  const slice = (name: string, share: string) => ({ name, share, family: 'rest' as const, group: null, lower: '100', upper: '100', foods: 1, fresh: false })
+  const names = (slices: ReturnType<typeof slice>[]) => slicePaths({ fill: '0.8', slices }).map((x) => x.label)
+  expect(names([slice('Epinard', '0.12'), slice('Riz', '0.76'), slice('Escalope panée', '0.12')])).toEqual(['Epinard', 'Riz', null])
+  expect(names([slice('Epinard', '0.3'), slice('Riz', '0.4'), slice('Pomme', '0.3')])).toEqual(['Epinard', 'Riz', 'Pomme'])
+})

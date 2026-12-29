@@ -1,7 +1,10 @@
-@import './MePage.css';
-.advanced-page section { overflow-wrap: anywhere; }
-.advanced-page section > h2 { margin-bottom: 16px; }
-.advanced-page dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 24px; }
-.advanced-page dt { color: var(--text-secondary); }
-.advanced-page dd { margin: 0; font-variant-numeric: tabular-nums; }
-.advanced-page ul { padding-left: 24px; line-height: 1.8; }
+.advanced { overflow-wrap: anywhere; }
+.advanced section { margin-top: 34px; }
+.advanced ul { margin-block: 10px 14px; padding-left: 20px; }
+.advanced dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 24px; margin-block: 10px 0; }
+.advanced dt { color: var(--soft); }
+.advanced dd { margin: 0; }
+.advanced .guidelines { padding: 0; list-style: none; }
+.guidelines li { padding-block: 14px 16px; border-top: 1px solid var(--weft); }
+.guidelines small { display: block; margin-block: 4px 12px; color: var(--soft); font-size: 14px; }
+.guidelines a { display: inline-block; padding-block: 12px; margin-block: -8px; }

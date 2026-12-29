@@ -2,12 +2,13 @@ import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { handlers } from '../../test/handlers'
 import { renderWithProviders } from '../../test/render'
 import type { MealView, SearchResult } from '../../lib/types'
 import { MealCard } from '../day/MealCard'
 import { AliasesPage } from './AliasesPage'
+import { SavedMealsPage } from './SavedMealsPage'
 
 const server = setupServer(...handlers)
 // Cast works around msw's deep-partial option typing; behaviour is msw's strict mode.
@@ -65,89 +66,6 @@ describe('saved meals and aliases', () => {
     )
   })
 
-  it('use_saved_meal_adds_and_shows_blocked_with_successors', async () => {
-    const addCalls: { body: unknown; key: string | null }[] = []
-    server.use(
-      http.get('*/saved-meals', () =>
-        HttpResponse.json([{ id: 3, name: 'Lunch combo', items: [{ product_id: 5, name: 'Rice', amount: '100', unit: 'g' }] }]),
-      ),
-      http.post('*/saved-meals/3/use', async ({ request }) => {
-        const b = (await request.json()) as { meal_id: number }
-        expect(b.meal_id).toBe(7)
-        return HttpResponse.json({
-          added: [101],
-          blocked: [{ product_id: 5, reason: 'retired', successors: [21, 22] }],
-        })
-      }),
-      http.post('*/meals/7/items', async ({ request }) => {
-        addCalls.push({ body: await request.json(), key: request.headers.get('Idempotency-Key') })
-        return HttpResponse.json({ item_id: 200, nutrients: {} })
-      }),
-    )
-    const { queryClient } = renderMealCard()
-    const inv = vi.spyOn(queryClient, 'invalidateQueries')
-    const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'Meal options' }))
-    await user.click(screen.getByRole('button', { name: 'Add saved meal' }))
-    await user.click(await screen.findByRole('button', { name: 'Lunch combo' }))
-    expect(await screen.findByText('Added 1 item')).toBeInTheDocument()
-    await waitFor(() => expect(inv).toHaveBeenCalledWith({ queryKey: ['day', '2026-10-13'] }))
-    await waitFor(() => expect(inv).toHaveBeenCalledWith({ queryKey: ['recent'] }))
-    expect(await screen.findByText('Replaced — choose:')).toBeInTheDocument()
-    const successorBtn = screen.getByRole('button', { name: 'Use product #22' })
-    await user.click(successorBtn)
-    // Picking a successor opens the add-item sheet pre-filled with the original amount and
-    // unit; it must NOT add anything on its own.
-    const sheet = await screen.findByRole('dialog', { name: 'Add item' })
-    expect(within(sheet).getByLabelText('Amount')).toHaveValue('100')
-    expect(within(sheet).getByLabelText('Unit')).toHaveValue('g')
-    expect(addCalls).toHaveLength(0)
-    await user.click(within(sheet).getByRole('button', { name: 'Add' }))
-    await waitFor(() => expect(addCalls).toHaveLength(1))
-    expect(addCalls[0]?.body).toMatchObject({ product_id: 22, amount: '100', unit: 'g', quantity_source: 'user_estimate' })
-    expect(addCalls[0]?.key).toBeTruthy()
-  })
-
-  it('shows no added-items message when a use adds nothing and blocks nothing', async () => {
-    server.use(
-      http.get('*/saved-meals', () =>
-        HttpResponse.json([{ id: 3, name: 'Lunch combo', items: [{ product_id: 5, name: 'Rice', amount: '100', unit: 'g' }] }]),
-      ),
-      http.post('*/saved-meals/3/use', () => HttpResponse.json({ added: [], blocked: [] })),
-    )
-    renderMealCard()
-    const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'Meal options' }))
-    await user.click(screen.getByRole('button', { name: 'Add saved meal' }))
-    await user.click(await screen.findByRole('button', { name: 'Lunch combo' }))
-    await waitFor(() => expect(screen.queryByText(/Added \d/)).not.toBeInTheDocument())
-    expect(screen.queryByText(/Already added/)).not.toBeInTheDocument()
-  })
-
-  it('tapping Use saved meal twice sends two different idempotency keys', async () => {
-    const keys: (string | null)[] = []
-    server.use(
-      http.get('*/saved-meals', () =>
-        HttpResponse.json([{ id: 3, name: 'Lunch combo', items: [{ product_id: 5, name: 'Rice', amount: '100', unit: 'g' }] }]),
-      ),
-      http.post('*/saved-meals/3/use', ({ request }) => {
-        keys.push(request.headers.get('Idempotency-Key'))
-        return HttpResponse.json({ added: [101], blocked: [] })
-      }),
-    )
-    renderMealCard()
-    const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'Meal options' }))
-    await user.click(screen.getByRole('button', { name: 'Add saved meal' }))
-    await user.click(await screen.findByRole('button', { name: 'Lunch combo' }))
-    await waitFor(() => expect(keys).toHaveLength(1))
-    await user.click(screen.getByRole('button', { name: 'Lunch combo' }))
-    await waitFor(() => expect(keys).toHaveLength(2))
-    expect(keys[0]).toBeTruthy()
-    expect(keys[1]).toBeTruthy()
-    expect(keys[0]).not.toBe(keys[1])
-  })
-
   it('alias_create_uses_search_pick', async () => {
     const result: SearchResult = {
       product_id: 42,
@@ -169,6 +87,7 @@ describe('saved meals and aliases', () => {
     renderWithProviders(<AliasesPage />)
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'New alias' }))
+    expect(screen.getByLabelText('Alias text')).toHaveFocus()
     await user.type(screen.getByLabelText('Alias text'), 'cheddar')
     await user.type(screen.getByRole('searchbox', { name: 'Search food' }), 'chedd')
     await user.click(await screen.findByRole('button', { name: /Cheddar cheese/ }))
@@ -186,4 +105,27 @@ describe('saved meals and aliases', () => {
     expect(await screen.findByText('cheddar')).toBeInTheDocument()
     expect(screen.getByText('Suspended')).toBeInTheDocument()
   })
+})
+
+it('lists each saved meal with its plate, and its foods with their marks and amounts', async () => {
+  server.use(http.get('*/saved-meals', () => HttpResponse.json([{ id: 3, name: 'Lunch combo',
+    plate: { fill: '0.4', slices: [{ name: 'Rice', family: 'rest', group: 'refined_grain', lower: '150', upper: '150', share: '1', foods: 1, fresh: false }] },
+    items: [{ product_id: 5, name: 'Rice', amount: '150.5', unit: 'g', family: 'rest', group: 'refined_grain' }] }])))
+  renderWithProviders(<SavedMealsPage />)
+  const meal = (await screen.findByRole('heading', { level: 2, name: 'Lunch combo' })).closest('section')!
+  expect(meal.querySelector('.small-plate .plate-cut')).toBeInTheDocument()
+  const rice = within(meal).getByRole('listitem')
+  expect(rice).toHaveTextContent('Rice 150,5 g')
+  expect(rice.querySelector('.food-mark')).toBeInTheDocument()
+})
+
+it('shows what a meal is saved with, over the page', async () => {
+  renderMealCard()
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: 'Meal options' }))
+  await user.click(screen.getByRole('button', { name: 'Save as meal' }))
+  const dialog = screen.getByRole('dialog', { name: 'Save as meal' })
+  expect(dialog).toHaveClass('side-panel')
+  expect(within(dialog).getByRole('listitem')).toHaveTextContent('Oats 40 g')
+  expect(within(dialog).getByLabelText('Name')).toHaveFocus()
 })

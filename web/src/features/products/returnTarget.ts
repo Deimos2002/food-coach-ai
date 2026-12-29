@@ -3,9 +3,8 @@ import type { IsoDay } from '../../lib/types'
 
 /**
  * Where to go after a successful create/import. With `?meal=<id>&day=<day>` on the URL
- * (set by AddItemSheet's "Create product" link, or carried the same way into the OFF
- * import path), returns to that day with the add-item sheet reopened on the new product.
- * Without them, the caller keeps the old behaviour: straight to the product detail page.
+ * (set by the "Create product" link of the Add page), returns to that day, which opens the Add page
+ * again on the new product. Without them, the caller goes straight to the product page.
  */
 export function returnTarget(
   params: URLSearchParams,

@@ -1,10 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
 import { deleteAllData, exportData } from '../../lib/api'
 import { localDay } from '../../lib/dates'
-import { TrialStats } from './TrialStats'
-import { CoachOps } from '../coach/CoachOps'
 import { Button } from '../../ui/Button'
 import '../me/MePage.css'
 import '../rules/rules.css'
@@ -22,7 +19,7 @@ function DeleteDialog({ onClose }: { onClose: () => void }) {
   })
   if (done) return <p role="status">All your data was deleted</p>
   return (
-    <div className="your-data-dialog" role="dialog" aria-label="Delete all my data" aria-modal="true">
+    <div className="fields" role="dialog" aria-label="Delete all my data" aria-modal="true">
       <p>This permanently deletes everything you have logged. This cannot be undone.</p>
       <label>
         Type DELETE to confirm
@@ -78,20 +75,5 @@ export function YourData() {
       {exportMutation.error && <p role="alert">{exportMutation.error.message}</p>}
       {deleting && <DeleteDialog onClose={() => setDeleting(false)} />}
     </section>
-  )
-}
-
-export function SettingsPage() {
-  return (
-    <main className="me-page">
-      <h1>Settings</h1>
-      <nav aria-label="Other settings">
-        <Link className="me-link" to="/profile">Profile</Link>
-        <Link className="me-link" to="/aliases">Aliases</Link>
-      </nav>
-      <YourData />
-      <TrialStats />
-      <CoachOps />
-    </main>
   )
 }

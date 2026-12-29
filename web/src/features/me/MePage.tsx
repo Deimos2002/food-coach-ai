@@ -6,7 +6,7 @@ import { formatDec } from '../../lib/format'
 import { TabName } from '../../ui/TabName'
 import { FoodRulesForm } from '../rules/FoodRulesForm'
 import { Shop } from '../rules/Shop'
-import { YourData } from '../settings/SettingsPage'
+import { YourData } from '../settings/YourData'
 import { SavedMeals } from './SavedMeals'
 import './MePage.css'
 

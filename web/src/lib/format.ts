@@ -72,6 +72,16 @@ export function formatShareRange(share: [Dec, Dec | null]): string {
   return formatRange(sharePercent(share[0]), sharePercent(share[1]), '%')
 }
 
+/** An amount as it stands in a text box: "40.50" is typed "40,5" here. */
+export const inputDec = (d: Dec): string => normDec(d).replace('.', ',')
+
+/** The next ten above or below a typed amount; null when that would leave nothing. */
+export function stepped(typed: string, by: 10 | -10): string | null {
+  const n = Number(typed.trim().replace(',', '.')) || 0
+  const next = by > 0 ? Math.floor(n / 10) * 10 + 10 : Math.ceil(n / 10) * 10 - 10
+  return next > 0 ? String(next) : null
+}
+
 export function formatQuantity(q: Quantity): string {
   if (q.kind === 'estimated_range') return formatRange(q.lower, q.upper, q.unit)
   return formatRange(q.value, q.value, q.unit)

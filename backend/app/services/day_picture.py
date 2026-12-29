@@ -5,12 +5,13 @@ Everything is computed here so that the browser only draws (docs/design/plate-lo
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from datetime import date
+from collections.abc import Container, Mapping, Sequence
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
+from uuid import uuid4
 
-from sqlalchemy.engine import Connection
+from sqlalchemy.engine import Connection, Engine
 
 from app.coach.factsheet import load_items
 from app.domain.day_goals import evaluate_day
@@ -20,7 +21,8 @@ from app.domain.item_calc import ItemNutrient
 from app.domain.next_meal import DishFood
 from app.domain.plate import Plate, PlateFood, family, plate
 from app.domain.values import Qualifier, Range
-from app.services.logging import dec, get_day
+from app.services.logging import AddItemIn, add_item, create_meal, dec, get_day
+from app.services.privacy import require_generation
 from app.services.profile import ProfileError, get_targets
 
 _NONE = Range.point(Decimal(0))
@@ -59,10 +61,14 @@ def plate_json(drawn: Plate) -> dict[str, Any]:
 
 def picture(
     items: Sequence[Mapping[str, Any]], targets: Mapping[str, Any] | None,
-    idea: Sequence[DishFood] = (), scale: Decimal = Decimal(1),
+    idea: Sequence[DishFood] = (), scale: Decimal = Decimal(1), fresh: Container[int] = (),
 ) -> dict[str, Any]:
-    """``items``: one day from ``load_items``. ``idea``: the foods of a dish being tried."""
-    foods = [PlateFood(i["name"], i["group"], i["amount"], i["unit"]) for i in items]
+    """``items``: one day from ``load_items``. ``idea``: the foods of a dish being tried.
+    ``fresh``: the items that are being tried."""
+    foods = [
+        PlateFood(i["name"], i["group"], i["amount"], i["unit"], i["item_id"] in fresh)
+        for i in items
+    ]
     eaten = [DayItem(i["name"], i["nutrients"], i["unresolved_for"]) for i in items]
     for f in idea:
         foods.append(PlateFood(f.name, f.group, Range.point(f.grams * scale), fresh=True))
@@ -103,3 +109,20 @@ def day_view(conn: Connection, day: date) -> dict[str, Any]:
     for meal in view["meals"]:
         meal["items"] = [{**item, **kinds[item["item_id"]]} for item in meal["items"]]
     return {**view, **picture(items, targets_or_none(conn, day))}
+
+
+def try_foods(
+    engine: Engine, day: date, foods: Sequence[AddItemIn], oid: str, now: datetime
+) -> dict[str, Any]:
+    """The day as it would be with these foods. They are logged for real, read back, then
+    rolled back, so what is shown cannot differ from what adding them gives."""
+    with engine.connect() as conn, conn.begin() as trial:
+        generation = require_generation(conn, oid)
+        meal_id = create_meal(conn, day, "snack", generation)
+        fresh = {
+            add_item(conn, meal_id, f"try-{uuid4()}", food, generation, now)["item_id"]
+            for food in foods
+        }
+        tried = picture(load_items(conn, [day]), targets_or_none(conn, day), fresh=fresh)
+        trial.rollback()
+    return tried

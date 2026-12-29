@@ -43,7 +43,7 @@ it('asks for the weight the targets need, and saves it as today\'s weigh-in', as
 })
 
 it('shows the last weigh-in, and does not log it again when left alone', async () => {
-  const sent = weighIns('79.6')
+  const sent = weighIns('79.60')
   let saves = 0
   server.use(http.get('*/profile', () => HttpResponse.json(profile)), http.put('*/profile', () => { saves++; return HttpResponse.json(profile) }))
   renderWithProviders(<ProfilePage />)
@@ -110,4 +110,18 @@ it('profile_sends_decimal_strings_and_refreshes_targets', async () => {
   await user.click(screen.getByRole('button', { name: 'Save profile' }))
   await waitFor(() => expect(body).toEqual({ ...profile, height_cm: '180.5', activity: '1.725' }))
   await waitFor(() => expect(queryClient.getQueryState(['targets', '2000-01-01'])?.isInvalidated).toBe(true))
+})
+
+it('asks how fast only when the weight should change', async () => {
+  weighIns('80')
+  let body: unknown
+  server.use(http.get('*/profile', () => HttpResponse.json({ ...profile, goal: 'maintain' })), http.put('*/profile', async ({ request }) => { body = await request.json(); return HttpResponse.json(profile) }))
+  renderWithProviders(<ProfilePage />)
+  const user = userEvent.setup()
+  expect(await screen.findByRole('button', { name: 'Stay' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.queryByLabelText(/a week/)).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Go down' }))
+  expect(screen.getByLabelText(/a week/)).toHaveValue('0,5')
+  await user.click(screen.getByRole('button', { name: 'Save profile' }))
+  await waitFor(() => expect(body).toEqual({ ...profile, goal: 'lose' }))
 })

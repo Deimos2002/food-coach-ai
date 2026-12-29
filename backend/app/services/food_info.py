@@ -20,6 +20,7 @@ from sqlalchemy.engine import Connection
 
 from app.domain.food_groups import FoodGroup, classify_packaged, milk_sugar
 from app.domain.food_rules import Food
+from app.domain.plate import family
 from app.domain.values import Nutrient, Range
 
 metadata = sa.MetaData()
@@ -174,3 +175,12 @@ def load(conn: Connection, product_ids: Iterable[int]) -> dict[int, FoodInfo]:
             checked=r["checked_at"] is not None,
         )
     return out
+
+
+def mark(conn: Connection, foods: Iterable[dict[str, Any]]) -> None:
+    """Adds to each food its kind, which gives it the colour and drawing it has on the plate."""
+    foods = list(foods)
+    infos = load(conn, [f["product_id"] for f in foods])
+    for f in foods:
+        f["group"] = infos[f["product_id"]].group
+        f["family"] = family(f["group"])

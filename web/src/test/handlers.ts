@@ -60,6 +60,8 @@ export function emptyDay(day: string): DayView {
 export const handlers = [
   http.get('*/targets', () => HttpResponse.json({ detail: 'no profile set' }, { status: 404 })),
   http.get('*/days/:day', ({ params }) => HttpResponse.json(emptyDay(String(params.day)))),
+  http.get('*/cards', () => HttpResponse.json([])),
+  http.post('*/days/:day/try', () => HttpResponse.json(emptyPicture())),
   http.get('*/recent-items', () => HttpResponse.json([])),
   http.get('*/saved-meals', () => HttpResponse.json([])),
   http.get('*/aliases', () => HttpResponse.json([])),

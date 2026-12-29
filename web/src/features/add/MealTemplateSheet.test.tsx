@@ -17,7 +17,7 @@ const template = {
   id: 9, name: 'Poulet frites', name_en: 'Chicken and chips', cuisine: 'bistro', chain: 'Quick', estimate: true,
   source_url: null,
   items: [
-    { product_id: 1, name: 'Poulet', name_en: 'Chicken', grams: '100', nutrients: { energy_kcal: nut('200') } },
+    { product_id: 1, name: 'Poulet', name_en: 'Chicken', grams: '100.0', nutrients: { energy_kcal: nut('200') } },
     { product_id: 2, name: 'Frites', name_en: null, grams: '150', nutrients: { energy_kcal: nut('300') } },
   ],
   totals: { energy_kcal: nut('500') },
@@ -33,7 +33,7 @@ function setup() {
     }),
   )
   const onClose = vi.fn()
-  renderWithProviders(<MealTemplateSheet templateId={9} mealId={7} day="2026-10-13" onClose={onClose} onBack={vi.fn()} />)
+  renderWithProviders(<MealTemplateSheet templateId={9} mealId={7} day="2026-10-13" onClose={onClose} />)
   return { posts, onClose }
 }
 
@@ -44,6 +44,7 @@ describe('MealTemplateSheet', () => {
     await screen.findByText('Chicken')
     expect(screen.getByText('Frites')).toBeInTheDocument()
     expect(screen.getByTestId('totals')).toHaveTextContent('500')
+    expect(screen.getByRole('textbox', { name: 'Grams of Chicken' })).toHaveValue('100')
     const grams = screen.getByRole('textbox', { name: 'Grams of Chicken' })
     await user.clear(grams)
     await user.type(grams, '50')
@@ -70,8 +71,8 @@ describe('MealTemplateSheet', () => {
 
   it('shows the estimate badge and chain', async () => {
     setup()
-    const head = await screen.findByRole('heading', { name: /Chicken and chips/ })
-    expect(within(head.parentElement as HTMLElement).getByText('Estimate')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Chicken and chips' })).toBeInTheDocument()
+    expect(screen.getByText('Estimate')).toBeInTheDocument()
     expect(screen.getByText('Quick')).toBeInTheDocument()
   })
 
@@ -101,7 +102,7 @@ describe('MealTemplateSheet', () => {
     )
     const onClose = vi.fn()
     const { queryClient } = renderWithProviders(
-      <MealTemplateSheet templateId={9} mealId={7} day="2026-10-13" onClose={onClose} onBack={vi.fn()} />,
+      <MealTemplateSheet templateId={9} mealId={7} day="2026-10-13" onClose={onClose} />,
     )
     const inv = vi.spyOn(queryClient, 'invalidateQueries')
     const user = userEvent.setup()
@@ -118,6 +119,18 @@ describe('MealTemplateSheet', () => {
     expect(posts).toEqual([1, 2])
   })
 
+  it('an ingredient can be stepped, and says what kind it is', async () => {
+    const { posts } = setup()
+    const user = userEvent.setup()
+    const row = (await screen.findByText('Chicken')).closest('li')!
+    expect(row.querySelector('.food-mark')).toBeInTheDocument()
+    await user.click(within(row).getByRole('button', { name: 'More Chicken' }))
+    expect(screen.getByTestId('totals')).toHaveTextContent('520')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+    await waitFor(() => expect(posts).toHaveLength(2))
+    expect(posts[0]).toMatchObject({ product_id: 1, amount: '110' })
+  })
+
   it('empty grams make totals unknown and disable Add', async () => {
     setup()
     const user = userEvent.setup()
@@ -129,11 +142,11 @@ describe('MealTemplateSheet', () => {
 })
 
 it('legacy template opens a fixed modal while full-page context uses a panel', async () => {
-  const view = renderWithProviders(<MealTemplateSheet templateId={9} mealId={7} day="2026-10-13" onClose={vi.fn()} onBack={vi.fn()} />)
+  const view = renderWithProviders(<MealTemplateSheet templateId={9} mealId={7} day="2026-10-13" onClose={vi.fn()} />)
   expect(screen.getByRole('dialog', { name: 'Add meal' })).toHaveAttribute('aria-modal', 'true')
-  expect(screen.getByRole('dialog', { name: 'Add meal' })).toHaveClass('add-sheet')
+  expect(screen.getByRole('dialog', { name: 'Add meal' })).toHaveClass('side-panel')
   view.unmount()
-  renderWithProviders(<MealTemplateSheet panel templateId={9} mealId={7} day="2026-10-13" onClose={vi.fn()} onBack={vi.fn()} />)
+  renderWithProviders(<MealTemplateSheet panel templateId={9} mealId={7} day="2026-10-13" onClose={vi.fn()} />)
   expect(screen.getByRole('dialog', { name: 'Add meal' })).toHaveAttribute('aria-modal', 'false')
-  expect(screen.getByRole('dialog', { name: 'Add meal' })).not.toHaveClass('add-sheet')
+  expect(screen.getByRole('dialog', { name: 'Add meal' })).not.toHaveClass('side-panel')
 })

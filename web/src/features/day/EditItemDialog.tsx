@@ -2,8 +2,11 @@ import { Button } from '../../ui/Button'
 import './day.css'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { MEAL_TYPES } from './mealFor'
 import { createMeal, deleteItem, getDay, moveItem, patchItem } from '../../lib/api'
-import { QuantityForm, type QuantityValue } from '../add/QuantityForm'
+import { QuantityForm } from '../add/QuantityForm'
+import { toDec, type QuantityValue } from '../add/quantity'
 import type { IsoDay, ItemView, MealType, PatchItemPayload, Unit } from '../../lib/types'
 
 export interface EditItemDialogProps {
@@ -11,11 +14,6 @@ export interface EditItemDialogProps {
   day: IsoDay
   onClose: () => void
 }
-
-const MEAL_TYPES: MealType[] = ['breakfast', 'lunch', 'dinner', 'snack']
-
-/** The only normalisation: a decimal comma becomes a dot. The string is otherwise sent as typed. */
-const toDec = (s: string): string => s.trim().replaceAll(',', '.')
 
 /**
  * Normalises a decimal string for comparison only (never for sending): strips trailing zeros
@@ -124,11 +122,12 @@ export function EditItemDialog({ item, day, onClose }: EditItemDialogProps) {
   const isComplete = dayQuery.data?.status === 'complete'
 
   return (
-    <div className="edit-item-dialog" role="dialog" aria-modal="true" aria-label="Edit item">
+    <div className="side-panel" role="dialog" aria-modal="true" aria-label="Edit item">
       <h2>Edit {item.name}</h2>
+      <p><Link to={`/products/${item.resolved_product_id}`}>About this food</Link></p>
       {error && <p role="alert">{error.message}</p>}
 
-      <form onSubmit={submitEdit}>
+      <form className="fields" onSubmit={submitEdit}>
         <QuantityForm value={qty} portions={[]} basisUnit={(qty.unit || item.quantity.unit) as Unit} onChange={setQty} />
         {item.quantity.kind === 'estimated_range' && (
           <Button variant="secondary" type="button" onClick={makeExact} disabled={editMutation.isPending}>
@@ -140,7 +139,7 @@ export function EditItemDialog({ item, day, onClose }: EditItemDialogProps) {
         </Button>
       </form>
 
-      <form onSubmit={submitMove}>
+      <form className="fields" onSubmit={submitMove}>
         <h3>Move</h3>
         <label>
           Date

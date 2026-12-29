@@ -1,225 +1,161 @@
-import { Button } from '../../ui/Button'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
-import { addItem, ApiError, getProduct, getDay, useSavedMeal as applySavedMeal } from '../../lib/api'
+import { useCallback, useRef, useState } from 'react'
+import { deleteItem, getDay, useSavedMeal as applySavedMeal } from '../../lib/api'
+import { inputDec } from '../../lib/format'
 import { newKey } from '../../lib/idempotency'
 import { startTimer, stopTimer } from '../../lib/trial'
-import type { AddItemPayload, Dec, IsoDay, Unit } from '../../lib/types'
-import { ProductSearch, type PickedProduct } from './ProductSearch'
-import { MealTemplateSheet } from './MealTemplateSheet'
-import { AddedTray, type AddedItem } from './AddedTray'
+import type { BlockedSavedItem, DayPicture, IsoDay, SavedMeal } from '../../lib/types'
+import { Button } from '../../ui/Button'
+import { Toast } from '../../ui/Toast'
+import { gains } from '../day/gains'
+import { AddedFoods, type AddedItem } from './AddedFoods'
+import { AddFood, SuccessorButton } from './AddFood'
 import './AddPage.css'
-import { RuleNote } from '../rules/RuleNote'
 import { MealSwitch } from './MealSwitch'
-import { QuantityForm, type QuantityValue } from './QuantityForm'
+import { MealTemplateSheet } from './MealTemplateSheet'
+import { ProductSearch } from './ProductSearch'
+import { type PickedProduct } from './food'
+import { payloadOf, quantity, type QuantityValue } from './quantity'
+import { useAddAll } from './useAddAll'
+import { useTried } from './useTry'
 
 export interface AddPageProps {
   mealId: number
   day: IsoDay
   onClose: () => void
-  onAdded?: () => void
   /** Offers the day's other meals; called with the meal to add to instead. */
   onMeal?: (mealId: number) => void
   /** Opens on the camera. */
   scan?: boolean
-  /** Pre-fills the product and skips search (e.g. a saved-meal successor pick). Additive, optional. */
+  /** Opens on this list. */
+  tab?: string
+  /** Opens on this food. */
   initialProduct?: PickedProduct
-  /** Pre-fills the quantity form when `initialProduct` is set. */
-  initialQuantity?: QuantityValue
 }
 
-/** The only normalisation: a decimal comma becomes a dot. The string is otherwise sent as typed. */
-const toDecString = (s: string): Dec => s.trim().replaceAll(',', '.')
-
-/** A successor's name, fetched by id. Falls back to "#id" while loading, or on error. */
-function SuccessorButton({ id, onPick }: { id: number; onPick: (id: number) => void }) {
-  const q = useQuery({ queryKey: ['product', id], queryFn: () => getProduct(id), retry: false })
-  const label = q.data?.name ?? `#${id}`
-  return (
-    <Button variant="secondary" type="button" onClick={() => onPick(id)} >
-      {`Use ${label}`}
-    </Button>
-  )
+/** A food whose amount is being chosen. */
+interface Open {
+  food: PickedProduct
+  start?: QuantityValue
+  /** The food of a saved meal it takes the place of. */
+  replaces?: number
 }
 
-/** The picked product against the food rules. Says nothing while loading or when no rule is set. */
-function ProductRules({ id }: { id: number }) {
-  const q = useQuery({ queryKey: ['product', id], queryFn: () => getProduct(id), retry: false })
-  return <RuleNote rules={q.data?.rules} />
-}
-
-function blankQuantity(unit: Unit, amount = ''): QuantityValue {
-  return { amount, unit, source: 'user_estimate', range: false, lower: '', upper: '' }
-}
-
-function successorsOf(err: unknown): number[] {
-  if (!(err instanceof ApiError) || err.status !== 422) return []
-  const s = (err.body as { successors?: unknown } | null)?.successors
-  return Array.isArray(s) ? s.filter((x): x is number => typeof x === 'number') : []
-}
-
-export function AddPage({ mealId, day, onClose, initialProduct, initialQuantity, onAdded, onMeal, scan }: AddPageProps) {
+export function AddPage({ mealId, day, onClose, onMeal, scan, tab, initialProduct }: AddPageProps) {
   const qc = useQueryClient()
-  const [added, setAdded] = useState<AddedItem[]>([])
+  const { data: view, dataUpdatedAt } = useQuery({ queryKey: ['day', day], queryFn: () => getDay(day) })
+  const { tried, onTry } = useTried(day)
+  // Foods just added stay drawn until the day is read again, so the plate does not jump back.
+  const [kept, setKept] = useState<{ picture?: DayPicture; at: number } | null>(null)
   const [timerStart] = useState(startTimer)
-  const [product, setProduct] = useState<PickedProduct | null>(initialProduct ?? null)
-  const [qty, setQty] = useState<QuantityValue>(() => initialQuantity ?? blankQuantity('g'))
-  // One key per user action: new on pick, and new whenever the product or quantity changes.
-  // Network retries inside addItem reuse it, so a flaky connection still adds one item.
-  const [key, setKey] = useState<string | null>(() => (initialProduct ? newKey() : null))
+  const [open, setOpen] = useState<Open | null>(initialProduct ? { food: initialProduct } : null)
   const [templateId, setTemplateId] = useState<number | null>(null)
-  const inFlight = useRef(false)
-  const submittedName = useRef('')
+  // A new round starts the search afresh; going back from a food keeps it.
+  const [round, setRound] = useState(0)
 
-  const mutation = useMutation({
-    mutationFn: ({ payload, k }: { payload: AddItemPayload; k: string }) => addItem(mealId, payload, k),
-    onSuccess: async (result) => {
-      setAdded((items) => [...items, { ...result, name: submittedName.current }])
-      stopTimer(timerStart)
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: ['day', day] }),
-        qc.invalidateQueries({ queryKey: ['recent'] }),
-      ])
-      onAdded?.()
-      setProduct(null)
-      setKey(null)
-      mutation.reset()
+  const [added, setAdded] = useState<AddedItem[]>([])
+  const [last, setLast] = useState<AddedItem[]>([])
+  const forget = useCallback(() => setLast([]), [])
+  const onAdded = (items: AddedItem[]) => {
+    const fresh = items.filter((item) => !added.some((x) => x.item_id === item.item_id))
+    setAdded([...added, ...fresh])
+    setLast(fresh)
+    setKept({ picture: tried, at: dataUpdatedAt })
+    stopTimer(timerStart)
+  }
+  const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ['day', day] }), qc.invalidateQueries({ queryKey: ['recent'] })])
+  const undo = useMutation({
+    mutationFn: async (ids: number[]) => { for (const id of ids) await deleteItem(id) },
+    onSuccess: (_, ids) => {
+      setAdded((items) => items.filter((item) => !ids.includes(item.item_id)))
+      setLast([])
     },
-    onSettled: () => {
-      inFlight.current = false
-    },
+    onSettled: refresh,
   })
 
-  const pick = (p: PickedProduct) => {
-    setProduct(p)
-    setQty(blankQuantity(p.last_unit ?? p.basis_unit, p.last_amount ?? ''))
-    setKey(newKey())
-    mutation.reset()
+  /** Saved foods that were retired since, still waiting for a choice. */
+  const [replaced, setReplaced] = useState<{ meal: SavedMeal; items: BlockedSavedItem[] } | null>(null)
+  // One key per tap on a saved meal, kept until all of it is in: a retry adds nothing twice.
+  const savedTap = useRef<{ id: number; key: string } | null>(null)
+  const saved = useMutation({
+    mutationFn: (meal: SavedMeal) => applySavedMeal(meal.id, mealId, savedTap.current!.key),
+    onSuccess: ({ added: ids, blocked }, meal) => {
+      if (ids.length) onAdded(ids.map((item_id) => ({ item_id, name: null, nutrients: {} })))
+      setReplaced(blocked.length ? { meal, items: blocked } : null)
+      if (!blocked.length) savedTap.current = null
+    },
+    onSettled: refresh,
+  })
+  const addSaved = (meal: SavedMeal) => {
+    if (saved.isPending) return
+    if (savedTap.current?.id !== meal.id) savedTap.current = { id: meal.id, key: newKey() }
+    saved.mutate(meal)
+  }
+  const chosen = (product_id: number) => {
+    const items = replaced?.items.filter((x) => x.product_id !== product_id) ?? []
+    setReplaced(replaced && items.length ? { ...replaced, items } : null)
+    if (!items.length) savedTap.current = null
   }
 
-  const changeQty = (v: QuantityValue) => {
-    setQty(v)
-    setKey(newKey())
+  const adding = useAddAll({ mealId, day, onAdded, onDone: () => {
+    if (!open) return
+    if (open.replaces) chosen(open.replaces)
+    setOpen(null)
+    setRound(round + 1)
+  } })
+  const pick = (next: Open) => {
+    adding.reset()
+    setOpen(next)
+  }
+  const quickAdd = async (food: PickedProduct, start: QuantityValue) => {
+    const ok = await adding.add([{ id: String(food.product_id), name: food.name, payload: payloadOf(food.product_id, start) }])
+    // The form says what went wrong, and tries again with the same key.
+    if (!ok) setOpen({ food, start })
+    return ok
   }
 
-  /**
-   * Picking a successor resets the unit to its basis unit. When that isn't already known,
-   * it's fetched with getProduct; if it still can't be determined, the unit is left empty
-   * and the user must choose.
-   */
-  const switchTo = async (productId: number) => {
-    if (!product) return
-    setKey(newKey())
-    mutation.reset()
-    try {
-      const p = await getProduct(productId)
-      setProduct({ ...product, product_id: productId, name: p.name, portions: p.portions, basis_unit: p.basis_unit })
-      setQty((q) => ({ ...q, unit: p.basis_unit }))
-    } catch {
-      setProduct({ ...product, product_id: productId, name: `Product #${productId}`, portions: [] })
-      setQty((q) => ({ ...q, unit: '' }))
-    }
-  }
-
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!product || !key || !qty.unit || inFlight.current) return
-    inFlight.current = true
-    submittedName.current = product.name
-    const payload: AddItemPayload = {
-      product_id: product.product_id,
-      amount: toDecString(qty.amount),
-      unit: qty.unit,
-      quantity_source: qty.source,
-    }
-    if (qty.range) {
-      payload.lower = qty.lower.trim() ? toDecString(qty.lower) : null
-      payload.upper = qty.upper.trim() ? toDecString(qty.upper) : null
-    }
-    mutation.mutate({ payload, k: key })
-  }
-
-  const savedAction = useRef<{ id: number; key: string } | null>(null)
-  const savedInFlight = useRef(false)
-  const saved = useMutation({ mutationFn: async (id: number) => {
-    const result = await applySavedMeal(id, mealId, savedAction.current!.key)
-    setAdded((items) => [...items, ...result.added.filter((id) => !items.some((item) => item.item_id === id)).map((item_id) => ({ item_id, name: 'Saved meal ingredient', nutrients: {} }))])
-    try {
-      const view = await getDay(day)
-      const details = view.meals.flatMap((meal) => meal.items)
-      setAdded((items) => items.map((item) => details.find((detail) => detail.item_id === item.item_id) ?? item))
-    } catch {
-      // The POST succeeded: keep undoable items with unknown totals if the detail refresh fails.
-    }
-    await Promise.all([qc.invalidateQueries({ queryKey: ['day', day] }), qc.invalidateQueries({ queryKey: ['recent'] })])
-    if (result.blocked.length) throw new Error('Some saved ingredients were replaced. Use Saved meals on Today to choose successors.')
-    savedAction.current = null
-  }, onSettled: () => { savedInFlight.current = false } })
-  const addSaved = (id: number) => {
-    if (savedInFlight.current) return
-    savedInFlight.current = true
-    if (savedAction.current?.id !== id) savedAction.current = { id, key: newKey() }
-    saved.mutate(id)
-  }
-  const quickAdd = (p: PickedProduct, amount: Dec, source: 'label_portion' | 'user_estimate') => {
-    if (inFlight.current) return
-    inFlight.current = true
-    setProduct(p)
-    const actionKey = newKey()
-    setKey(actionKey)
-    setQty({ ...blankQuantity(p.basis_unit, amount), source })
-    submittedName.current = p.name
-    mutation.mutate({ payload: { product_id: p.product_id, amount, unit: p.basis_unit, quantity_source: source }, k: actionKey })
-  }
-  const successors = successorsOf(mutation.error)
-  const busy = mutation.isPending
+  const meal = view?.meals.find((m) => m.meal_id === mealId)?.meal_type
+  const to = meal ? ` to ${meal}` : ''
+  const change = view && tried ? gains(view.goals.lines, tried.goals.lines) : ''
+  const searching = open === null && templateId === null
+  const meals = onMeal && <MealSwitch day={day} mealId={mealId} onSwitch={(id) => {
+    savedTap.current = null
+    onMeal(id)
+  }} />
 
   return (
     <main className="add-page split" aria-label="Add food">
       <div className="lead">
-      <header>
-        <h1>Add food</h1>
-        <Button variant="secondary" type="button" onClick={onClose}>
-          Done
-        </Button>
-      </header>
-      {onMeal && <MealSwitch day={day} mealId={mealId} onSwitch={(id) => {
-        // A key belongs to one meal: a new meal needs new ones.
-        setKey(product ? newKey() : null)
-        savedAction.current = null
-        onMeal(id)
-      }} />}
-      {product === null && (mutation.error || saved.error) && <p role="alert">{(mutation.error ?? saved.error)?.message}</p>}
-      {templateId !== null ? <MealTemplateSheet panel templateId={templateId} mealId={mealId} day={day} onBack={() => setTemplateId(null)} onClose={() => setTemplateId(null)} onAdded={(item) => setAdded((items) => [...items, item])} /> : product === null ? (
-        <ProductSearch scan={scan} onPick={pick} onPickMeal={setTemplateId} mealId={mealId} day={day} onQuickAdd={quickAdd} onPickSaved={addSaved} onAdded={(item) => setAdded((items) => [...items, item])} busy={busy || saved.isPending} />
-      ) : (
-        <form onSubmit={submit}>
-          <p>
-            <strong>{product.name}</strong>{' '}
-            <Button variant="secondary" type="button" disabled={busy} onClick={() => setProduct(null)}>
-              Change
-            </Button>
-          </p>
-          <ProductRules id={product.product_id} />
-          <QuantityForm value={qty} portions={product.portions} basisUnit={product.basis_unit} onChange={changeQty} />
-          {mutation.error &&
-            (successors.length > 0 ? (
-              <div role="alert">
-                <p>This product was replaced</p>
-                {successors.map((id) => (
-                  <SuccessorButton key={id} id={id} onPick={switchTo} />
-                ))}
-              </div>
-            ) : (
-              <p role="alert">{mutation.error.message}</p>
-            ))}
-          <Button variant="primary" type="submit" disabled={busy}>
-            Add
-          </Button>
-        </form>
-      )}
+        <header>
+          <h1>What did you eat?</h1>
+          <Button variant="secondary" onClick={onClose}>Done</Button>
+        </header>
+        {!searching && meals}
+        {saved.error && <p role="alert">{saved.error.message}</p>}
+        {searching && replaced?.items.map((item) => {
+          const old = replaced.meal.items.find((x) => x.product_id === item.product_id)
+          return <div key={item.product_id} role="alert" className="replaced">
+            <p>{old?.name ?? 'A food'} was replaced since you saved this meal{item.successors.length ? '.' : ', and nothing took its place.'}</p>
+            {item.successors.map((id) => <SuccessorButton key={id} id={id} onPick={(food) => pick({
+              food, start: old && quantity(old.unit, inputDec(old.amount)), replaces: item.product_id,
+            })} />)}
+          </div>
+        })}
+        <div hidden={!searching}>
+          <ProductSearch key={round} scan={scan && round === 0} tab={tab} onPick={(food) => pick({ food })} onPickMeal={setTemplateId} onPickSaved={addSaved} onQuickAdd={quickAdd}
+            onAdded={onAdded} mealId={mealId} day={day} busy={adding.busy || saved.isPending} to={to} change={change} onTry={searching ? onTry : undefined}>
+            {searching && meals}
+          </ProductSearch>
+        </div>
+        {open && <AddFood food={open.food} start={open.start} adding={adding} to={to} change={change} onTry={onTry} onBack={() => setOpen(null)} />}
+        {templateId !== null && <MealTemplateSheet panel templateId={templateId} mealId={mealId} day={day} to={to} onTry={onTry} onAdded={onAdded}
+          onClose={() => setTemplateId(null)} />}
       </div>
-      <AddedTray items={added} day={day} onUndo={(id) => setAdded((items) => items.filter((item) => item.item_id !== id))} />
+      <AddedFoods items={added} view={view} tried={tried ?? (kept?.at === dataUpdatedAt ? kept.picture : undefined)} onUndo={undo.mutate} undoing={undo.isPending} error={undo.error?.message} />
+      {last.length > 0 && <Toast key={last[0]!.item_id} onEnd={forget}>
+        <span>Added {last.length === 1 && last[0]!.name ? last[0]!.name : `${last.length} foods`}</span>
+        <Button variant="ghost" disabled={undo.isPending} onClick={() => undo.mutate(last.map((x) => x.item_id))}>Undo</Button>
+      </Toast>}
     </main>
   )
 }

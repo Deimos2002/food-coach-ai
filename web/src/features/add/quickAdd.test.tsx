@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
-import { server } from '../../test/handlers'
+import { emptyDay, goalLines, server } from '../../test/handlers'
 import { renderWithProviders } from '../../test/render'
 import { AddPage } from './AddPage'
 
@@ -47,6 +47,56 @@ it('logs a typed meal in one go, with the corrections made', async () => {
   expect(sent[0]!.key).not.toBe(sent[1]!.key)
   await waitFor(() => expect(screen.getByRole('searchbox')).toHaveValue(''))
   expect(screen.getByRole('button', { name: 'Undo Turkey ham' })).toBeInTheDocument()
+})
+
+it('steps an amount up and down, which makes it a figure of your own', async () => {
+  server.use(http.post('*/parse', () => HttpResponse.json([FOODS[0]])))
+  const user = userEvent.setup()
+  renderWithProviders(<AddPage mealId={7} day="2026-12-29" onClose={vi.fn()} />)
+  await user.type(screen.getByRole('searchbox'), '2 oeufs')
+  const amount = await screen.findByLabelText('Amount of Egg, raw')
+  await user.click(screen.getByRole('button', { name: 'More Egg, raw' }))
+  await user.click(screen.getByRole('button', { name: 'More Egg, raw' }))
+  await user.click(screen.getByRole('button', { name: 'Less Egg, raw' }))
+  expect(amount).toHaveValue('110')
+  await user.clear(amount)
+  await user.type(amount, '7,5')
+  await user.click(screen.getByRole('button', { name: 'Less Egg, raw' }))
+  expect(amount).toHaveValue('7,5') // never down to nothing: that is what removing is for
+  await user.click(screen.getByRole('button', { name: 'Add it' }))
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]!.body).toEqual({ product_id: 1, unit: 'g', amount: '7.5', quantity_source: 'user_estimate' })
+})
+
+it('a sentence that was read stands alone, without a search list under it', async () => {
+  server.use(
+    http.post('*/parse', () => HttpResponse.json(FOODS)),
+    http.get('*/search', () => HttpResponse.json([{ product_id: 9, name: 'Egg sandwich', brand: null, basis_unit: 'g', portions: [], kcal_per_100: '200' }])),
+  )
+  const user = userEvent.setup()
+  renderWithProviders(<AddPage mealId={7} day="2026-12-29" onClose={vi.fn()} />)
+  const box = screen.getByRole('searchbox')
+  await user.type(box, '2 oeufs et jambon')
+  await screen.findByRole('region', { name: 'Foods in your sentence' })
+  await waitFor(() => expect(screen.queryByText('Egg sandwich')).not.toBeInTheDocument())
+  expect(screen.queryByRole('tab')).not.toBeInTheDocument()
+  await user.clear(box)
+  expect(await screen.findByRole('tab', { name: 'Recent' })).toBeInTheDocument()
+})
+
+it('says which meal the foods go to, and what they bring', async () => {
+  const day = { ...emptyDay('2026-12-29'), meals: [{ meal_id: 7, meal_type: 'lunch', skipped: false, items: [] }] }
+  server.use(
+    http.get('*/days/:day', () => HttpResponse.json(day)),
+    http.post('*/parse', () => HttpResponse.json(FOODS)),
+    http.post('*/days/:day/try', () => HttpResponse.json({ ...emptyDay('2026-12-29'), goals: { ...day.goals, lines: goalLines({ protein: { lower: '21', upper: '21' } }) } })),
+  )
+  const user = userEvent.setup()
+  renderWithProviders(<AddPage mealId={7} day="2026-12-29" onClose={vi.fn()} />)
+  await user.type(screen.getByRole('searchbox'), '2 oeufs et jambon')
+  const panel = await screen.findByRole('region', { name: 'Foods in your sentence' })
+  expect(await within(panel).findByText('Protein 0 → 21 g')).toBeInTheDocument()
+  expect(within(panel).getByRole('button', { name: 'Add all 2 to lunch' })).toBeEnabled()
 })
 
 it('sends only what is missing when one food failed', async () => {
