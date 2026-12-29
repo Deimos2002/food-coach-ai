@@ -73,7 +73,8 @@ export function apiBase(): string {
 }
 
 function buildUrl(path: string, query?: Record<string, QueryValue>): string {
-  const url = new URL(path, apiBase())
+  // The published build uses "/api", which only resolves against the page's own address.
+  const url = new URL(apiBase() + path, window.location.origin)
   for (const [k, v] of Object.entries(query ?? {})) {
     if (v !== undefined && v !== null) url.searchParams.set(k, String(v))
   }

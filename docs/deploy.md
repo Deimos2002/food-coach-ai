@@ -21,6 +21,8 @@ PostgreSQL database, version 18 or older (Neon's free plan is enough: about 140 
    Get-Content .env | python backend/scripts/set_database.py https://kv-foodcoach-prod.vault.azure.net
    ```
 
+   Azure keeps the old vault values for a while: run step 2 again after changing the address.
+
 2. App and jobs. `Demo image` publishes `ghcr.io/deimos2002/food-coach-ai:sha-<commit>` for each commit on
    `main`; pass its digest. The other values are the bootstrap outputs and the registration ids:
 
@@ -33,7 +35,7 @@ PostgreSQL database, version 18 or older (Neon's free plan is enough: about 140 
    ```
 
 3. Data: `az containerapp job start -g rg-foodcoach-prod -n job-migrate`, then `job-import`, then
-   `job-backup`. Wait for each to succeed before the next.
+   `job-backup`. Wait for each to succeed before the next. The import takes about 100 minutes.
 4. Sign-in: add `https://<app address>/` as a single-page-app redirect address on `Food Coach Web`.
 5. Check: `python backend/scripts/smoke.py https://<app address>`.
 
