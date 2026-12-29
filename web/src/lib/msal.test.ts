@@ -114,12 +114,14 @@ describe('MsalTokenProvider', () => {
 })
 
 describe('web bootstrap', () => {
-  it.each(['', 'client'])('loads MSAL only with a non-empty client id (%s)', async (clientId) => {
+  it.each(['', 'client'])('loads MSAL only with a non-empty client id, and turns on updates (%s)', async (clientId) => {
     vi.resetModules()
     vi.stubEnv('VITE_ENTRA_CLIENT_ID', clientId)
     const loadMsal = vi.fn()
     const createProvider = vi.fn().mockResolvedValue(null)
     const render = vi.fn()
+    const registerSW = vi.fn()
+    vi.doMock('virtual:pwa-register', () => ({ registerSW }))
     vi.doMock('./msal', () => {
       loadMsal()
       return { createMsalProvider: createProvider }
@@ -131,7 +133,9 @@ describe('web bootstrap', () => {
       expect(loadMsal).toHaveBeenCalledTimes(clientId ? 1 : 0)
       expect(createProvider).toHaveBeenCalledTimes(clientId ? 1 : 0)
       expect(render).toHaveBeenCalledTimes(1)
+      expect(registerSW).toHaveBeenCalledWith({ immediate: true })
     } finally {
+      vi.doUnmock('virtual:pwa-register')
       vi.doUnmock('./msal')
       vi.doUnmock('react-dom/client')
       vi.doUnmock('../App')
