@@ -65,12 +65,17 @@ The simulated weeks were planned with restrictive food rules switched on. The fo
 
 ## What would settle it
 
-Four weeks of real use, with the first week as the starting point:
+A four-week trial from 4 January 2027, with a week of logging only as the starting point. Its rules,
+fixed before the first day, are in [trial.md](trial.md):
 
-1. **Eating better:** food-guide lines met in week 4 against week 1.
+1. **Eating better:** the food-guide score of weeks 3 and 4 against week 1.
 2. **Usable:** at least 5 complete days a week, with under 5 minutes of logging a day.
-3. **Accurate:** the learned target against the real weight trend.
+3. **Accurate:** the learned target needs four more weeks to be judged fairly, so it is only reported.
 4. **Against a rival:** the same 20 meals logged here and in one paid app, comparing time and
    error on weighed food.
 
-If 1 or 2 fails, the app is not good enough yet, whatever the tables above say.
+This page first said "food-guide lines met in week 4 against week 1". Tried on made-up people, that
+rule said "better" for 38% of those who had changed nothing, so it was replaced.
+
+If 2 fails, the app is not good enough yet, whatever the tables above say. If 1 is not shown, that is
+no proof either way.
