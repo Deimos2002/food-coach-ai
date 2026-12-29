@@ -414,11 +414,10 @@ def test_api_app(main_template, main_resources):
     assert cfg["activeRevisionsMode"] == "Single"
     assert cfg["ingress"]["external"] is True
     assert cfg["ingress"]["targetPort"] == 8000
-    (reg,) = cfg["registries"]
-    assert reg["server"] == "ghcr.io" and reg["username"] == "deimos2002"
+    assert "registries" not in cfg  # the image is public: no pull token that can expire
 
     urls = _assert_kv_secrets(cfg["secrets"], "idApiId")
-    assert "secrets/ghcr-pull-token'" in urls[reg["passwordSecretRef"]]
+    assert set(urls) == {"database-url", "aoai-key"}
 
     tmpl = app["properties"]["template"]
     assert tmpl["scale"]["minReplicas"] == 0
@@ -436,6 +435,7 @@ def test_api_app(main_template, main_resources):
         "DELETION_LEDGER_PATH": "/mnt/ledger/deletion_ledger.jsonl",
         "AZURE_OPENAI_DEPLOYMENT": "coach-mini-eu",
         "AZURE_OPENAI_DEPLOYMENT_TYPE": "datazone",
+        "AZURE_OPENAI_EMBEDDING_DEPLOYMENT": "embed-small-eu",
         "COACH_ALLOW_GLOBAL": "false",
     }
     for k, v in expected.items():
@@ -485,9 +485,8 @@ def test_jobs(main_resources):
         assert "parameters('idOpsId')" in json.dumps(j["identity"]["userAssignedIdentities"]), name
         cfg = j["properties"]["configuration"]
         urls = _assert_kv_secrets(cfg["secrets"], "idOpsId")
-        (reg,) = cfg["registries"]
-        assert reg["server"] == "ghcr.io" and reg["username"] == "deimos2002"
-        assert "secrets/ghcr-pull-token'" in urls[reg["passwordSecretRef"]]
+        assert "registries" not in cfg, name
+        assert set(urls) == {"database-url"}, name
         (c,) = j["properties"]["template"]["containers"]
         assert c["image"] == "[parameters('jobImageDigest')]", name
         env = _env(c)
@@ -629,3 +628,53 @@ def test_key_vault_allows_template_get_secret(bootstrap_resources):
     # main.bicep reads secrets with getSecret, which needs this flag.
     (kv,) = of_type(bootstrap_resources, "Microsoft.KeyVault/vaults")
     assert kv["properties"]["enabledForTemplateDeployment"] is True
+
+
+# ---------------------------------------------------------------- shared.bicep
+
+
+@pytest.fixture(scope="module")
+def shared_template() -> dict:
+    return compile_bicep(INFRA_DIR / "shared.bicep")
+
+
+def test_shared_reuses_the_app_and_jobs_without_a_paid_database(shared_template):
+    resources = flatten_resources(shared_template)
+    assert len(of_type(resources, "Microsoft.App/containerApps")) == 1
+    assert set(_jobs(resources)) == JOB_NAMES
+    for rtype in (
+        "Microsoft.DBforPostgreSQL/flexibleServers",
+        "Microsoft.Network/virtualNetworks",
+        "Microsoft.App/managedEnvironments",  # the account allows one; it is only referenced
+        "Microsoft.Authorization/roleAssignments",
+    ):
+        assert of_type(resources, rtype) == [], rtype
+
+
+def test_shared_registers_only_the_ledger_share_in_the_other_group(shared_template):
+    (module,) = [
+        r
+        for r in of_type(_resource_list(shared_template), "Microsoft.Resources/deployments")
+        if "resourceGroup" in r
+    ]
+    assert "environmentGroup" in module["resourceGroup"]
+    (storage,) = module["properties"]["template"]["resources"]
+    assert storage["type"] == "Microsoft.App/managedEnvironments/storages"
+    assert "listKeys" in storage["properties"]["azureFile"]["accountKey"]
+
+
+def test_shared_requires_the_single_user_and_a_pinned_image(shared_template):
+    params = shared_template["parameters"]
+    for name in ("allowedTid", "allowedOid", "entraAudience", "image"):
+        assert "defaultValue" not in params[name], name
+        assert params[name].get("minLength", 0) >= 36, name
+
+
+def test_shared_import_loads_all_three_food_sources(shared_template):
+    job = _jobs(flatten_resources(shared_template))["job-import"]
+    (container,) = job["properties"]["template"]["containers"]
+    assert container["command"] == "[parameters('importCommand')]"
+    text = json.dumps(shared_template)
+    # The importer reads the French edition; the English one in the image only adds names.
+    for source in ("Table_Ciqual_2025_FR", "app.importers.curated", "supermarket-france.csv.gz"):
+        assert source in text

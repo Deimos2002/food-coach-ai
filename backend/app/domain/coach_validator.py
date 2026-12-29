@@ -46,6 +46,8 @@ _NUTRIENT_WORDS = {
     "protein_vs_target": re.compile(r"\bproteins?\b"),
     "sugars_daily": re.compile(r"\bsugars?\b"),
     "salt_daily": re.compile(r"\b(?:salt|sodium)\b"),
+    "fibre_vs_target": re.compile(r"\bfib(?:re|er)s?\b"),
+    "saturated_fat_vs_limit": re.compile(r"\bsaturated\b"),
 }
 _GUIDELINE_WORDS = re.compile(r"guideline|recommend")
 _GUIDELINE_BODIES = re.compile(r"\b(?:WHO|EFSA|ANSES)\b")
@@ -112,13 +114,14 @@ def spaceless(text: str) -> str:
 
 
 _RANGE = re.compile(r"\d+(?:[.,]\d+)?\s*[-–—]\s*\d+")
-# Uncited-name fuzzy check: every adjacent token pair of an uncited catalogue name,
-# plus its first token when distinctive (len >= 4 and not a common food word).
+# Uncited-name fuzzy check: the name, every adjacent token pair of it, and its first token
+# (len >= 4), each only when it holds a distinctive word: not one of these, not one the
+# caller calls ordinary, and not part of a cited name.
 _COMMON_WORDS = frozenset({
     "salted", "sweet", "plain", "whole", "light", "fresh", "organic", "natural",
     "homemade", "classic", "original", "mini", "extra", "chocolate", "white", "green",
     "black", "brown", "semi", "skimmed", "sugar", "sugars", "salt", "water", "juice",
-    "bread", "milk", "with", "sans", "avec", "pain", "lait", "the", "and",
+    "bread", "milk", "sole", "breakfast", "lunch", "dinner", "snack", "glass", "with", "sans", "avec", "pain", "lait", "the", "and",
 })
 _NUMBER = re.compile(r"-?\d+(?:[.,]\d+)?")
 _FENCE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL)
@@ -126,7 +129,7 @@ _FENCE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL)
 
 @dataclass(frozen=True)
 class ValidationError:
-    code: str  # schema | unknown_ref | number | name | wording | direction
+    code: str  # schema | unknown_ref | number | name | wording | direction | food_rules
     detail: str
 
 
@@ -206,7 +209,7 @@ def uses_passage(body: str, passage: dict) -> bool:
     return len(_content_words(body) & _content_words(str(passage.get("text", "")))) >= 2
 
 
-def _strip_names(text: str, names: list[str]) -> str:
+def strip_names(text: str, names: list[str]) -> str:
     # Longest first so a shorter cited name never leaves a fragment of a longer one.
     for name in sorted(names, key=len, reverse=True):
         if name.strip():
@@ -214,10 +217,28 @@ def _strip_names(text: str, names: list[str]) -> str:
     return text
 
 
+def _words(text: str) -> list[str]:
+    return re.findall(r"[^\W_]+", text)
+
+
+def _runs(tokens: list[str]) -> set[str]:
+    """Every run of whole words, written together: "Red-Bull", "RedBull" and "R e d Bull"
+    all hold "redbull", while "guideline" does not hold "deli". A plural counts as its name."""
+    out = set()
+    for start in range(len(tokens)):
+        run = ""
+        for token in tokens[start:start + 12]:
+            run += token
+            out.add(run)
+            if len(run) > 4:  # "less" is not the plural of "les"
+                out.add(run.removesuffix("s"))
+    return out
+
+
 def _check_suggestion(
     i: int, s: dict, facts: dict[str, dict], swaps: dict[str, dict], catalogue: list[str],
     knowledge: dict[str, dict] | None = None, goal: str | None = None,
-    sheet: dict | None = None,
+    sheet: dict | None = None, ordinary: frozenset[str] = frozenset(),
 ) -> list[ValidationError]:
     errors: list[ValidationError] = []
     knowledge = knowledge or {}
@@ -284,7 +305,7 @@ def _check_suggestion(
 
     original = f"{s['title']}\n{s['body']}"
     raw_text = _canon(original)
-    text = _strip_names(raw_text, names)
+    text = strip_names(raw_text, names)
 
     # Numbers.
     for m in _NUMBER.finditer(text):
@@ -312,20 +333,20 @@ def _check_suggestion(
 
     # Names: any catalogue name left after removing cited names is uncited.
     cited_norm = {normalize(n) for n in names}
-    norm_text = " " + normalize(_strip_names(normalize(raw_text), list(cited_norm))) + " "
-    spaceless_text = _spaceless(norm_text)
+    norm_text = " " + normalize(strip_names(normalize(raw_text), list(cited_norm))) + " "
+    runs = _runs(_words(norm_text))
+    known = _COMMON_WORDS | ordinary | {t for n in cited_norm for t in _words(n)}
     for cat in catalogue:
         n = normalize(_canon(cat))
-        if not n or n in cited_norm:
+        tokens = _words(n)
+        if not tokens or n in cited_norm:
             continue
-        tokens = n.split()
-        probes = {n} | {f"{a} {b}" for a, b in pairwise(tokens)}
-        if len(tokens[0]) >= 4 and tokens[0] not in _COMMON_WORDS:
-            probes.add(tokens[0])
-        # Also compare with spaces/punctuation removed ("RedBull", "Red-Bull").
+        # A lone letter joins nothing: "complet E." is not in "complete".
+        probes = [tokens, *(p for p in pairwise(tokens) if min(map(len, p)) > 1)]
+        if len(tokens[0]) >= 4:
+            probes.append(tokens[:1])
         if any(
-            re.search(r"(?<!\w)" + re.escape(p) + r"(?!\w)", norm_text)
-            or (len(_spaceless(p)) >= 4 and _spaceless(p) in spaceless_text)
+            "".join(p) in runs and any(len(t) >= 3 and t not in known and not t.isdigit() for t in p)
             for p in probes
         ):
             errors.append(ValidationError("name", f"suggestion {i}: uncited product {cat!r}"))
@@ -497,9 +518,11 @@ def _check_labels(
 
 
 def validate_output(
-    raw: str | bytes | dict, sheet: dict, catalogue_names: list[str]
+    raw: str | bytes | dict, sheet: dict, catalogue_names: list[str],
+    ordinary: frozenset[str] = frozenset(),
 ) -> tuple[dict | None, list[ValidationError]]:
-    """Return ``(parsed, [])`` when the output is grounded, else ``(None, errors)``."""
+    """Return ``(parsed, [])`` when the output is grounded, else ``(None, errors)``.
+    ``ordinary``: words (normalised) that do not point at a product by themselves."""
     if isinstance(raw, dict):
         data: Any = raw
     else:
@@ -527,7 +550,7 @@ def validate_output(
     goal = (sheet.get("goal") or {}).get("type")
     for i, s in enumerate(data["suggestions"]):
         errors.extend(_check_suggestion(
-            i, s, facts, swaps, list(catalogue_names), knowledge, goal, sheet))
+            i, s, facts, swaps, list(catalogue_names), knowledge, goal, sheet, ordinary))
     return (None, errors) if errors else (data, [])
 
 

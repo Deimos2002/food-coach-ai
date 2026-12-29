@@ -271,3 +271,23 @@ def test_statements_idempotent(db_name):
             assert _privileges(c) == before
     finally:
         eng.dispose()
+
+
+def test_set_database_lets_the_app_role_sign_in(app_engine, db_name):
+    """Runs after ``app_engine`` so its clean-up also resets the password set here."""
+    from scripts.set_database import enable_app_login
+
+    password = secrets.token_urlsafe(16) + "'%"
+    enable_app_login(make_url(_db_url(db_name)), password)
+    engine = sa.create_engine(make_url(_db_url(db_name)).set(username=ROLE, password=password))
+    with engine.connect() as c:
+        assert c.execute(sa.text("SELECT current_user")).scalar_one() == ROLE
+    engine.dispose()
+
+
+def test_set_database_refuses_another_major_version(app_engine, db_name, monkeypatch):
+    from scripts import set_database
+
+    monkeypatch.setattr(set_database, "PG_MAJOR", 99)
+    with pytest.raises(SystemExit, match="needs 99"):
+        set_database.enable_app_login(make_url(_db_url(db_name)), "x")

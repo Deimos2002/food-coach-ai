@@ -5,6 +5,8 @@ import pytest
 
 from app.domain.day_state import DayItem
 from app.domain.day_status import DayStatus
+from app.domain.food_groups import FoodGroup as G
+from app.domain.food_groups import countable_sugars, milk_sugar
 from app.domain.item_calc import ItemNutrient
 from app.domain.values import Nutrient, Qualifier, Range
 from app.domain.week_rules import (
@@ -18,8 +20,9 @@ from app.domain.week_rules import (
 D = Decimal
 MON = date(2026, 10, 12)  # 2026-W42
 WEEK = "2026-W42"
-VERIFIED = [Card("who_free_sugars", None, True), Card("who_salt", D(5), True)]
-UNVERIFIED = [Card("who_free_sugars", None, False), Card("who_salt", D(5), False)]
+_CARDS = ("anses_sugars", "who_salt", "anses_fibre", "anses_saturated_fat")
+VERIFIED = [Card(c, None, True) for c in _CARDS]
+UNVERIFIED = [Card(c, None, False) for c in _CARDS]
 
 
 def known(lo: str, hi: str | None = None) -> ItemNutrient:
@@ -36,6 +39,8 @@ def day(
     protein: tuple[str, str] | None = ("120", "120"),
     sugars: tuple[str, str] | None = ("20", "20"),
     salt: tuple[str, str] | None = ("3", "3"),
+    fibre: tuple[str, str] | None = ("30", "30"),
+    saturated: tuple[str, str] | None = ("15", "15"),
     target_kcal: int | None = 2000,
     target_protein_g: int | None = 130,
 ) -> WeekDay:
@@ -45,6 +50,8 @@ def day(
         (Nutrient.PROTEIN, protein),
         (Nutrient.SUGARS, sugars),
         (Nutrient.SALT, salt),
+        (Nutrient.FIBRE, fibre),
+        (Nutrient.SATURATED_FAT, saturated),
     ):
         nutrients[n] = UNKNOWN if v is None else known(*v)
     return WeekDay(
@@ -108,14 +115,17 @@ def test_protein_only_below_emitted():
 
 
 def test_sugar_exceeds_on_partial_day_lower_bound():
-    days = [day(0), day(1, status=DayStatus.PARTIAL, sugars=("86", "120")),
-            day(2, sugars=("60", "70"))]
+    days = [day(0), day(1, status=DayStatus.PARTIAL, sugars=("126", "150")),
+            day(2, sugars=("101", "130")), day(3, sugars=("80", "130"))]
     (fact,) = facts_for(evaluate_week(WEEK, days, VERIFIED), "sugars_daily")
     assert fact.claim == "exceeds"
+    # Day 3 only might be over: its lower bound is under 100 g, so it is not named.
     assert fact.days == (MON + timedelta(days=1), MON + timedelta(days=2))
-    assert fact.values["recorded_lower"] == "86"
-    assert fact.values["threshold"] == "50"  # 2000 x 0.10 / 4
-    assert fact.card_id == "who_free_sugars"
+    assert fact.values["recorded_lower"] == "126"
+    assert fact.values["threshold"] == "100"
+    assert fact.card_id == "anses_sugars"
+    assert "ANSES" in fact.message
+    assert "milk sugars not counted" in fact.message
 
 
 def test_sugar_within_requires_all_days_full_coverage():
@@ -125,22 +135,64 @@ def test_sugar_within_requires_all_days_full_coverage():
     gap = ok + [day(3, sugars=None)]
     (fact,) = facts_for(evaluate_week(WEEK, gap, VERIFIED), "sugars_daily")
     assert fact.claim == "cannot_tell"
-    # A day with no target is skipped, not treated as within.
+    # The limit does not depend on the calorie target.
     (fact,) = facts_for(evaluate_week(WEEK, [day(0, target_kcal=None)], VERIFIED), "sugars_daily")
+    assert fact.claim == "within"
+
+
+def test_a_day_of_fruit_milk_and_yogurt_raises_no_sugar_alarm():
+    """The old rule flagged this day: 71.9 g of total sugar, none of it added."""
+    portions = [  # grams, sugars per 100 g, group
+        ("Apple", "180", "11.7", G.FRUIT_VEG), ("Banana", "120", "15.6", G.FRUIT_VEG),
+        ("Orange", "160", "8.0", G.FRUIT_VEG), ("Milk", "250", "4.8", G.DAIRY),
+        ("Plain yogurt", "125", "4.4", G.DAIRY), ("Vegetables", "300", "0.6", G.FRUIT_VEG),
+    ]
+    items, total = [], D(0)
+    for name, grams, per_100, group in portions:
+        sugars = D(per_100) * D(grams) / 100
+        total += sugars
+        counted = countable_sugars(Range.point(sugars), Range.point(D(grams)), milk_sugar(group))
+        items.append(DayItem(name, {Nutrient.SUGARS: ItemNutrient(True, counted, Qualifier.NONE)}))
+    assert total > 70
+    week = [WeekDay(MON, DayStatus.COMPLETE, tuple(items), 2000, 130)]
+    (fact,) = facts_for(evaluate_week(WEEK, week, VERIFIED), "sugars_daily")
+    assert fact.claim == "within"
+
+
+def test_fibre_only_told_when_low():
+    low = [day(i, fibre=("14", "18")) for i in range(3)]
+    (fact,) = facts_for(evaluate_week(WEEK, low, VERIFIED), "fibre_vs_target")
+    assert (fact.claim, fact.values["target"], fact.card_id) == ("below", "30", "anses_fibre")
+    assert "the ANSES reference of 30 g" in fact.message
+    enough = [day(i, fibre=("35", "40")) for i in range(3)]
+    assert facts_for(evaluate_week(WEEK, enough, VERIFIED), "fibre_vs_target") == []
+
+
+def test_saturated_fat_only_told_when_high():
+    # 12% of 2000 kcal at 9 kcal per gram is 26.7 g.
+    high = [day(i, saturated=("35", "38")) for i in range(3)]
+    (fact,) = facts_for(evaluate_week(WEEK, high, VERIFIED), "saturated_fat_vs_limit")
+    assert (fact.claim, fact.values["target"]) == ("above", "27")
+    assert "the ANSES limit of 27 g" in fact.message
+    maybe = [day(i, saturated=("20", "38")) for i in range(3)]
+    (fact,) = facts_for(evaluate_week(WEEK, maybe, VERIFIED), "saturated_fat_vs_limit")
     assert fact.claim == "cannot_tell"
+    assert facts_for(evaluate_week(WEEK, [day(i) for i in range(3)], VERIFIED),
+                     "saturated_fat_vs_limit") == []
 
 
 def test_unverified_card_gives_recorded_fact_wording_only():
-    days = [day(0), day(1, sugars=("86", "90")), day(2, salt=("7", "8"))]
+    days = [day(0), day(1, sugars=("126", "130")), day(2, salt=("7", "8"))]
     facts = evaluate_week(WEEK, days, UNVERIFIED)
     sugar = facts_for(facts, "sugars_daily")[0]
     assert sugar.card_id is None
     assert sugar.message.startswith(
-        "Your recorded total sugars (a proxy) reached at least 86 g on Tue 13 Oct."
+        "Your recorded sugars (milk sugars not counted) reached at least 126 g on Tue 13 Oct."
     )
     for f in facts:
         assert "guideline" not in f.message.lower()
         assert "WHO" not in f.message
+        assert "ANSES" not in f.message
     verified = facts_for(evaluate_week(WEEK, days, VERIFIED), "salt_daily")[0]
     assert verified.card_id == "who_salt"
     assert "Your recorded values exceed" in verified.message
@@ -168,14 +220,21 @@ def test_period_message_names_missing_days():
 
 
 def test_sugar_threshold_compared_unrounded():
-    # 2150 kcal x 0.10 / 4 = 53.75 g; 53.9 g must not read as within.
-    days = [day(i, target_kcal=2150) for i in range(2)]
-    days.append(day(2, target_kcal=2150, sugars=("53.9", "53.9")))
+    days = [day(0), day(1), day(2, sugars=("100.2", "100.2"))]
     (fact,) = [f for f in evaluate_week(WEEK, days, VERIFIED) if f.rule == "sugars_daily"]
     assert fact.claim == "exceeds"
-    assert fact.values["threshold"] == "53.75"
-    assert "53.75 g" in fact.message
-    assert "at least 53.9 g recorded" in fact.message
+    assert "at least 100.2 g recorded" in fact.message
+
+
+def test_daily_amounts_are_told_with_one_decimal_at_most():
+    over = [day(0, sugars=("106.6567", "120")), day(1, sugars=("101.29", "120")), day(2)]
+    (fact,) = [f for f in evaluate_week(WEEK, over, UNVERIFIED) if f.rule == "sugars_daily"]
+    assert fact.message == (
+        "Your recorded sugars (milk sugars not counted) went over 100 g on 2 of 3 days; "
+        "the highest day was Mon 12 Oct, with at least 106.6 g.")
+    under = [day(i, sugars=("40", "50.1234")) for i in range(3)]
+    (fact,) = [f for f in evaluate_week(WEEK, under, UNVERIFIED) if f.rule == "sugars_daily"]
+    assert "at most 50.2 g" in fact.message
 
 
 def test_highest_day_named_when_several_exceed():

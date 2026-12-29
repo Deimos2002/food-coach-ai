@@ -36,6 +36,7 @@ function baseFact(overrides: Partial<Fact> = {}): Fact {
 
 function weekResponse(overrides: Partial<WeekResponse> = {}): WeekResponse {
   return {
+    guide: { source_url: 'https://www.mangerbouger.fr', lines: [] },
     fact_sheet: {
       schema_version: 1,
       week: WEEK,

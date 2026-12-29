@@ -1,20 +1,28 @@
-.coach-week-nav { display: flex; align-items: center; gap: 4px; }
+.week-header { display: flex; align-items: center; min-height: 52px; padding-right: 44px; }
+.week-header nav { display: flex; align-items: center; margin-left: -14px; font-size: 18px; font-weight: 660; }
+.week-header .ui-button { min-width: 44px; padding-inline: 4px; color: var(--ink); font-size: 22px; }
+.week-sentence { margin-top: 8px; }
+.week-sentence:empty { min-height: 2.28em; }
 .coach-error { display: grid; justify-items: start; gap: 16px; margin-top: 18px; }
-.week-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 24px 32px; margin: 40px 0 0; }
-.week-figures dt, .week-figures dd { margin: 0; color: var(--muted); }
-.week-figures dd { font-size: 14px; }
-.week-figures strong { display: block; white-space: nowrap; margin-bottom: 2px; color: var(--text-h); font-size: 27px; font-weight: 600; font-stretch: 125%; letter-spacing: -.02em; line-height: 1.35; }
-.week-coverage { margin-top: 28px; color: var(--muted); font-size: 14px; }
 
-.coach-review { display: grid; justify-items: start; gap: 16px; overflow-wrap: anywhere; }
-.coach-review > h2 { margin: 0; }
-.coach-review > p { color: var(--muted); }
-.ui-card.coach-suggestion { width: 100%; padding: 24px 0 12px; animation: page-in 480ms var(--ease) backwards; }
-.coach-suggestion:nth-of-type(2) { animation-delay: 70ms; }
-.coach-suggestion:nth-of-type(3) { animation-delay: 140ms; }
-.coach-suggestion h3 { margin: 0 0 8px; font-size: 21px; line-height: 1.25; }
-.coach-suggestion summary { width: fit-content; color: var(--why); }
-.coach-suggestion details ul { margin: 0 0 12px; padding: 0; list-style: none; color: var(--muted); font-size: 15px; }
-.coach-suggestion details li { padding-block: 8px; border-top: 1px solid var(--border); }
-.coach-feedback { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.coach-suggestion > [role="status"] { margin-top: 10px; color: var(--muted); }
+.week-figures { margin-top: 10px; }
+.week-figures > summary { width: fit-content; color: var(--soft); font-size: 15px; text-decoration: underline; text-underline-offset: 4px; }
+.week-figures dl { margin: 0; }
+.week-figures dl > div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; padding-block: 8px; border-top: 1px solid var(--weft); font-size: 15px; }
+.week-figures dd { margin: 0; color: var(--soft); }
+.week-figures strong { color: var(--ink); font-weight: 640; }
+
+.week-swaps { margin-top: 28px; }
+.week-swaps ul { list-style: none; margin: 0 0 14px; padding: 0; }
+.week-swaps li { padding-block: 10px; border-top: 1px solid var(--weft); }
+.week-swaps li p + p, .week-swaps > p { color: var(--soft); font-size: 15px; }
+.week-swaps .chip { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 10px; background: var(--weft); font-size: 13px; }
+.week-swaps .ui-button { margin-top: 10px; }
+.week-plates { margin-top: 34px; }
+@media (min-width: 960px) {
+  .week-header { padding-right: 0; }
+  /* The plates come last on a phone and sit under the goals here. */
+  .week-page { grid-template-rows: auto 1fr; }
+  .week-page > .side { grid-area: 1 / 2 / span 2; }
+  .week-page > .week-plates { grid-column: 1; }
+}

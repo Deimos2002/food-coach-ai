@@ -1,68 +1,63 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { ApiError, generateCoachReview, getCoachReview, sendCoachFeedback } from '../../lib/api'
-import { formatDec } from '../../lib/format'
+import { ApiError, generateCoachReview, getCoachReview } from '../../lib/api'
 import type { CoachFeedbackValue, CoachResponse, CoachReview, CoachSuggestion } from '../../lib/types'
-
 import { Button } from '../../ui/Button'
-import { Card } from '../../ui/Card'
 import { Pill } from '../../ui/Pill'
-import './CoachPage.css'
+import { AdviceFigure } from './AdviceFigure'
+import './CoachCard.css'
+import { useAnswer } from './useAnswer'
 
-const FEEDBACK: [CoachFeedbackValue, string][] = [['up', 'Helpful'], ['down', 'Not helpful'], ['will_try', "I'll try this"]]
+const ANSWERS: [CoachFeedbackValue, string][] = [['will_try', "I'll try this"], ['up', 'Helpful'], ['down', 'Not for me']]
+const NOTED: Record<CoachFeedbackValue, string> = {
+  will_try: 'Noted. It stays on Today as a reminder.', up: 'Noted.', down: "Noted. It won't show on Today.",
+}
+const shortDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })
 
-function Suggestion({ suggestion, review, index }: {
-  suggestion: CoachSuggestion; review: CoachReview; index: number
-}) {
-  const feedback = useMutation({
-    mutationFn: (value: CoachFeedbackValue) => sendCoachFeedback(review.id, index, value),
-  })
+function Advice({ suggestion, review, index }: { suggestion: CoachSuggestion; review: CoachReview; index: number }) {
+  const answer = useAnswer(review)
+  const said = answer.variables && answer.isSuccess ? answer.variables.value : review.feedback?.[index]
   const facts = review.fact_sheet.facts.filter((fact) => suggestion.fact_ids.includes(fact.id))
-  const swaps = review.fact_sheet.facts.flatMap((fact) => fact.swaps)
-    .filter((swap) => suggestion.swap_ids.includes(swap.id))
   return (
-    <Card as="article" className="coach-suggestion">
+    <article className="advice">
       <h3>{suggestion.title}</h3>
       <p>{suggestion.body}</p>
+      <AdviceFigure suggestion={suggestion} sheet={review.fact_sheet} />
+      <div role="group" aria-label={`Your answer: ${suggestion.title}`} className="advice-answers">
+        {ANSWERS.map(([value, label]) => <Pill key={value} selected={said === value}
+          onClick={() => { if (!answer.isPending) answer.mutate({ index, value }) }}>{label}</Pill>)}
+      </div>
+      {answer.isSuccess && said && <p role="status" className="soft">{NOTED[said]}</p>}
+      {answer.error && <p role="alert">{answer.error.message}</p>}
       <details>
         <summary>Why this?</summary>
-        <ul aria-label="Cited facts">
+        <ul aria-label="Figures behind it">
           {facts.map((fact) => <li key={fact.id}>
             <p>{fact.message}</p>
-            <p>Days: {fact.days.join(', ') || '?'}</p>
-            {fact.unknown_for.length > 0 && <p>Unknown for: {fact.unknown_for.join(', ')}</p>}
+            {fact.days.length > 0 && <p>From {fact.days.map(shortDay).join(', ')}.</p>}
+            {fact.unknown_for.length > 0 && <p>Not known for: {fact.unknown_for.join(', ')}</p>}
             {fact.additions_undeclared.length > 0 &&
-              <p>Cooking additions not declared: {fact.additions_undeclared.join(', ')}</p>}
+              <p>Logged without the salt or fat used in cooking: {fact.additions_undeclared.join(', ')}</p>}
           </li>)}
         </ul>
-        {swaps.length > 0 && <ul aria-label="Cited swaps">
-          {swaps.map((swap) => <li key={swap.id}>
-            <p>{swap.name}</p>
-            <p>Catalogue values: {formatDec(swap.values.from_lower)} → {formatDec(swap.values.to_upper)} {swap.values.unit}</p>
-          </li>)}
-        </ul>}
         {suggestion.sources && suggestion.sources.length > 0 && <ul aria-label="Sources">
           {suggestion.sources.map((source) => <li key={`${source.url}:${source.locator}`}>
             <a href={source.url} target="_blank" rel="noreferrer">{source.title}</a> ({source.locator})
           </li>)}
         </ul>}
       </details>
-      <div role="group" aria-label={`Feedback: ${suggestion.title}`} className="coach-feedback">
-        {FEEDBACK.map(([value, label]) => <Pill key={value} selected={feedback.isSuccess && feedback.variables === value}
-          onClick={() => { if (!feedback.isPending) feedback.mutate(value) }}>{label}</Pill>)}
-      </div>
-      {feedback.isSuccess && <p role="status">Thanks for your feedback</p>}
-      {feedback.error && <p role="alert">{feedback.error.message}</p>}
-    </Card>
+    </article>
   )
 }
 
 export interface CoachCardProps {
   isoWeek: string
   completeDays: number
+  /** Offered while this week has too few complete days. */
+  onLastWeek?: () => void
 }
 
-function WeekCoach({ isoWeek, completeDays }: CoachCardProps) {
+function WeekCoach({ isoWeek, completeDays, onLastWeek }: CoachCardProps) {
   const cache = useQueryClient()
   const [regenerateBlocked, setRegenerateBlocked] = useState(false)
   const key = ['coach', isoWeek]
@@ -95,32 +90,29 @@ function WeekCoach({ isoWeek, completeDays }: CoachCardProps) {
   const limited = regenerateBlocked || (review !== null && review.generation_no >= 2)
   const error = query.error ?? (regenerateBlocked ? null : generate.error)
   return (
-    <section aria-label="Weekly coach" className="coach-review">
-      <h2>Weekly coach</h2>
-      {insufficient ? <p>At least 3 complete days are needed for suggestions; this week has {count} complete days.</p> : <>
-        {query.isPending && <p role="status">Loading coach review…</p>}
+    <section aria-label="Your coach" className="coach">
+      <h2>Your coach</h2>
+      {insufficient ? <>
+        <p>Your coach needs 3 complete days to say something useful. This week has {count}.</p>
+        {onLastWeek && <Button variant="secondary" onClick={onLastWeek}>Go to last week</Button>}
+      </> : <>
+        {query.isLoading && <p role="status">Loading…</p>}
         {error && <p role="alert">{error.message}</p>}
-        {query.isError && <Button onClick={() => void query.refetch()}>Retry loading review</Button>}
-        {(response?.status === 'nothing_to_suggest' || response?.status === 'unavailable') &&
+        {query.isError && <Button variant="secondary" onClick={() => void query.refetch()}>Try again</Button>}
+        {(response?.status === 'nothing_to_suggest' || response?.status === 'unavailable') && !busy &&
           <p role="note">{response.message}</p>}
-        {busy && <>
-          <p role="status" aria-label="Generating suggestions">
-            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20">
-              <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="35 15">
-                <animateTransform attributeName="transform" type="rotate" from="0 10 10" to="360 10 10" dur="1s" repeatCount="indefinite" />
-              </circle>
-            </svg>{' '}Generating suggestions…
-          </p>
-          <Button disabled>Generating…</Button>
+        {busy && <p role="status" className="coach-busy">Reading your week. This takes up to a minute.</p>}
+        {!busy && response === null && <>
+          <p>An AI reads this week's foods and figures and says what to change first. Your food rules and allergies are not sent.</p>
+          <Button onClick={() => generate.mutate(false)}>Ask your coach</Button>
         </>}
-        {!busy && response === null &&
-          <Button onClick={() => generate.mutate(false)}>Get this week's suggestions</Button>}
         {review?.suggestions.map((suggestion, index) => (
-          <Suggestion key={`${review.id}:${index}`} suggestion={suggestion} review={review} index={index} />
+          <Advice key={`${review.id}:${index}`} suggestion={suggestion} review={review} index={index} />
         ))}
-        {!busy && review && (response?.status === 'ok' || response?.status === 'unavailable') && !limited &&
-          <Button onClick={() => generate.mutate(true)}>Regenerate</Button>}
-        {limited && <p>Already regenerated this week</p>}
+        {review?.source === 'llm' && <p className="soft">Written by AI from your log on {new Date(review.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}. Its numbers were checked against your figures.</p>}
+        {!busy && (response?.status === 'ok' || response?.status === 'unavailable') && !limited &&
+          <Button variant="secondary" onClick={() => generate.mutate(true)}>Ask again</Button>}
+        {limited && <p className="soft">You have asked twice, the most for one week.</p>}
       </>}
     </section>
   )

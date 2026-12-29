@@ -124,6 +124,7 @@ _PURGE: list[tuple[str, str]] = [
     ("idempotency_key", "DELETE FROM idempotency_key"),
     ("weight_entry", "DELETE FROM weight_entry WHERE data_generation < :g"),
     ("profile", "DELETE FROM profile WHERE data_generation < :g"),
+    ("food_rules", "DELETE FROM food_rules WHERE data_generation < :g"),
     (
         "saved_meal_item",
         (
@@ -138,7 +139,8 @@ _PURGE: list[tuple[str, str]] = [
         f"DELETE FROM alias WHERE data_generation < :g OR product_id IN ({_DOOMED_PRODUCTS})",
     ),
     ("nutrient_override", f"DELETE FROM nutrient_override WHERE id IN ({_DOOMED_OVERRIDES})"),
-    # Cascades to source_record, profile_revision, nutrient_value, portion, product_state.
+    # Cascades to source_record, profile_revision, nutrient_value, portion, product_state,
+    # product_info.
     ("product", "DELETE FROM product WHERE owner = 'user' AND data_generation < :g"),
 ]
 
@@ -157,6 +159,7 @@ _GENERATION_TABLES = (
     "day",
     "weight_entry",
     "profile",
+    "food_rules",
     "saved_meal",
     "alias",
     "nutrient_override",
@@ -184,7 +187,9 @@ _ORPHAN_CHECKS: dict[str, str] = {
     **{
         f"{t}_orphan": f"SELECT count(*) FROM {t} c WHERE NOT EXISTS "
         "(SELECT 1 FROM product p WHERE p.id = c.product_id)"
-        for t in ("source_record", "profile_revision", "portion", "product_state")
+        for t in (
+            "source_record", "profile_revision", "portion", "product_state", "product_info"
+        )
     },
     "llm_call_orphan_review": "SELECT count(*) FROM llm_call l WHERE l.review_id IS NOT NULL "
     "AND NOT EXISTS (SELECT 1 FROM coach_review r WHERE r.id = l.review_id)",
@@ -278,6 +283,11 @@ _EXPORT: list[tuple[str, str]] = [
     ("days", "SELECT * FROM day ORDER BY day"),
     ("weights", "SELECT * FROM weight_entry ORDER BY day"),
     ("profile", "SELECT * FROM profile"),
+    ("food_rules", "SELECT * FROM food_rules"),
+    (
+        "product_info",
+        f"SELECT * FROM product_info WHERE product_id IN ({_USER_PRODUCTS}) ORDER BY product_id",
+    ),
     ("saved_meals", "SELECT * FROM saved_meal ORDER BY id"),
     ("saved_meal_items", "SELECT * FROM saved_meal_item ORDER BY id"),
     ("aliases", "SELECT * FROM alias ORDER BY id"),

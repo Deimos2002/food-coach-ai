@@ -1,12 +1,13 @@
 import './AddPage.css'
 import { Button } from '../../ui/Button'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
-import { addItem, getMealTemplate } from '../../lib/api'
-import { formatRange, scaledTotal } from '../../lib/format'
-import { newKey } from '../../lib/idempotency'
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { getMealTemplate } from '../../lib/api'
+import { formatRange, scaledGrams, scaledTotal } from '../../lib/format'
+import { RuleNote } from '../rules/RuleNote'
 import type { AddedItem } from './AddedTray'
-import type { IsoDay, MealTemplate, Nutrient } from '../../lib/types'
+import type { Dec, IsoDay, MealTemplate, Nutrient } from '../../lib/types'
+import { useAddAll } from './useAddAll'
 
 const SHOWN: [Nutrient, string, string][] = [
   ['energy_kcal', 'Energy', 'kcal'],
@@ -26,9 +27,12 @@ export function MealTemplateSheet({
   onClose,
   onBack,
   onAdded,
+  scale = '1',
   panel = false,
 }: {
   panel?: boolean
+  /** Size of the serving the grams start from. */
+  scale?: Dec
   templateId: number
   mealId: number
   day: IsoDay
@@ -48,56 +52,19 @@ export function MealTemplateSheet({
         </Button>
       </div>
       {q.error && <p role="alert">{q.error.message}</p>}
-      {q.data && <Body t={q.data} mealId={mealId} day={day} onClose={onClose} onAdded={onAdded} />}
+      {q.data && <Body t={q.data} scale={scale} mealId={mealId} day={day} onClose={onClose} onAdded={onAdded} />}
     </div>
   )
 }
 
-function Body({ t, mealId, day, onClose, onAdded }: { t: MealTemplate; mealId: number; day: IsoDay; onClose: () => void; onAdded?: (item: AddedItem) => void }) {
-  const qc = useQueryClient()
-  const [grams, setGrams] = useState<string[]>(() => t.items.map((i) => i.grams))
+function Body({ t, scale, mealId, day, onClose, onAdded }: { t: MealTemplate; scale: Dec; mealId: number; day: IsoDay; onClose: () => void; onAdded?: (item: AddedItem) => void }) {
+  const [grams, setGrams] = useState<string[]>(() => t.items.map((i) => scaledGrams(i.grams, scale)))
   const [removed, setRemoved] = useState<Set<number>>(new Set())
-  const [added, setAdded] = useState<Set<number>>(new Set())
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  // One key per ingredient and grams value: a retry after a partial failure re-sends the same
-  // keys, so ingredients already added are not added twice.
-  const keys = useRef(new Map<string, string>())
+  const { add, added, busy, error } = useAddAll({ mealId, day, onAdded, onDone: onClose })
   const dish = t.name_en ?? t.name
 
   const rows = t.items.map((item, i) => ({ item, i })).filter(({ i }) => !removed.has(i))
   const ok = rows.length > 0 && rows.every(({ i }) => validGrams(grams[i]!))
-
-  const add = async () => {
-    setBusy(true)
-    setError(null)
-    let done = added.size
-    try {
-      for (const { item, i } of rows) {
-        if (added.has(i)) continue
-        const k = `${i}:${toDec(grams[i]!)}`
-        if (!keys.current.has(k)) keys.current.set(k, newKey())
-        const result = await addItem(
-          mealId,
-          { product_id: item.product_id, amount: toDec(grams[i]!), unit: 'g', quantity_source: 'user_estimate', dish },
-          keys.current.get(k)!,
-        )
-        onAdded?.({ ...result, name: `${dish}: ${item.name_en ?? item.name}` })
-        done++
-        setAdded((a) => new Set(a).add(i))
-      }
-      onClose()
-    } catch (e) {
-      setError(`Added ${done} of ${rows.length} ingredients: ${e instanceof Error ? e.message : 'could not add'}`)
-      setBusy(false)
-    } finally {
-      // Show whatever was added, even when a later POST failed.
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: ['day', day] }),
-        qc.invalidateQueries({ queryKey: ['recent'] }),
-      ])
-    }
-  }
 
   const untouched = removed.size === 0 && t.items.every((item, i) => grams[i] === item.grams)
 
@@ -108,6 +75,7 @@ function Body({ t, mealId, day, onClose, onAdded }: { t: MealTemplate; mealId: n
         {t.chain && <span className="chip">{t.chain}</span>}
         {t.estimate && <span className="chip">Estimate</span>}
       </div>
+      <RuleNote rules={t.rules} />
       <ul aria-label="Ingredients">
         {rows.map(({ item, i }) => (
           <li key={i}>
@@ -117,12 +85,12 @@ function Body({ t, mealId, day, onClose, onAdded }: { t: MealTemplate; mealId: n
               inputMode="decimal"
               aria-label={`Grams of ${item.name_en ?? item.name}`}
               value={grams[i]}
-              disabled={added.has(i)}
+              disabled={added.has(String(i))}
               onChange={(e) => setGrams((g) => g.map((v, j) => (j === i ? e.target.value : v)))}
 
             />{' '}
             g{' '}
-            {added.has(i) ? (
+            {added.has(String(i)) ? (
               <span>Added</span>
             ) : (
             <Button variant="secondary"
@@ -155,7 +123,11 @@ function Body({ t, mealId, day, onClose, onAdded }: { t: MealTemplate; mealId: n
         })}
       </p>
       {error && <p role="alert">{error}</p>}
-      <Button variant="secondary" type="button" disabled={busy || !ok} onClick={add}>
+      <Button variant="secondary" type="button" disabled={busy || !ok} onClick={() => void add(rows.map(({ item, i }) => ({
+        id: String(i),
+        name: `${dish}: ${item.name_en ?? item.name}`,
+        payload: { product_id: item.product_id, amount: toDec(grams[i]!), unit: 'g', quantity_source: 'user_estimate', dish },
+      })))}>
         Add
       </Button>
     </div>

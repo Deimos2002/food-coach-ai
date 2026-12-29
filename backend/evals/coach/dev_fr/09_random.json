@@ -1,0 +1,434 @@
+{
+  "coverage": "7 complete days.",
+  "days_included": [
+    "2026-11-23",
+    "2026-11-24",
+    "2026-11-25",
+    "2026-11-26",
+    "2026-11-27",
+    "2026-11-28",
+    "2026-11-29"
+  ],
+  "days_missing": [],
+  "facts": [
+    {
+      "additions_undeclared": [],
+      "card_id": null,
+      "claim": "below",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C1",
+          "name": "Pâtes au saumon",
+          "recorded": [
+            "4816",
+            "4816"
+          ],
+          "share": [
+            "0.40",
+            "0.40"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C2",
+          "name": "Moelleux chocolat Doucelin",
+          "recorded": [
+            "2737",
+            "2737"
+          ],
+          "share": [
+            "0.23",
+            "0.23"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C3",
+          "name": "Tomme Fruitelle",
+          "recorded": [
+            "1449",
+            "1449"
+          ],
+          "share": [
+            "0.12",
+            "0.12"
+          ]
+        }
+      ],
+      "days": [
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29"
+      ],
+      "id": "F1",
+      "message": "Based on your completed log, your recorded energy averaged 1727 kcal a day over 7 complete days, below your target of 2000 kcal.",
+      "rule": "energy_vs_target",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "recorded_lower": "1727",
+        "recorded_upper": "1727",
+        "target": "2000",
+        "unit": "kcal"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": null,
+      "claim": "below",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C4",
+          "name": "Pâtes au saumon",
+          "recorded": [
+            "231",
+            "231"
+          ],
+          "share": [
+            "0.54",
+            "0.54"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C5",
+          "name": "Tomme Fruitelle",
+          "recorded": [
+            "91",
+            "91"
+          ],
+          "share": [
+            "0.21",
+            "0.21"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C6",
+          "name": "Moelleux chocolat Doucelin",
+          "recorded": [
+            "35",
+            "35"
+          ],
+          "share": [
+            "0.08",
+            "0.08"
+          ]
+        }
+      ],
+      "days": [
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29"
+      ],
+      "id": "F2",
+      "message": "Based on your completed log, your recorded protein averaged 61 g a day over 7 complete days, below your target of 120 g.",
+      "rule": "protein_vs_target",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "recorded_lower": "61",
+        "recorded_upper": "61",
+        "target": "120",
+        "unit": "g"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": "anses_fibre",
+      "claim": "below",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C7",
+          "name": "Pâtes au saumon",
+          "recorded": [
+            "30.8",
+            "30.8"
+          ],
+          "share": [
+            "0.31",
+            "0.31"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C8",
+          "name": "Pommes",
+          "recorded": [
+            "28.7",
+            "28.7"
+          ],
+          "share": [
+            "0.29",
+            "0.29"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C9",
+          "name": "Velouté de légumes Potagelle",
+          "recorded": [
+            "26.6",
+            "26.6"
+          ],
+          "share": [
+            "0.27",
+            "0.27"
+          ]
+        }
+      ],
+      "days": [
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29"
+      ],
+      "id": "F3",
+      "message": "Based on your completed log, your recorded fibre averaged 14-15 g a day over 7 complete days, below the ANSES reference of 30 g.",
+      "rule": "fibre_vs_target",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "recorded_lower": "14",
+        "recorded_upper": "15",
+        "target": "30",
+        "unit": "g"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": "anses_sugars",
+      "claim": "exceeds",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C10",
+          "name": "Moelleux chocolat Doucelin",
+          "recorded": [
+            "231",
+            "231"
+          ],
+          "share": [
+            "0.32",
+            "0.32"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C11",
+          "name": "Thé glacé pêche Valclair",
+          "recorded": [
+            "217",
+            "217"
+          ],
+          "share": [
+            "0.30",
+            "0.30"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C12",
+          "name": "Pommes",
+          "recorded": [
+            "154",
+            "154"
+          ],
+          "share": [
+            "0.22",
+            "0.22"
+          ]
+        }
+      ],
+      "days": [
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29"
+      ],
+      "id": "F4",
+      "message": "Your recorded values exceed the ANSES sugars (milk sugars not counted) guideline of 100 g every day; the highest day was Mon 23 Nov, with at least 102 g recorded.",
+      "rule": "sugars_daily",
+      "swaps": [
+        {
+          "for": "C10",
+          "id": "S1",
+          "name": "Moelleux chocolat Doucelin Allégé",
+          "values": {
+            "basis": "catalogue_per_100",
+            "from_lower": "33",
+            "to_upper": "16.5",
+            "unit": "g/100g"
+          }
+        }
+      ],
+      "unknown_for": [],
+      "values": {
+        "days_exceeding": "7",
+        "recorded_lower": "102",
+        "threshold": "100",
+        "unit": "g"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": "who_salt",
+      "claim": "exceeds",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C13",
+          "name": "Velouté de légumes Potagelle",
+          "recorded": [
+            "19.6",
+            "19.6"
+          ],
+          "share": [
+            "0.47",
+            "0.47"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C14",
+          "name": "Pâtes au saumon",
+          "recorded": [
+            "12.6",
+            "12.6"
+          ],
+          "share": [
+            "0.31",
+            "0.31"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C15",
+          "name": "Tomme Fruitelle",
+          "recorded": [
+            "6.3",
+            "6.3"
+          ],
+          "share": [
+            "0.15",
+            "0.15"
+          ]
+        }
+      ],
+      "days": [
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29"
+      ],
+      "id": "F5",
+      "message": "Your recorded values exceed the WHO salt guideline of 5 g every day; the highest day was Mon 23 Nov, with at least 5.9 g recorded.",
+      "rule": "salt_daily",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "days_exceeding": "7",
+        "recorded_lower": "5.9",
+        "threshold": "5",
+        "unit": "g"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": "anses_saturated_fat",
+      "claim": "above",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C16",
+          "name": "Moelleux chocolat Doucelin",
+          "recorded": [
+            "88.9",
+            "88.9"
+          ],
+          "share": [
+            "0.39",
+            "0.39"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C17",
+          "name": "Tomme Fruitelle",
+          "recorded": [
+            "77",
+            "77"
+          ],
+          "share": [
+            "0.34",
+            "0.34"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C18",
+          "name": "Pâtes au saumon",
+          "recorded": [
+            "46.9",
+            "46.9"
+          ],
+          "share": [
+            "0.21",
+            "0.21"
+          ]
+        }
+      ],
+      "days": [
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29"
+      ],
+      "id": "F6",
+      "message": "Based on your completed log, your recorded saturated fat averaged 32-33 g a day over 7 complete days, above the ANSES limit of 27 g.",
+      "rule": "saturated_fat_vs_limit",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "recorded_lower": "32",
+        "recorded_upper": "33",
+        "target": "27",
+        "unit": "g"
+      }
+    }
+  ],
+  "goal": {
+    "pace_pct_per_week": "0.5",
+    "type": "maintain"
+  },
+  "hash": "6e14cca466c394daa84d58c0ccd0cbbae0d707e98cd7d44f62ba40ccd7bec057",
+  "schema_version": 1,
+  "trend": {
+    "kg_end": "89.6",
+    "kg_start": "89.3"
+  },
+  "week": "2026-W48"
+}

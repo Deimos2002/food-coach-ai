@@ -7,7 +7,7 @@ text, cosine over stored embeddings, fused by reciprocal rank. Without a query e
 
 For each problem in a week the coach is shown the best passages as ``knowledge`` entries
 (K1, K2, ...). It may only use passages without medical wording (``coach_safe``), and a
-sugars or salt fact gets passages only when its guideline card is verified (A37).
+sugars, salt, fibre or saturated fat fact gets passages only when its guideline card is verified (A37).
 """
 
 from __future__ import annotations
@@ -119,6 +119,8 @@ _QUERY = {
     ("salt_daily", "exceeds"): "how to reduce salt and sodium in food and cooking",
     ("energy_vs_target", "above"): "energy balance: fats, portion sizes and energy-dense foods",
     ("protein_vs_target", "below"): "protein foods: pulses, nuts, fish, eggs, dairy and meat",
+    ("fibre_vs_target", "below"): "fibre: wholegrains, vegetables, fruit, pulses and nuts",
+    ("saturated_fat_vs_limit", "above"): "how to reduce saturated fat: butter, cheese, fatty meat",
 }
 
 
@@ -130,7 +132,7 @@ def queries(view: dict[str, Any]) -> dict[str, str]:
         base = _QUERY.get((fact.get("rule"), fact.get("claim")))
         if base is None:
             continue
-        if fact["rule"] in ("sugars_daily", "salt_daily") and not fact.get("card_id"):
+        if not fact["rule"].startswith(("energy", "protein")) and not fact.get("card_id"):
             continue  # A37: no guideline material for an unverified card
         if fact["rule"] == "energy_vs_target" and goal == "gain":
             continue

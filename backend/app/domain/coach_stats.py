@@ -17,7 +17,9 @@ from typing import Any
 
 _WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 _DAILY_RULES = ("sugars_daily", "salt_daily")
-_AVERAGE_RULES = ("energy_vs_target", "protein_vs_target")
+_AVERAGE_RULES = (
+    "energy_vs_target", "protein_vs_target", "fibre_vs_target", "saturated_fat_vs_limit",
+)
 
 
 def _dec(value: Any) -> Decimal | None:

@@ -1,25 +1,20 @@
-import { Button } from '../../ui/Button'
-import { formatQuantity, formatRange } from '../../lib/format'
+import { formatQuantity } from '../../lib/format'
 import type { ItemView } from '../../lib/types'
+import { FoodMark } from './Plate'
 
 export interface ItemRowProps {
   item: ItemView
   onEdit?: (item: ItemView) => void
 }
 
+/** One logged food; the whole row opens it for a change. */
 export function ItemRow({ item, onEdit }: ItemRowProps) {
-  const e = item.nutrients.energy_kcal
-  const energy = e ? formatRange(e.lower, e.upper, 'kcal') : '?'
   const merged = item.requested_product_id !== item.resolved_product_id
+  const content = <><FoodMark family={item.family} group={item.group} name={item.name} /><span>{item.name}</span> <span>{formatQuantity(item.quantity)}</span></>
   return (
     <li className="item-row">
-      <span>{item.name}</span> <span>{formatQuantity(item.quantity)}</span> <span>{energy}</span>
+      {onEdit ? <button type="button" title="Change or remove" onClick={() => onEdit(item)}>{content}</button> : <div>{content}</div>}
       {merged && <span role="status">product since merged / updated</span>}
-      {onEdit && (
-        <Button variant="ghost" type="button" aria-label="Edit" title={`Edit ${item.name}`} onClick={() => onEdit(item)}>
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z" /></svg>
-        </Button>
-      )}
     </li>
   )
 }

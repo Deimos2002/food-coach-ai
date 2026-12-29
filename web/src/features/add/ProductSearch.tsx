@@ -1,11 +1,14 @@
 import { Button } from '../../ui/Button'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { recentItems, search, listSavedMeals } from '../../lib/api'
+import { recentItems, search, listSavedMeals, parseSentence } from '../../lib/api'
 import { Tabs } from '../../ui/Tabs'
 import { formatDec, formatRange, scaledTotal } from '../../lib/format'
 import type { Dec, IsoDay, Portion, Unit } from '../../lib/types'
+import type { AddedItem } from './AddedTray'
+import { ScanFood } from './ScanFood'
+import { SentenceMeal } from './SentenceMeal'
 
 /** What the quantity form needs about the picked product. */
 export interface PickedProduct {
@@ -34,6 +37,10 @@ function useDebounced(value: string, ms: number): string {
   return debounced
 }
 
+/** Worth reading as a sentence: several words, or an amount. */
+const MAY_BE_SENTENCE = /\d|\S\s+\S|,/
+const STARTS_WITH_AMOUNT = /^(\d|(une?|deux|trois|quatre|demie?|an?|one|two|three|four|half)\s)/i
+
 const shownName = (r: { name: string; name_en?: string | null }) => r.name_en ?? r.name
 
 /** The French name, shown small beside an English display name. */
@@ -47,8 +54,12 @@ export function ProductSearch({
   day,
   onQuickAdd,
   onPickSaved,
+  onAdded,
   busy,
+  scan = false,
 }: {
+  /** Opens on the camera. */
+  scan?: boolean
   onPick: (p: PickedProduct) => void
   /** A meal-template result was picked. */
   onPickMeal?: (templateId: number) => void
@@ -56,6 +67,8 @@ export function ProductSearch({
   mealId?: number
   onQuickAdd?: (p: PickedProduct, amount: Dec, source: 'label_portion' | 'user_estimate') => void
   onPickSaved?: (id: number) => void
+  /** Turns on scanning and typed sentences: called for each food they add. */
+  onAdded?: (item: AddedItem) => void
   busy?: boolean
   day?: IsoDay
 }) {
@@ -71,6 +84,17 @@ export function ProductSearch({
     queryFn: () => search(term),
     enabled: term.length >= 2,
   })
+  const input = useRef<HTMLInputElement>(null)
+  const [scanning, setScanning] = useState(scan)
+  const reads = onAdded !== undefined && mealId !== undefined && day !== undefined
+  const sentence = useQuery({
+    queryKey: ['parse', term],
+    queryFn: () => parseSentence(term),
+    enabled: reads && tab === 'Recent' && MAY_BE_SENTENCE.test(term),
+    retry: false,
+  })
+  const foods = sentence.data ?? []
+  const isSentence = !short && foods.some((food) => food.choices.length > 0) && (foods.length > 1 || STARTS_WITH_AMOUNT.test(term))
   const error = tab === 'Saved' ? saved.error : short && tab === 'Recent' ? recent.error : results.error
 
   const hits = (results.data ?? []).filter((r) => {
@@ -80,23 +104,36 @@ export function ProductSearch({
   })
   const savedMeals = (saved.data ?? []).filter((meal) => meal.name.toLowerCase().includes(q.trim().toLowerCase()))
 
+  if (scanning) {
+    return <ScanFood onClose={() => setScanning(false)} onFound={(p) => onPick({ product_id: p.product_id, name: shownName(p), basis_unit: p.basis_unit, portions: p.portions })} />
+  }
   return (
     <div className="product-search">
       <input
+        ref={input}
         type="search"
         aria-label="Search food"
-        placeholder="Search food"
+        placeholder={reads ? 'Food or whole meal' : 'Search food'}
         value={q}
+        maxLength={500}
         autoFocus
         onChange={(e) => setQ(e.target.value)}
 
       />
+      {reads && !q && <div className="search-help">
+        <Button variant="secondary" onClick={() => setScanning(true)}>Scan a barcode</Button>
+        <span>or type a whole meal: “2 œufs, pain et beurre”</span>
+      </div>}
+      {isSentence && mealId !== undefined && day !== undefined && <SentenceMeal key={term} foods={foods} mealId={mealId} day={day} onAdded={onAdded} onDone={() => {
+        setQ('')
+        input.current?.focus()
+      }} />}
       {error && <p role="alert">{error.message}</p>}
       <Tabs items={['Recent', 'Dishes', 'Fast food', ...(onPickSaved ? ['Saved'] : [])].map((label) => ({ id: label, label }))} value={tab} onChange={setTab} />
       {(recent.isPending && short && tab === 'Recent' || results.isFetching && !short || saved.isPending && tab === 'Saved') && <p role="status">Loading food...</p>}
       {tab === 'Saved' && !saved.isPending && !error && !savedMeals.length && <p>No saved meals found.</p>}
       {short && tab !== 'Saved' && tab !== 'Recent' && <p>Search for a dish or restaurant above.</p>}
-      {!short && tab !== 'Saved' && !results.isFetching && !error && !hits.length && <p>No matches. Try another name or create a product.</p>}
+      {!short && tab !== 'Saved' && !results.isFetching && !error && !hits.length && !isSentence && <p>No matches. Try another name or create a product.</p>}
       {short && tab === 'Recent' && !recent.isPending && !error && !recent.data?.length && <p>Search above to add your first food.</p>}
       {tab === 'Saved' ? <ul aria-label="Saved meals">{savedMeals.map((meal) => <li key={meal.id}><Button variant="secondary" type="button" disabled={busy} onClick={() => onPickSaved?.(meal.id)}>{meal.name}</Button></li>)}</ul> : short && tab === 'Recent' ? (
         <ul aria-label="Recent items">

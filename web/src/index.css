@@ -1,27 +1,49 @@
-/* Instrument look: near-black and white, orange for protein only, yellow for explanations. */
+/* The table look (docs/design/plate-look.md): ink on cloth, and colour only ever means food. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f3f3f4, #0c0c0d);
-  --surface: light-dark(#ffffff, #151517);
-  --text-h: light-dark(#0c0c0d, #ffffff);
-  --text: light-dark(#26262a, #e9e9ea);
-  --muted: light-dark(#5d5d64, #95959b);
-  --text-secondary: var(--muted);
-  --accent: light-dark(#0c0c0d, #ffffff);
-  --accent-on: light-dark(#ffffff, #0c0c0d);
-  --accent-text: var(--text-h);
-  --accent-bg: light-dark(#e4e4e7, #2b2b2f);
-  --protein: light-dark(#d9481c, #ff7d52);
+  --cloth: light-dark(#fffdfb, #1b1413);
+  --weft: light-dark(#f3ebe6, #352825);
+  --weft2: light-dark(#e6d9d2, #463632);
+  --ink: light-dark(#2a1613, #f8efea);
+  --soft: light-dark(#735a53, #b8a29a);
+  --on-ink: light-dark(#ffffff, #2a1613);
+  --main: light-dark(#c63a22, #e8654b);
+  --on-main: light-dark(#ffffff, #240b06);
+  /* The laid table. */
+  --plate: light-dark(#ffffff, #efe6df);
+  --check: light-dark(rgb(214 66 40 / .32), rgb(200 60 40 / .34));
+  --clothbase: light-dark(#ffffff, #2b1512);
+  /* The food colours, checked for colour blindness as a set. */
+  --veg: light-dark(#4f9a35, #3d892a);
+  --seed: light-dark(#e5ab12, #c59520);
+  --fish: light-dark(#2b6cc0, #4687d8);
+  --limit: light-dark(#8f1747, #ab285c);
+  --rest: light-dark(#dccdbd, #b9a897);
+
+  /* What the pages call them. */
+  --bg: var(--cloth);
+  --surface: light-dark(#ffffff, #251c1a);
+  --text-h: var(--ink);
+  --text: var(--ink);
+  --muted: var(--soft);
+  --text-secondary: var(--soft);
+  --accent: var(--main);
+  --accent-on: var(--on-main);
+  --accent-text: var(--ink);
+  --accent-bg: var(--weft);
   --why: light-dark(#7a5600, #f4c552);
   --danger: light-dark(#bb2929, #f79999);
   --danger-on: light-dark(#ffffff, #321414);
-  --border: light-dark(#dcdcdf, #29292c);
-  --track: light-dark(#e4e4e7, #29292c);
-  --bar: light-dark(#c4c4ca, #35353a);
-  --bar-hover: light-dark(#a5a5ad, #55555c);
-  --target: light-dark(#77777e, #85858c);
-  --radius: 4px;
-  --topbar: 72px;
+  --border: var(--weft2);
+  --track: var(--weft);
+  --bar: var(--rest);
+  --bar-hover: light-dark(#c7b4a1, #cdbdae);
+  --target: var(--soft);
+  --radius: 12px;
+  /* Text column: 600px at most, 20px from the edge of a phone. */
+  --gut: max(20px, calc(50vw - 300px));
+  --tabs: calc(58px + env(safe-area-inset-bottom));
+  --log: 54px;
   --ease: cubic-bezier(.22, 1, .36, 1);
   --sans: 'Archivo Variable', system-ui, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
@@ -35,6 +57,7 @@
   font-variant-numeric: tabular-nums;
   interpolate-size: allow-keywords;
 }
+@media (min-width: 960px) { :root { --gut: max(32px, calc(50vw - 548px)); } }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 
@@ -44,10 +67,10 @@ html, body { overflow-x: clip; max-width: 100vw; }
 body { margin: 0; }
 #root { min-height: 100svh; }
 
-h1, h2, h3, h4 { color: var(--text-h); font-stretch: 125%; text-wrap: balance; }
-h1 { font-size: 22px; font-weight: 700; line-height: 1.3; margin: 0; }
-h2 { font-size: 19px; font-weight: 650; line-height: 1.3; margin: 0 0 8px; }
-h3 { font-size: 17px; font-weight: 650; line-height: 1.35; }
+h1, h2, h3, h4 { color: var(--text-h); font-weight: 640; letter-spacing: -.01em; text-wrap: balance; }
+h1 { margin: 0; font-size: clamp(27px, 7.2vw, 38px); font-stretch: 98%; line-height: 1.14; letter-spacing: -.012em; font-variant-numeric: normal; }
+h2 { margin: 0 0 8px; font-size: 20px; line-height: 1.2; }
+h3 { font-size: 17px; line-height: 1.35; }
 p { margin: 0; }
 a { color: var(--accent-text); text-underline-offset: 3px; }
 code { font: 15px/1.35 var(--mono); padding: 4px 8px; border-radius: var(--radius); background: var(--track); color: var(--text-h); }

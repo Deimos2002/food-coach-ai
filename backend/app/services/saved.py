@@ -25,7 +25,7 @@ from app.db.tables import product
 from app.domain.identity import SavedItemRef, Status, resolve
 from app.domain.quantity import QuantitySource, Unit
 from app.services import logging as logging_svc
-from app.services.search import search_text_for
+from app.services.search import refresh_search_text
 
 metadata = sa.MetaData()
 
@@ -140,8 +140,10 @@ def list_saved_meals(conn: Connection) -> list[dict[str, Any]]:
     ]
 
 
-def _basis_of(conn: Connection) -> dict[int, Unit]:
-    rows = conn.execute(sa.select(product.c.id, product.c.basis_unit)).all()
+def _basis_of(conn: Connection, product_ids: set[int]) -> dict[int, Unit]:
+    rows = conn.execute(
+        sa.select(product.c.id, product.c.basis_unit).where(product.c.id.in_(product_ids))
+    ).all()
     return {r.id: Unit(r.basis_unit) for r in rows}
 
 
@@ -166,8 +168,8 @@ def use_saved_meal(
         .order_by(saved_meal_item.c.id)
     ).all()
 
-    states = catalogue.load_states(conn)
-    basis_of = _basis_of(conn)
+    states = catalogue.load_states(conn, moved_only=True)
+    basis_of = _basis_of(conn, {resolve(r.product_id, states).product_id for r in rows})
 
     added: list[int] = []
     blocked: list[dict[str, Any]] = []
@@ -219,25 +221,6 @@ def use_saved_meal(
 # --- Aliases -----------------------------------------------------------------------------
 
 
-def _refresh_search_text(conn: Connection, product_id: int) -> None:
-    row = conn.execute(
-        sa.select(product.c.name, product.c.brand).where(product.c.id == product_id)
-    ).one_or_none()
-    if row is None:
-        return
-    alias_texts = [
-        a
-        for a in conn.execute(
-            sa.select(alias.c.text).where(alias.c.product_id == product_id)
-        ).scalars()
-    ]
-    conn.execute(
-        sa.update(product)
-        .where(product.c.id == product_id)
-        .values(search_text=search_text_for(row.name, row.brand, alias_texts))
-    )
-
-
 def create_alias(conn: Connection, text: str, product_id: int, generation: int) -> int:
     exists = conn.execute(
         sa.select(product.c.id).where(product.c.id == product_id)
@@ -249,7 +232,7 @@ def create_alias(conn: Connection, text: str, product_id: int, generation: int) 
         .values(text=text, product_id=product_id, data_generation=generation)
         .returning(alias.c.id)
     ).scalar_one()
-    _refresh_search_text(conn, product_id)
+    refresh_search_text(conn, [product_id])
     return alias_id
 
 
@@ -268,16 +251,14 @@ def update_alias(conn: Connection, alias_id: int, text: str, product_id: int, ge
         .where(alias.c.id == alias_id)
         .values(text=text, product_id=product_id, data_generation=generation)
     )
-    _refresh_search_text(conn, old_product_id)
-    if old_product_id != product_id:
-        _refresh_search_text(conn, product_id)
+    refresh_search_text(conn, [old_product_id, product_id])
 
 
 def list_aliases(conn: Connection) -> list[dict[str, Any]]:
     rows = conn.execute(
         sa.select(alias.c.id, alias.c.text, alias.c.product_id).order_by(alias.c.id)
     ).all()
-    states = catalogue.load_states(conn)
+    states = catalogue.load_states(conn, moved_only=True)
     out: list[dict[str, Any]] = []
     for r in rows:
         state = states.get(r.product_id)

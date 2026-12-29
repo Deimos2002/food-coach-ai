@@ -1,0 +1,361 @@
+{
+  "coverage": "7 complete days.",
+  "days_included": [
+    "2027-01-25",
+    "2027-01-26",
+    "2027-01-27",
+    "2027-01-28",
+    "2027-01-29",
+    "2027-01-30",
+    "2027-01-31"
+  ],
+  "days_missing": [],
+  "facts": [
+    {
+      "additions_undeclared": [],
+      "card_id": null,
+      "claim": "above",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C1",
+          "name": "Pizza chèvre miel Bellaforno",
+          "recorded": [
+            "4095",
+            "4095"
+          ],
+          "share": [
+            "0.24",
+            "0.24"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C2",
+          "name": "Riz au thon",
+          "recorded": [
+            "3845",
+            "3845"
+          ],
+          "share": [
+            "0.22",
+            "0.22"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C3",
+          "name": "Dinde grillée maison",
+          "recorded": [
+            "2429",
+            "2429"
+          ],
+          "share": [
+            "0.14",
+            "0.14"
+          ]
+        }
+      ],
+      "days": [
+        "2027-01-25",
+        "2027-01-26",
+        "2027-01-27",
+        "2027-01-28",
+        "2027-01-29",
+        "2027-01-30",
+        "2027-01-31"
+      ],
+      "id": "F1",
+      "message": "Based on your completed log, your recorded energy averaged 2444-2445 kcal a day over 7 complete days, above your target of 2000 kcal.",
+      "rule": "energy_vs_target",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "recorded_lower": "2444",
+        "recorded_upper": "2445",
+        "target": "2000",
+        "unit": "kcal"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": null,
+      "claim": "below",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C4",
+          "name": "Pois chiches cuits",
+          "recorded": [
+            "33.2",
+            "33.2"
+          ],
+          "share": [
+            "0.25",
+            "0.25"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C5",
+          "name": "Pizza chèvre miel Bellaforno",
+          "recorded": [
+            "32",
+            "32"
+          ],
+          "share": [
+            "0.24",
+            "0.24"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C6",
+          "name": "Riz au thon",
+          "recorded": [
+            "25",
+            "25"
+          ],
+          "share": [
+            "0.19",
+            "0.19"
+          ]
+        }
+      ],
+      "days": [
+        "2027-01-25",
+        "2027-01-26",
+        "2027-01-27",
+        "2027-01-28",
+        "2027-01-29",
+        "2027-01-30",
+        "2027-01-31"
+      ],
+      "id": "F2",
+      "message": "Based on your completed log, your recorded fibre averaged 19-20 g a day over 7 complete days, below a reference of 30 g.",
+      "rule": "fibre_vs_target",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "recorded_lower": "19",
+        "recorded_upper": "20",
+        "target": "30",
+        "unit": "g"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": null,
+      "claim": "exceeds",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C7",
+          "name": "Tarte citron Doucelin",
+          "recorded": [
+            "72",
+            "72"
+          ],
+          "share": [
+            "0.33",
+            "0.33"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C8",
+          "name": "Limonade citron Bellesource",
+          "recorded": [
+            "70",
+            "70"
+          ],
+          "share": [
+            "0.32",
+            "0.32"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C9",
+          "name": "Pétales au miel Rondoré",
+          "recorded": [
+            "40",
+            "40"
+          ],
+          "share": [
+            "0.18",
+            "0.18"
+          ]
+        }
+      ],
+      "days": [
+        "2027-01-30",
+        "2027-01-31"
+      ],
+      "id": "F3",
+      "message": "Your recorded sugars (milk sugars not counted) went over 100 g at the weekend; the highest day was Sat 30 Jan, with at least 110 g.",
+      "rule": "sugars_daily",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "days_exceeding": "2",
+        "recorded_lower": "110",
+        "threshold": "100",
+        "unit": "g"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": null,
+      "claim": "exceeds",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C10",
+          "name": "Pizza chèvre miel Bellaforno",
+          "recorded": [
+            "20",
+            "20"
+          ],
+          "share": [
+            "0.48",
+            "0.48"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C11",
+          "name": "Riz au thon",
+          "recorded": [
+            "10",
+            "10"
+          ],
+          "share": [
+            "0.24",
+            "0.24"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C12",
+          "name": "Dinde grillée maison",
+          "recorded": [
+            "3.5",
+            "3.5"
+          ],
+          "share": [
+            "0.08",
+            "0.08"
+          ]
+        }
+      ],
+      "days": [
+        "2027-01-25",
+        "2027-01-26",
+        "2027-01-27",
+        "2027-01-28",
+        "2027-01-29"
+      ],
+      "id": "F4",
+      "message": "Your recorded salt went over 5 g on weekdays; the highest day was Mon 25 Jan, with at least 8.3 g.",
+      "rule": "salt_daily",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "days_exceeding": "5",
+        "recorded_lower": "8.3",
+        "threshold": "5",
+        "unit": "g"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": "anses_saturated_fat",
+      "claim": "above",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C13",
+          "name": "Pizza chèvre miel Bellaforno",
+          "recorded": [
+            "82",
+            "82"
+          ],
+          "share": [
+            "0.30",
+            "0.30"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C14",
+          "name": "Chausson aux pommes Dorlin",
+          "recorded": [
+            "51.8",
+            "51.8"
+          ],
+          "share": [
+            "0.19",
+            "0.19"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C15",
+          "name": "Camembert Vallonou",
+          "recorded": [
+            "38.5",
+            "38.5"
+          ],
+          "share": [
+            "0.14",
+            "0.14"
+          ]
+        }
+      ],
+      "days": [
+        "2027-01-25",
+        "2027-01-26",
+        "2027-01-27",
+        "2027-01-28",
+        "2027-01-29",
+        "2027-01-30",
+        "2027-01-31"
+      ],
+      "id": "F5",
+      "message": "Based on your completed log, your recorded saturated fat averaged 38-39 g a day over 7 complete days, above the ANSES limit of 27 g.",
+      "rule": "saturated_fat_vs_limit",
+      "swaps": [
+        {
+          "for": "C15",
+          "id": "S1",
+          "name": "Camembert Vallonou Allégé",
+          "values": {
+            "basis": "catalogue_per_100",
+            "from_lower": "7.7",
+            "to_upper": "3.8",
+            "unit": "g/100g"
+          }
+        }
+      ],
+      "unknown_for": [],
+      "values": {
+        "recorded_lower": "38",
+        "recorded_upper": "39",
+        "target": "27",
+        "unit": "g"
+      }
+    }
+  ],
+  "goal": {
+    "pace_pct_per_week": "0.5",
+    "type": "lose"
+  },
+  "hash": "3baa01f450f5ab6beb78c1273cc0955906a24f0ea60d87d27fe877c1f616e03d",
+  "schema_version": 1,
+  "trend": {
+    "kg_end": "73.5",
+    "kg_start": "73.1"
+  },
+  "week": "2027-W04"
+}

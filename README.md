@@ -20,10 +20,24 @@ kept on an Azure Files share ([setup](docs/deploy.md#coach-playground)).
 The full web app, running locally on synthetic data. [Today](docs/img/today.png) · [Add food](docs/img/add.png) · [Progress](docs/img/progress.png)
 
 > **Status.** Built for one user (the API accepts a single Entra account). The application, the
-> infrastructure code and the deploy pipeline are complete and run locally. The full app's Azure go-live
-> described in [docs/deploy.md](docs/deploy.md) has not been executed; the public instance is the coach
-> playground above ([`backend/app/demo.py`](backend/app/demo.py)), which runs the product's own retrieval,
-> prompt, validator and ordering on synthetic weeks, with no database or login.
+> infrastructure code and the deploy pipeline are complete and run locally. The private app deploys next to
+> other projects with [`infra/shared.bicep`](infra/shared.bicep); the larger private-network set-up in
+> [docs/deploy.md](docs/deploy.md) has not been executed. The public instance is the coach playground above
+> ([`backend/app/demo.py`](backend/app/demo.py)), which runs the product's own retrieval, prompt, validator
+> and ordering on synthetic weeks, with no database or login.
+
+## Built for eating in France
+
+- **French limits.** Sugars as ANSES counts them (100 g a day, milk sugar excluded), fibre and saturated fat.
+- **The French food guide.** The week is compared with the public advice on fruit and vegetables, pulses,
+  fish, nuts, whole grain, meat and sugary drinks.
+- **Food rules.** Halal, no pork, no alcohol and the 14 EU allergens. Only foods that pass are suggested.
+- **What to eat next.** Three ideas for the next meal, from what is left today and what the week still lacks.
+- **Quick logging.** Scan a barcode or type "2 oeufs, 100 g de pain". Code reads both; no model is involved.
+- **A calorie target that learns** from weight and meals, and **swaps across brands**, at your shop first.
+
+How it compares with other apps, including where they are better: [docs/evidence.md](docs/evidence.md).
+Design: [docs/design/france-first.md](docs/design/france-first.md).
 
 ## The problem
 
@@ -61,11 +75,11 @@ flowchart LR
    excerpts of seven public WHO documents ([sources and licence](backend/knowledge/guidelines/SOURCES.md)).
    For each problem in the week it builds a query from the rule and the foods behind it and ranks the
    excerpts with BM25 and embeddings fused by reciprocal rank, in memory. Two rules narrow what the model
-   may see: only excerpts without medical wording (252 of 470), and nothing at all for a sugars or salt
-   fact whose guideline card the user has not verified. If the embedding call fails, ranking falls back
+   may see: only excerpts without medical wording (252 of 470), and nothing at all for a sugars, salt,
+   fibre or saturated-fat fact whose guideline card the user has not verified. If the embedding call fails, ranking falls back
    to BM25.
 4. **Structured call.** One module, [`coach/llm.py`](backend/app/coach/llm.py), is allowed to call the
-   model. The prompt ([`v8`](backend/prompts/coach/v8.md)) asks for a short dietitian's note: one
+   model. The prompt ([`v9`](backend/prompts/coach/v9.md)) asks for a short dietitian's note: one
    suggestion per problem that leads with the change and a number to aim for next week, then what the
    record shows. The model never computes: [`domain/coach_stats.py`](backend/app/domain/coach_stats.py)
    gives each fact labelled numbers (days grouped as "every day" or "on 4 of 7 days", the highest
@@ -73,7 +87,8 @@ flowchart LR
    offered swap saves over the week).
 5. **Validation.** [`domain/coach_validator.py`](backend/app/domain/coach_validator.py) checks each
    suggestion only against the facts, swaps and passages it cites: schema, references, every number,
-   every product name, forbidden wording ("you ate", disease words, uncited guideline claims, cooking
+   every product name (whole words only; an everyday word such as "the", "day" or "lunch" is not one,
+   even when a shop sells a product called that), forbidden wording ("you ate", disease words, uncited guideline claims, cooking
    additions nobody left undeclared, a nutrient the week has no fact about, ids in the text) and claim
    direction. Every number must be one of the computed ones and carry its label: a percentage only for
    an exact share, "averaged" only with an average, never "at most" for an exact average. Every piece
@@ -94,7 +109,11 @@ flowchart LR
 
 ## Evaluation
 
-### Current code (prompt v8), measured 10 Dec 2026
+### Prompt v8, measured 10 Dec 2026
+
+The code now uses prompt v9: v8 plus fibre, saturated fat and the French limits. **v9 has not had a live
+model run yet.** Offline, its 40 new weeks (`dev_fr`, `test_fr`) pass the checker with the fixed-sentence
+baseline, and the recorded v8 answers still pass. The figures below are for v8.
 
 Live runs of prompt v8 on the `gpt-4.1-mini` deployment the public playground uses. Each figure comes
 from a summary file in [`docs/evals/runs-2026-12-10/`](docs/evals/runs-2026-12-10/), next to the per-week
@@ -298,6 +317,8 @@ Design choices worth knowing:
 
 Defined in [`infra/`](infra/) and described in [docs/deploy.md](docs/deploy.md):
 
+- Two set-ups from the same modules: the app and its jobs in a Container Apps environment shared with other
+  projects, with an outside PostgreSQL database (`shared.bicep`), or the full private one below (`main.bicep`).
 - Azure Container Apps for the API, PostgreSQL Flexible Server inside a private VNet, Key Vault, and
   managed identities (one for the API, one for operations jobs).
 - Container Apps jobs for migrations, catalogue import, a daily backup, restore, and a weekly
@@ -335,8 +356,8 @@ COACH_PRICE_IN_PER_1K=0.001 COACH_PRICE_OUT_PER_1K=0.001 python -m app.coach.eva
 ## Limitations
 
 - Single user by design. Multi-tenancy would need per-user authorisation beyond the one allowed account.
-- The full app is not deployed (the go-live checks in the runbook are open); only the coach playground
-  is public.
+- Only the coach playground is open to the public. The private app accepts one account, keeps its database
+  outside Azure and sends no alert when a backup fails.
 - No distributed tracing or metrics export. Each model call is recorded in the database (tokens, cost,
   latency, outcome), and Azure alerts cover the platform, but there is no OpenTelemetry instrumentation.
 - The validator's wording, direction and label checks are pattern based. They are tuned to fail closed,
@@ -348,9 +369,12 @@ COACH_PRICE_IN_PER_1K=0.001 COACH_PRICE_OUT_PER_1K=0.001 python -m app.coach.eva
 - With no static fallback, a week whose request Azure blocks (for example a product name that looks
   like a prompt injection) gets no review, only the reason.
 - The guideline corpus is WHO-only and has little practical advice on protein.
+- Food groups, milk sugar and food rules are read from names, categories and ingredient lists. When these
+  are missing the app says it cannot tell. For a serious allergy, always read the label.
 
 ## Documentation
 
+- Comparison with other apps, and its limits: [docs/evidence.md](docs/evidence.md)
 - Coach evaluation: [`docs/evals/`](docs/evals/), fixtures in [`backend/evals/coach/`](backend/evals/coach/)
 - Deployment and operations: [docs/deploy.md](docs/deploy.md)
 - Azure OpenAI setup: [docs/setup-azure-openai.md](docs/setup-azure-openai.md)

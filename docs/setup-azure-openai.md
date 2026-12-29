@@ -75,7 +75,12 @@ AZURE_OPENAI_ENDPOINT=https://<your-resource-name>.openai.azure.com
 AZURE_OPENAI_DEPLOYMENT=<your-deployment-name>
 AZURE_OPENAI_API_VERSION=2024-10-21
 AZURE_OPENAI_API_KEY=<your-key-from-the-azure-portal>
+AZURE_OPENAI_DEPLOYMENT_TYPE=datazone
 ```
+
+`AZURE_OPENAI_DEPLOYMENT_TYPE=datazone` says the model of step 2 runs on the
+`DataZoneStandard` SKU, inside the EU. Without it the app takes the deployment for a global
+one and keeps the coach off.
 
 Fetch the endpoint with the CLI (safe to print — it contains no secret):
 
@@ -86,18 +91,17 @@ az cognitiveservices account show \
   --query "properties.endpoint" -o tsv
 ```
 
-Fetch the key and append it straight to `.env` without ever printing it to the
-terminal:
+Copy the key to the clipboard (PowerShell) without ever printing it to the terminal or
+saving it in another file:
 
 ```
 az cognitiveservices account keys list \
   --name foodcoach-openai \
   --resource-group rg-foodcoach \
-  --query "key1" -o tsv >> backend/.env.key.tmp
+  --query "key1" -o tsv | Set-Clipboard
 ```
 
-then open `backend/.env.key.tmp`, copy the value into `AZURE_OPENAI_API_KEY=` in
-`backend/.env`, and delete the temp file. The deployment name is whatever you chose in
+then paste it after `AZURE_OPENAI_API_KEY=` in `backend/.env`. The deployment name is whatever you chose in
 step 2. The API version above is the one this codebase is tested against; only change
 it if you have verified the new version against the test suite.
 
@@ -114,8 +118,8 @@ COACH_PRICE_OUT_PER_1K=<price per 1k output tokens, in EUR>
 ```
 
 These feed `cost_eur()`, which is used to enforce `COACH_MONTHLY_CAP_EUR` (default
-`2`). Leaving them at `0` means spend is never tracked — set them correctly before
-enabling live calls.
+`2`). While either is `0` the coach refuses to call the model, because the cap could not
+hold.
 
 ## Notes
 

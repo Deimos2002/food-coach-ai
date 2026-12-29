@@ -1,0 +1,249 @@
+{
+  "coverage": "7 complete days.",
+  "days_included": [
+    "2026-11-23",
+    "2026-11-24",
+    "2026-11-25",
+    "2026-11-26",
+    "2026-11-27",
+    "2026-11-28",
+    "2026-11-29"
+  ],
+  "days_missing": [],
+  "facts": [
+    {
+      "additions_undeclared": [],
+      "card_id": null,
+      "claim": "above",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C1",
+          "name": "Pizza quatre fromages Fournelle",
+          "recorded": [
+            "7560",
+            "7560"
+          ],
+          "share": [
+            "0.40",
+            "0.40"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C2",
+          "name": "Pâtes au saumon",
+          "recorded": [
+            "3605",
+            "3605"
+          ],
+          "share": [
+            "0.19",
+            "0.19"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C3",
+          "name": "Poulet rôti maison",
+          "recorded": [
+            "2352",
+            "2352"
+          ],
+          "share": [
+            "0.12",
+            "0.12"
+          ]
+        }
+      ],
+      "days": [
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29"
+      ],
+      "id": "F1",
+      "message": "Based on your completed log, your recorded energy averaged 2726 kcal a day over 7 complete days, above your target of 2000 kcal.",
+      "rule": "energy_vs_target",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "recorded_lower": "2726",
+        "recorded_upper": "2726",
+        "target": "2000",
+        "unit": "kcal"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": "anses_sugars",
+      "claim": "within",
+      "contributors": [],
+      "days": [
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29"
+      ],
+      "id": "F2",
+      "message": "Based on your completed log, your recorded sugars (milk sugars not counted) was within the ANSES guideline of 100 g on each of your 7 complete days (at most 78 g recorded).",
+      "rule": "sugars_daily",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "recorded_upper": "78",
+        "threshold": "100",
+        "unit": "g"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": "who_salt",
+      "claim": "exceeds",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C4",
+          "name": "Pizza quatre fromages Fournelle",
+          "recorded": [
+            "37.1",
+            "37.1"
+          ],
+          "share": [
+            "0.61",
+            "0.61"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C5",
+          "name": "Pâtes au saumon",
+          "recorded": [
+            "9.1",
+            "9.1"
+          ],
+          "share": [
+            "0.15",
+            "0.15"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C6",
+          "name": "Pain de mie blanc Tendrelle",
+          "recorded": [
+            "8.4",
+            "8.4"
+          ],
+          "share": [
+            "0.14",
+            "0.14"
+          ]
+        }
+      ],
+      "days": [
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29"
+      ],
+      "id": "F3",
+      "message": "Your recorded values exceed the WHO salt guideline of 5 g every day; the highest day was Mon 23 Nov, with at least 8.7 g recorded.",
+      "rule": "salt_daily",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "days_exceeding": "7",
+        "recorded_lower": "8.7",
+        "threshold": "5",
+        "unit": "g"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": "anses_saturated_fat",
+      "claim": "above",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C7",
+          "name": "Pizza quatre fromages Fournelle",
+          "recorded": [
+            "151.2",
+            "151.2"
+          ],
+          "share": [
+            "0.68",
+            "0.68"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C8",
+          "name": "Pâtes au saumon",
+          "recorded": [
+            "35",
+            "35"
+          ],
+          "share": [
+            "0.16",
+            "0.16"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C9",
+          "name": "Poulet rôti maison",
+          "recorded": [
+            "21",
+            "21"
+          ],
+          "share": [
+            "0.09",
+            "0.09"
+          ]
+        }
+      ],
+      "days": [
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29"
+      ],
+      "id": "F4",
+      "message": "Based on your completed log, your recorded saturated fat averaged 31-32 g a day over 7 complete days, above the ANSES limit of 27 g.",
+      "rule": "saturated_fat_vs_limit",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "recorded_lower": "31",
+        "recorded_upper": "32",
+        "target": "27",
+        "unit": "g"
+      }
+    }
+  ],
+  "goal": {
+    "pace_pct_per_week": "0.5",
+    "type": "lose"
+  },
+  "hash": "d95a05e6c4e505422c0f1bda61040c813021278c66da00c2eee6c01abb5fdb0f",
+  "schema_version": 1,
+  "trend": {
+    "kg_end": "75.3",
+    "kg_start": "75.2"
+  },
+  "week": "2026-W48"
+}

@@ -154,6 +154,7 @@ def test_migration_roundtrip_0005(db_name):
             assert c.execute(sa.text("SELECT version_num FROM alembic_version")).scalar_one() == (
                 "0005_coach"
             )
+        command.upgrade(cfg, "head")  # the next tests use the current schema
     finally:
         eng.dispose()
 
@@ -180,13 +181,15 @@ def test_seed_cards_unverified(client):
     r = client.get("/cards")
     assert r.status_code == 200, r.text
     cards = {c["id"]: c for c in r.json()}
-    assert set(cards) == {"who_free_sugars", "who_salt", "efsa_protein_pri"}
+    french = {"anses_sugars", "anses_fibre", "anses_saturated_fat"}
+    assert set(cards) == {"who_free_sugars", "who_salt", "efsa_protein_pri"} | french
     for card in cards.values():
         assert card["verified_by_user_at"] is None
         assert card["quote"] and card["url"].startswith("https://")
-        assert card["retrieved_on"] == "2026-10-13"
+        assert card["retrieved_on"] == ("2026-12-29" if card["id"] in french else "2026-10-13")
     assert cards["who_free_sugars"]["threshold"] == "10"
     assert cards["who_salt"]["threshold"] == "5"
+    assert [cards[c]["threshold"] for c in sorted(french)] == ["30", "12", "100"]
     assert cards["efsa_protein_pri"]["threshold"] == "0.83"
     assert "less than 10%" in cards["who_free_sugars"]["quote"]
     assert "5 g" in cards["who_salt"]["quote"]
@@ -220,7 +223,7 @@ def test_delete_all_purges_coach_tables(client, engine):
     for table in ("coach_review", "llm_call", "coach_feedback"):
         assert _count(engine, f"SELECT count(*) FROM {table}") == 0, table
     # Reference and operational data are not user data.
-    assert _count(engine, "SELECT count(*) FROM guideline_card") == 3
+    assert _count(engine, "SELECT count(*) FROM guideline_card") == 6
     assert _count(engine, "SELECT count(*) FROM llm_budget") == 1
     with engine.connect() as c:
         checks = privacy.verify_below(c, r.json()["generation"])

@@ -1,0 +1,33 @@
+.f-veg { --c: var(--veg); }
+.f-seed { --c: var(--seed); }
+.f-fish { --c: var(--fish); }
+.f-limit { --c: var(--limit); }
+.f-rest { --c: var(--rest); }
+.food-textures { position: absolute; }
+.food-mark { flex: none; width: 28px; height: 28px; }
+
+.plate-shadow { fill: rgb(60 10 0 / .16); }
+.plate-china { fill: var(--plate); }
+.plate-rim { fill: none; stroke: var(--main); opacity: .85; }
+.plate-well { fill: none; stroke: rgb(60 20 10 / .09); }
+.plate-cut { stroke: var(--plate); transition: opacity 300ms var(--ease), filter 150ms; }
+.plate-cut.fresh { opacity: .62; }
+@starting-style { .plate-cut.fresh { opacity: 0; } }
+.small-plate { display: block; width: 100%; height: 100%; overflow: visible; }
+
+.table-cloth { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; background: linear-gradient(90deg, var(--check) 50%, transparent 50%) calc(50% + 13px) 0 / 52px 52px, linear-gradient(var(--check) 50%, transparent 50%) 0 13px / 52px 52px, var(--clothbase); }
+.day-plate { position: relative; width: 375px; aspect-ratio: 375 / 312; }
+.day-plate > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.day-plate [data-slice] { cursor: pointer; }
+.day-plate [data-slice]:hover { filter: brightness(1.09); }
+.day-plate text { font-size: 12.5px; font-weight: 620; fill: #2a1613; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.cutlery { fill: var(--plate); stroke: rgb(60 20 10 / .22); }
+.plate-tip { position: absolute; z-index: 2; translate: -50% calc(-100% - 14px); padding: 7px 11px; border-radius: 10px; background: var(--ink); color: var(--on-ink); font-size: 14px; line-height: 1.3; white-space: nowrap; pointer-events: none; }
+.plate-tip b { display: block; font-size: 16px; }
+.plate-key { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 12px 0 0; padding: 0; list-style: none; color: var(--soft); font-size: 13px; }
+.plate-key li { display: flex; align-items: center; gap: 6px; }
+.plate-key li::before { content: ''; flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
+@media (min-width: 960px) {
+  .table-cloth { border-radius: 22px; }
+  .day-plate { width: 456px; }
+}

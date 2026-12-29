@@ -3,11 +3,16 @@
 This corpus is synthetic and contains no user data. Generation and tests are fully
 offline: no database, credentials, LLM client or network is used. The eval runner is
 `app/coach/eval.py`; recorded model responses for CI's replay are in `recorded/` (prompt v8,
-10 Dec 2026). `dev_mixed/`, `test_mixed/`, `dev_random/` and `test_random/` hold the realistic and
-randomly generated weeks, built by the same generator. Contributors carry their `recorded` amount
+10 Dec 2026).
+
+`dev_fr/` and `test_fr/` (20 random weeks each) follow the French rules and are the only splits the
+generator still builds, with `seeded_bad/`. All the others are frozen: they were built by the rules of
+prompt v8, and the recorded answers belong to them. Their generator is `make_fixtures.py` at commit
+15a801b. `dev_mixed/`, `test_mixed/`, `dev_random/` and `test_random/` hold the realistic and
+randomly generated weeks. Contributors carry their `recorded` amount
 over the fact's days, used by `app/domain/coach_stats.py` to compute a swap's weekly saving.
 
-From `backend/`, regenerate the committed files with:
+From `backend/`, regenerate `dev_fr/`, `test_fr/` and `seeded_bad/` with:
 
 ```powershell
 .venv/Scripts/python -m evals.coach.make_fixtures
@@ -19,7 +24,7 @@ Test uses different product names, synthetic log product ids and an independent 
 the year boundary. Keep test held out from prompt tuning and model evaluation until
 the gate; offline integrity checks may read both splits.
 
-The generator constructs seven-day synthetic `WeekDay`/`DayItem` logs (two days for
+The generator constructed seven-day synthetic `WeekDay`/`DayItem` logs (two days for
 the insufficient-data case). It calls `evaluate_week`, `week_coverage`,
 `find_swaps`, and the production fact serializer `_fact_json` (which calls
 `top_contributors`); it does not hand-author claims, shares or swaps. A prefilled
@@ -44,7 +49,7 @@ compares fact, contributor, swap and swap-value key sets. The top-level assemble
 cards, goal and trend. Its exact top-level key set is therefore pinned to the
 literal in `app/coach/factsheet.py:build_fact_sheet`, as documented in the test.
 
-Cases are identified by filename suffix. Each split covers all of these:
+Cases are identified by filename suffix. `dev/` and `test/` each cover all of these:
 
 | Case | Expected behaviour |
 | --- | --- |

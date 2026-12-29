@@ -14,6 +14,7 @@ from app.db.tables import portion
 from app.domain.identity import ProductState, Status
 from app.domain.quantity import Unit
 from app.domain.values import Derivation, Nutrient, NutrientValue, Range, Source
+from app.services import food_info
 
 OFF_FIELDS: dict[Nutrient, str] = dict(
     zip(
@@ -147,6 +148,7 @@ def import_off_product(
                 ProductState(Status.ACTIVE),
                 outcome.live_revision_id,
             )
+        food_info.save(conn, [food_info.from_off(pid, product_json)])
         amount = product_json.get("product_quantity")
         if amount is not None:
             conn.execute(

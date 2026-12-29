@@ -68,6 +68,8 @@ _PRIORITY: tuple[tuple[str, str], ...] = (
     ("sugars_daily", "exceeds"),
     ("salt_daily", "exceeds"),
     ("protein_vs_target", "below"),
+    ("fibre_vs_target", "below"),
+    ("saturated_fat_vs_limit", "above"),
     ("energy_vs_target", "above"),
     ("energy_vs_target", "below"),
 )
@@ -105,7 +107,8 @@ def _fixed_sentence(
     v = fact["values"]
     if rule in _NUTRIENT and claim == "exceeds":
         name = _NUTRIENT[rule]
-        over = (f"went over the WHO guideline of {v['threshold']} g" if fact.get("card_id")
+        by = "ANSES limit" if str(fact.get("card_id")).startswith("anses") else "WHO guideline"
+        over = (f"went over the {by} of {v['threshold']} g" if fact.get("card_id")
                 else "was high")
         shows = (f"Your recorded {name} {over} {st['when']}, with at least "
                  f"{st['highest_day']} g on the highest day.")
@@ -117,6 +120,18 @@ def _fixed_sentence(
             f"Your recorded protein averaged {_average(st)} g a day over {st['days_counted']} "
             f"days, against your target of {st['target']} g. Next week, aim to add about "
             f"{st['gap_per_day']} g a day."
+        )
+    if rule == "fibre_vs_target" and claim == "below":
+        return "Add more fibre", (
+            f"Your recorded fibre averaged {_average(st)} g a day over {st['days_counted']} "
+            f"days, against a target of {st['target']} g. Next week, aim to add about "
+            f"{st['gap_per_day']} g a day."
+        )
+    if rule == "saturated_fat_vs_limit" and claim == "above":
+        return "Less saturated fat", (
+            f"Your recorded saturated fat averaged {_average(st)} g a day over "
+            f"{st['days_counted']} days, above the limit of {st['target']} g. Next week, aim to "
+            f"trim about {st['gap_per_day']} g a day."
         )
     if rule == "energy_vs_target" and claim in ("above", "below"):
         change = "trim about" if claim == "above" else "add about"

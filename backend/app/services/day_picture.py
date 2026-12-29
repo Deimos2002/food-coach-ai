@@ -1,0 +1,102 @@
+"""The day as the screens draw it: the plate, the goals, and both with an idea added.
+
+Everything is computed here so that the browser only draws (docs/design/plate-look.md).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from datetime import date
+from decimal import Decimal
+from typing import Any
+
+from sqlalchemy.engine import Connection
+
+from app.coach.factsheet import load_items
+from app.domain.day_goals import evaluate_day
+from app.domain.day_state import DayItem
+from app.domain.food_groups import FoodGroup
+from app.domain.item_calc import ItemNutrient
+from app.domain.next_meal import DishFood
+from app.domain.plate import PlateFood, family, plate
+from app.domain.values import Qualifier, Range
+from app.services.logging import dec, get_day
+from app.services.profile import ProfileError, get_targets
+
+_NONE = Range.point(Decimal(0))
+
+
+def targets_or_none(conn: Connection, day: date) -> dict[str, Any] | None:
+    try:
+        return get_targets(conn, day)
+    except ProfileError:
+        return None
+
+
+def _fruit_veg(foods: Sequence[PlateFood]) -> Range:
+    """Grams of fruit and vegetables; the upper end adds the foods that may hold some."""
+    known = sum((f.grams for f in foods if f.group is FoodGroup.FRUIT_VEG), _NONE)
+    maybe = sum((f.grams for f in foods if f.group in (None, FoodGroup.DISH)), _NONE)
+    return Range(known.lower, (known + maybe).upper)
+
+
+def picture(
+    items: Sequence[Mapping[str, Any]], targets: Mapping[str, Any] | None,
+    idea: Sequence[DishFood] = (), scale: Decimal = Decimal(1),
+) -> dict[str, Any]:
+    """``items``: one day from ``load_items``. ``idea``: the foods of a dish being tried."""
+    foods = [PlateFood(i["name"], i["group"], i["amount"], i["unit"]) for i in items]
+    eaten = [DayItem(i["name"], i["nutrients"], i["unresolved_for"]) for i in items]
+    for f in idea:
+        foods.append(PlateFood(f.name, f.group, Range.point(f.grams * scale), fresh=True))
+        eaten.append(DayItem(f.name, {
+            n: ItemNutrient(r is not None, None if r is None else r.scale(scale, scale),
+                            Qualifier.NONE)
+            for n, r in f.nutrients.items()
+        }))
+    drawn = plate(foods)
+    goals = evaluate_day(
+        eaten, _fruit_veg(foods),
+        targets["kcal"] if targets else None, targets["protein_g"] if targets else None,
+    )
+    e = goals.energy
+    return {
+        "plate": {
+            "fill": dec(drawn.fill.quantize(Decimal("0.001"))),
+            "slices": [
+                {
+                    "name": s.name, "family": s.family, "group": s.group,
+                    "lower": dec(s.grams.lower.quantize(Decimal(1))),
+                    "upper": None if s.grams.upper is None
+                    else dec(s.grams.upper.quantize(Decimal(1))),
+                    "share": dec(s.share.quantize(Decimal("0.0001"))),
+                    "foods": s.foods, "fresh": s.fresh,
+                }
+                for s in drawn.slices
+            ],
+        },
+        "goals": {
+            "energy": {
+                "eaten": dec(e.eaten), "target": dec(e.target), "left": dec(e.left),
+                "sure": e.sure,
+            },
+            "lines": [
+                {
+                    "key": x.key, "kind": x.kind, "unit": x.unit, "target": dec(x.target),
+                    "lower": dec(x.lower), "upper": dec(x.upper), "left": dec(x.left),
+                    "status": x.status, "sure": x.sure,
+                }
+                for x in goals.lines
+            ],
+        },
+    }
+
+
+def day_view(conn: Connection, day: date) -> dict[str, Any]:
+    """The logged day, each food with its kind, and the picture of it."""
+    view = get_day(conn, day)
+    items = load_items(conn, [day])
+    kinds = {i["item_id"]: {"group": i["group"], "family": family(i["group"])} for i in items}
+    for meal in view["meals"]:
+        meal["items"] = [{**item, **kinds[item["item_id"]]} for item in meal["items"]]
+    return {**view, **picture(items, targets_or_none(conn, day))}

@@ -1,8 +1,0 @@
-.ui-macro { display: flex; flex-direction: column; min-width: 0; color: var(--muted); }
-.ui-macro p { font-size: 14px; padding-bottom: 10px; }
-.ui-macro strong { margin-right: 2px; color: var(--text-h); font-size: 27px; font-weight: 600; font-stretch: 125%; letter-spacing: -.02em; white-space: nowrap; }
-.ui-macro i { display: block; height: 4px; margin-top: auto; overflow: hidden; background: var(--track); }
-.ui-macro b { display: block; height: 100%; background: var(--protein); transform: scaleX(var(--share)); transform-origin: left; transition: transform 700ms var(--ease); }
-@starting-style { .ui-macro b { transform: scaleX(0); } }
-.ui-macro .ui-macro-none { background: repeating-linear-gradient(90deg, var(--bar-hover) 0 6px, transparent 6px 12px); }
-@media (max-width: 699px) { .ui-macro strong { font-size: 19px; letter-spacing: -.03em; } }

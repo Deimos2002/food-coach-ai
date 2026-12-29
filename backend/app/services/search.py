@@ -39,6 +39,36 @@ def search_text_for(name: str, brand: str | None, aliases: Sequence[str] = ()) -
     return f"{base} {base.replace(' ', '')}"
 
 
+def refresh_search_text(conn: Connection, product_ids: Sequence[int]) -> None:
+    """Rebuild ``search_text`` from every name a product has: its own, the English one, the
+    everyday ones and the user's aliases."""
+    rows = conn.execute(
+        sa.text(
+            """
+            SELECT p.id, p.name, p.brand, p.name_en,
+                   (SELECT array_agg(a.text ORDER BY a.id) FROM alias a
+                    WHERE a.product_id = p.id) AS aliases,
+                   (SELECT array_agg(n ORDER BY e.id, i) FROM everyday_food e,
+                           unnest(e.names) WITH ORDINALITY AS u(n, i)
+                    WHERE e.product_id = p.id) AS everyday
+            FROM product p WHERE p.id = ANY(:ids)
+            """
+        ),
+        {"ids": list(product_ids)},
+    ).all()
+    if rows:
+        conn.execute(
+            sa.text("UPDATE product SET search_text = :st WHERE id = :p"),
+            [
+                {"p": r.id, "st": search_text_for(
+                    r.name, r.brand,
+                    [n for n in (r.name_en, *(r.everyday or []), *(r.aliases or [])) if n],
+                )}
+                for r in rows
+            ],
+        )
+
+
 def _escape_like(text: str) -> str:
     """Escape ``\\``, ``%`` and ``_`` so ``text`` is matched as a literal substring."""
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
@@ -56,10 +86,50 @@ def search(conn: Connection, q: str, limit: int = 20) -> list[dict[str, Any]]:
     nq = normalize(q)
     if len(nq) < 2:
         return []
-    like_nq = _escape_like(nq)
+    # A plain word ("riz", "oeuf") means the plain food, not the packet that mentions it.
+    first = _everyday(conn, nq)
+    plain = {
+        r["product_id"]: _hit(conn, r)
+        for r in conn.execute(
+            sa.text(_HITS_SQL.format(where="p.id = ANY(:ids)")),
+            {"nq": nq, "ids": first, "limit": limit},
+        ).mappings()
+    } if first else {}
+    rows = conn.execute(
+        sa.text(_HITS_SQL.format(
+            where="p.search_text % :nq OR p.search_text LIKE '%' || :like_nq || '%' ESCAPE '\\'"
+        )),
+        {"nq": nq, "like_nq": _escape_like(nq), "limit": limit},
+    ).mappings().all()
+    hits = [plain[i] for i in first if i in plain]
+    hits += [_hit(conn, r) for r in rows if r["product_id"] not in plain]
+    return hits[:limit] + _meals(conn, nq)
 
-    sql = sa.text(
-        """
+
+def _everyday(conn: Connection, nq: str) -> list[int]:
+    """Everyday foods named exactly like the query, or starting with it, exact names first."""
+    found: dict[int, bool] = {}
+    for r in conn.execute(sa.text("SELECT product_id, names FROM everyday_food ORDER BY id")):
+        names = [normalize(n) for n in r.names]
+        if any(n.startswith(nq) for n in names):
+            found[r.product_id] = nq.rstrip("sx") not in [n.rstrip("sx") for n in names]
+    return sorted(found, key=lambda i: found[i])[:6]
+
+
+def by_barcode(conn: Connection, barcode: str) -> dict[str, Any] | None:
+    """The product with this barcode, the user's own copy first. A 12-digit code and the same
+    code scanned with a leading 0 are one product."""
+    bare = barcode.lstrip("0")
+    codes = [bare, *(bare.zfill(n) for n in (8, 12, 13, 14))]
+    row = conn.execute(
+        sa.text(_HITS_SQL.format(where="p.barcode = ANY(:codes)")
+                .replace("ORDER BY sim DESC", "ORDER BY p.owner = 'user' DESC, p.id DESC")),
+        {"nq": "", "codes": codes, "limit": 1},
+    ).mappings().first()
+    return None if row is None else _hit(conn, row)
+
+
+_HITS_SQL = """
         WITH live AS (
             SELECT DISTINCT ON (ps.product_id) ps.product_id, ps.active_revision_id
             FROM product_state ps
@@ -93,29 +163,25 @@ def search(conn: Connection, q: str, limit: int = 20) -> list[dict[str, Any]]:
         LEFT JOIN nutrient_value nv
             ON nv.revision_id = live.active_revision_id AND nv.nutrient = 'energy_kcal' AND nv.known
         LEFT JOIN hist ON hist.product_id = p.id
-        WHERE p.search_text % :nq OR p.search_text LIKE '%' || :like_nq || '%' ESCAPE '\\'
+        WHERE {where}
         ORDER BY sim DESC, history_count DESC
         LIMIT :limit
-        """
-    )
-    rows = conn.execute(sql, {"nq": nq, "like_nq": like_nq, "limit": limit}).mappings().all()
-    results: list[dict[str, Any]] = []
-    for row in rows:
-        kcal = row["kcal_per_100"]
-        results.append(
-            {
-                "type": "product",
-                "product_id": row["product_id"],
-                "name": row["name"],
-                "name_en": row["name_en"],
-                "brand": row["brand"],
-                "is_fast_food": row["is_fast_food"],
-                "basis_unit": row["basis_unit"],
-                "portions": _portions(conn, row["product_id"]),
-                "kcal_per_100": None if kcal is None else kcal if isinstance(kcal, Decimal) else Decimal(str(kcal)),
-            }
-        )
-    return results + _meals(conn, nq)
+"""
+
+
+def _hit(conn: Connection, row: Any) -> dict[str, Any]:
+    kcal = row["kcal_per_100"]
+    return {
+        "type": "product",
+        "product_id": row["product_id"],
+        "name": row["name"],
+        "name_en": row["name_en"],
+        "brand": row["brand"],
+        "is_fast_food": row["is_fast_food"],
+        "basis_unit": row["basis_unit"],
+        "portions": _portions(conn, row["product_id"]),
+        "kcal_per_100": None if kcal is None else kcal if isinstance(kcal, Decimal) else Decimal(str(kcal)),
+    }
 
 
 def _meals(conn: Connection, nq: str, limit: int = 5) -> list[dict[str, Any]]:
@@ -141,4 +207,6 @@ def _portions(conn: Connection, product_id: int) -> list[dict[str, Any]]:
     return [{"label": r["label"], "amount": r["amount"], "kind": r["kind"]} for r in rows]
 
 
-__all__ = ["Nutrient", "normalize", "search", "search_text_for"]
+__all__ = [
+    "Nutrient", "by_barcode", "normalize", "refresh_search_text", "search", "search_text_for",
+]

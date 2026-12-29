@@ -13,6 +13,7 @@ from sqlalchemy.engine import Engine
 from app.api.auth import CurrentUser, get_current_user
 from app.db.engine import get_engine
 from app.services import logging as svc
+from app.services.day_picture import day_view
 from app.services.privacy import require_generation
 
 router = APIRouter(dependencies=[Depends(get_current_user)])
@@ -146,7 +147,7 @@ def get_day(day: date, engine: Engine = _engine):
     # same snapshot, so a concurrent delete can never pair a stale "complete" status with
     # the reduced items (A.3, A17).
     with svc.snapshot_connection(engine) as conn:
-        return svc.get_day(conn, day)
+        return day_view(conn, day)
 
 
 @router.put("/days/{day}/status")

@@ -8,10 +8,11 @@ import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, useLocation, Route, Routes } from 'react-router-dom'
-import { emptyDay, handlers } from '../../test/handlers'
+import { emptyDay, emptyPicture, goalLines, handlers } from '../../test/handlers'
 import { renderWithProviders } from '../../test/render'
 import { setTokenProvider } from '../../lib/auth'
-import type { DayView, Product } from '../../lib/types'
+import { localDay } from '../../lib/dates'
+import type { DayView, MealIdea, PlateSlice, Product } from '../../lib/types'
 import { DayPage } from './DayPage'
 
 const server = setupServer(...handlers)
@@ -64,7 +65,7 @@ describe('DayPage', () => {
     renderDay()
     expect(await screen.findByText('Oats')).toBeInTheDocument()
     expect(screen.getByText('40 g')).toBeInTheDocument()
-    expect(screen.getAllByText('150 kcal')).toHaveLength(2) // the item and its meal
+    expect(screen.getByLabelText('Meal energy')).toHaveTextContent('150 kcal')
     expect(screen.getByText('Partial')).toBeInTheDocument()
     for (const m of ['Breakfast', 'Lunch', 'Dinner', 'Snack']) {
       expect(screen.getByRole('heading', { name: m })).toBeInTheDocument()
@@ -139,7 +140,7 @@ describe('DayPage', () => {
     renderDay()
     const user = userEvent.setup()
     await screen.findByText('Oats')
-    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    await user.click(screen.getByRole('button', { name: /Oats/ }))
     expect(await screen.findByRole('dialog', { name: 'Edit item' })).toBeInTheDocument()
   })
 
@@ -255,3 +256,181 @@ function ReturnedAdd() {
   const state = location.state as { initialProduct: PickedProduct }
   return <AddPage mealId={7} day={DAY} initialProduct={state.initialProduct} onClose={() => {}} />
 }
+
+const slice = (name: string, share: string, fresh = false): PlateSlice =>
+  ({ name, family: 'veg', group: 'fruit_veg', lower: '150', upper: '150', share, foods: 1, fresh })
+
+/** A day at 355 g of fruit and veg, and a dinner that would bring it to 505. */
+function withIdea(): { day: DayView; idea: MealIdea } {
+  const day = { ...loggedDay(), day: localDay() }
+  day.plate = { fill: '0.5', slices: [slice('Apple', '1')] }
+  day.goals = {
+    energy: { eaten: '1580', target: '2170', left: '590', sure: true },
+    lines: goalLines({ fruit_veg: { lower: '355', upper: '355', left: '45' }, fibre: { status: 'met', lower: '35', upper: '35', left: '0' }, protein: { status: 'met', lower: '146', upper: '146', left: '0' } }),
+  }
+  return { day, idea: {
+    template_id: 5, name: 'Salmon and lentils', scale: '1.25', kcal: '590',
+    reasons: ['Fish: makes 2 of 2 this week.'], cautions: ['Its salt is not fully known.'], notes: ['choose halal meat'],
+    plate: { fill: '0.8', slices: [slice('Apple', '0.5'), slice('Lentil', '0.5', true)] },
+    goals: { energy: { eaten: '2170', target: '2170', left: '0', sure: true }, lines: day.goals.lines.map((x) => (x.key === 'fruit_veg' ? { ...x, lower: '505', upper: '505', left: '0', status: 'met' as const } : x)) },
+  } }
+}
+
+const dinnerDish = {
+  id: 5, name: 'Saumon', name_en: 'Salmon and lentils', cuisine: 'Everyday', chain: null, estimate: true, source_url: null, totals: {},
+  items: [{ product_id: 1, name: 'Saumon', name_en: 'Salmon', grams: '130', nutrients: {} }, { product_id: 2, name: 'Lentilles', name_en: 'Lentils', grams: '150', nutrients: {} }],
+  rules: { status: 'ok', reasons: [], notes: ['choose halal meat'] },
+}
+
+function renderToday(hour = 19) {
+  return renderWithProviders(<Routes><Route path="/" element={<DayPage hour={hour} />} /><Route path="/day/:day" element={<DayPage />} /></Routes>, { route: '/' })
+}
+
+function serveIdea(left_out = 0) {
+  const { day, idea } = withIdea()
+  server.use(
+    http.get(`*/days/${day.day}`, () => HttpResponse.json(day)),
+    http.get('*/suggestions', ({ request }) => HttpResponse.json({ meal_kcal: '700', left_out, suggestions: new URL(request.url).searchParams.get('meal') === 'dinner' ? [idea] : [] })),
+    http.get('*/meal-templates/5', () => HttpResponse.json(dinnerDish)),
+  )
+}
+
+describe('Today on the plate', () => {
+  it('a past day without any food shows no figures: nothing logged is not zero', async () => {
+    server.use(http.get('*/days/:day', ({ params }) => HttpResponse.json(emptyDay(String(params.day)))))
+    renderDay()
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Nothing logged on Tuesday.')
+    expect(screen.getByRole('img', { name: 'An empty plate' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Your day' })).not.toHaveTextContent('kcal')
+    expect(screen.queryByRole('region', { name: 'Goals' })).not.toBeInTheDocument()
+  })
+
+  it('leads with what is missing, the energy and the plate', async () => {
+    serveIdea()
+    renderToday()
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('45 g of fruit or veg to go.')
+    expect(screen.getByRole('region', { name: 'Your day' })).toHaveTextContent(/About 1\s580 of 2\s170 kcal, 590 left/)
+    expect(screen.getByRole('img', { name: 'Your plate by weight: Apple, 150 g' })).toBeInTheDocument()
+  })
+
+  it('tries a dinner on the plate, the goals and the sentence, and takes it off again', async () => {
+    serveIdea(34)
+    renderToday()
+    const user = userEvent.setup()
+    const goals = await screen.findByRole('region', { name: 'Goals' })
+    expect(within(goals).getByText('Fruit, veg').closest('li')).toHaveTextContent('355 of 400 g')
+    const idea = await screen.findByRole('button', { name: /Salmon and lentils/ })
+    await user.click(idea)
+    expect(idea).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('This dinner would cover all that is left.')
+    expect(screen.getByRole('img', { name: 'Your plate by weight: Apple, 150 g; Lentil, 150 g, being tried' })).toBeInTheDocument()
+    expect(within(goals).getByText('Fruit, veg').closest('li')).toHaveTextContent('355 → 505 of 400 g')
+    for (const text of ['Fish: makes 2 of 2 this week.', 'Its salt is not fully known.', 'Your food rules: choose halal meat.', '34 dishes left out by your food rules']) expect(screen.getByText(text)).toBeInTheDocument()
+    await user.click(idea)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('45 g of fruit or veg to go.')
+  })
+
+  it('adds the dinner at its serving size, and undoes it', async () => {
+    serveIdea()
+    const sent: unknown[] = []
+    const removed: string[] = []
+    server.use(
+      http.post('*/meals', () => HttpResponse.json({ meal_id: 77 })),
+      http.post('*/meals/77/items', async ({ request }) => { sent.push(await request.json()); return HttpResponse.json({ item_id: 900 + sent.length, nutrients: {} }) }),
+      http.delete('*/meal-items/:id', ({ params }) => { removed.push(String(params.id)); return new HttpResponse(null, { status: 204 }) }),
+    )
+    renderToday()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Salmon and lentils/ }))
+    await user.click(screen.getByRole('button', { name: 'Add to dinner' }))
+    expect(await screen.findByText('Added to dinner')).toBeInTheDocument()
+    expect(sent).toEqual([
+      { product_id: 1, amount: '163', unit: 'g', quantity_source: 'user_estimate', dish: 'Salmon and lentils' },
+      { product_id: 2, amount: '188', unit: 'g', quantity_source: 'user_estimate', dish: 'Salmon and lentils' },
+    ])
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(removed).toEqual(['901', '902']))
+    expect(screen.queryByText('Added to dinner')).not.toBeInTheDocument()
+  })
+
+  it('a retry after a failure sends the same keys, so nothing is added twice', async () => {
+    serveIdea()
+    const keys: (string | null)[] = []
+    let fail = true
+    server.use(
+      http.post('*/meals', () => HttpResponse.json({ meal_id: 77 })),
+      http.post('*/meals/77/items', ({ request }) => {
+        keys.push(request.headers.get('Idempotency-Key'))
+        if (keys.length === 2 && fail) { fail = false; return HttpResponse.json({ detail: 'busy' }, { status: 503 }) }
+        return HttpResponse.json({ item_id: keys.length, nutrients: {} })
+      }),
+    )
+    renderToday()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Salmon and lentils/ }))
+    await user.click(screen.getByRole('button', { name: 'Add to dinner' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Add to dinner' }))
+    expect(await screen.findByText('Added to dinner')).toBeInTheDocument()
+    expect(keys.slice(2)).toEqual(keys.slice(0, 2))
+  })
+
+  it('the amounts can be changed before adding', async () => {
+    serveIdea()
+    server.use(http.post('*/meals', () => HttpResponse.json({ meal_id: 77 })))
+    renderToday()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Salmon and lentils/ }))
+    await user.click(screen.getByRole('button', { name: 'Change amounts' }))
+    expect(await screen.findByLabelText('Grams of Salmon')).toHaveValue('163')
+  })
+
+  it('shows ideas for the next meal only, and another meal on request', async () => {
+    serveIdea()
+    renderToday(12)
+    const user = userEvent.setup()
+    expect(await screen.findByText('No dish fits right now.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Dinner' }))
+    expect(await screen.findByRole('button', { name: /Salmon and lentils/ })).toBeInTheDocument()
+  })
+
+  it('seven small plates change the day; days to come cannot be opened', async () => {
+    renderDay()
+    const strip = await screen.findByRole('navigation', { name: 'Days of the week' })
+    expect(within(strip).getAllByRole('button')).toHaveLength(7)
+    expect(within(strip).getByRole('button', { name: 'Tuesday 13 October' })).toHaveAttribute('aria-current', 'date')
+    await userEvent.setup().click(within(strip).getByRole('button', { name: 'Sunday 18 October' }))
+    expect(await screen.findByRole('button', { name: 'Choose date 2026-10-18' })).toBeInTheDocument()
+  })
+
+  it('without targets the goals that need them ask for them', async () => {
+    server.use(http.get('*/days/:day', ({ params }) => {
+      const p = emptyPicture()
+      p.goals.energy = { eaten: '1580', target: null, left: null, sure: false }
+      p.goals.lines = goalLines({ protein: { target: null, left: null }, saturated_fat: { target: null, left: null }, fibre: { lower: '12', upper: null, sure: false }, salt: { lower: '6.2', upper: '6.2', status: 'over', left: '0' } })
+      return HttpResponse.json({ ...loggedDay(), day: String(params.day), ...p })
+    }))
+    renderDay()
+    const goals = await screen.findByRole('region', { name: 'Goals' })
+    expect(within(goals).queryByText('Protein')).not.toBeInTheDocument()
+    expect(within(goals).getByRole('link', { name: 'Set your targets' })).toHaveAttribute('href', '/profile')
+    expect(within(goals).getByText('Fibre').closest('li')).toHaveTextContent('≥ 12 of 30 g')
+    expect(within(goals).getByText('Salt').closest('li')).toHaveTextContent('6,2 of 5 g, over')
+    expect(screen.getByRole('region', { name: 'Your day' })).toHaveTextContent(/At least 1\s580 kcal/)
+  })
+
+  it('today carries the coach, a day that is over does not', async () => {
+    let asked = 0
+    server.use(http.get('*/coach/today', () => {
+      asked++
+      return HttpResponse.json({ iso_week: '2026-W42', complete_days: 1, review: null })
+    }))
+    const { unmount } = renderWithProviders(<DayPage />)
+    expect(await screen.findByRole('region', { name: 'Your coach' })).toHaveTextContent('This week has 1.')
+    unmount()
+    asked = 0
+    renderDay()
+    await screen.findByRole('region', { name: 'Your day' })
+    expect(asked).toBe(0)
+  })
+})

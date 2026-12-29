@@ -29,7 +29,7 @@ export function DayBars({ bars, current }: { bars: DayBar[]; current?: IsoDay })
           style={{ '--h': height, '--t': (bar.target ?? 0) / top, '--i': i } as CSSProperties}>
           <span className="bar-plot">
             <i />
-            <b>{bar.day > localDay() && !bar.logged ? '' : bar.text}</b>
+            <b>{bar.day > localDay() && !bar.logged ? '' : (bar.label ?? bar.text)}</b>
             {bar.target !== null && <u />}
           </span>
           <span className="bar-day">{bar.day === localDay() && !dense ? 'Today' : name(bar.day, dense ? { day: 'numeric' } : { weekday: 'short' })}</span>

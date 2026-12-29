@@ -10,6 +10,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 
 from blobstore import BlobInfo
 
+from app.config import Settings
+
+# A developer's own .env (a real model, a real key) must never decide what a test does.
+Settings.model_config["env_file"] = None
+
 _ALLOWED_HOSTS = {"127.0.0.1", "::1", "localhost"}
 _real_connect = socket.socket.connect
 

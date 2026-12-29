@@ -422,7 +422,7 @@ def _summarize(records: list[dict], source: str, eval_root: Path) -> dict[str, A
 
 def _is_problem(fact: dict) -> bool:
     return fact["claim"] in ("exceeds", "above") or (
-        fact["rule"] == "protein_vs_target" and fact["claim"] == "below"
+        fact["rule"] in ("protein_vs_target", "fibre_vs_target") and fact["claim"] == "below"
     )
 
 
@@ -737,7 +737,7 @@ def _print_summary(summary: dict[str, Any]) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.coach.eval")
     parser.add_argument("--split", choices=("dev", "test", "dev_mixed", "test_mixed",
-                                            "dev_random", "test_random"))
+                                            "dev_random", "test_random", "dev_fr", "test_fr"))
     parser.add_argument("--source", choices=("llm", "template"))
     parser.add_argument("--replay", action="store_true")
     parser.add_argument("--no-knowledge", action="store_true",

@@ -555,6 +555,7 @@
   - alim_code: 11054
     grams: 17.5
 - name: Overnight oats
+  moment: breakfast
   name_en: Overnight oats
   cuisine: Gym staple
   source_url: https://www.bbcgoodfood.com/recipes/overnight-oats
@@ -745,6 +746,7 @@
   - alim_code: 12120
     grams: 12.5
 - name: Pancakes
+  moment: breakfast
   name_en: Pancakes (3 per serving)
   cuisine: Gym staple
   source_url: https://www.bbcgoodfood.com/recipes/easy-pancakes
@@ -758,6 +760,7 @@
   - alim_code: 17440
     grams: 3.4
 - name: Pain perdu
+  moment: breakfast
   name_en: French toast
   cuisine: French
   source_url: https://www.bbcgoodfood.com/recipes/french-toast
@@ -869,6 +872,7 @@
   - alim_code: 20010
     grams: 25.0
 - name: Houmous
+  moment: snack
   name_en: Hummus
   cuisine: Middle Eastern
   source_url: https://www.bbcgoodfood.com/recipes/hummus
@@ -1166,3 +1170,419 @@
     grams: 5.0
   - alim_code: 11054
     grams: 20.0
+- name: Saumon, lentilles et épinards
+  name_en: Salmon, lentils and spinach
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 25996
+    grams: 130.0
+  - alim_code: 20360
+    grams: 180.0
+  - alim_code: 20336
+    grams: 150.0
+  - alim_code: 17270
+    grams: 8.0
+- name: Sardines, pain complet et salade de tomates
+  name_en: Sardines, wholemeal bread and tomato salad
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 26040
+    grams: 90.0
+  - alim_code: 7110
+    grams: 80.0
+  - alim_code: 20385
+    grams: 180.0
+  - alim_code: 25604
+    grams: 40.0
+  - alim_code: 17270
+    grams: 5.0
+- name: Maquereau, pommes de terre et haricots verts
+  name_en: Mackerel, potatoes and green beans
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 26123
+    grams: 110.0
+  - alim_code: 4003
+    grams: 220.0
+  - alim_code: 20030
+    grams: 200.0
+  - alim_code: 17270
+    grams: 10.0
+- name: Cabillaud, riz complet et brocolis
+  name_en: Cod, brown rice and broccoli
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 25997
+    grams: 150.0
+  - alim_code: 9103
+    grams: 180.0
+  - alim_code: 20351
+    grams: 200.0
+  - alim_code: 17270
+    grams: 12.0
+- name: Truite, boulgour et courgettes
+  name_en: Trout, bulgur and courgettes
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 27006
+    grams: 130.0
+  - alim_code: 9691
+    grams: 180.0
+  - alim_code: 20021
+    grams: 200.0
+  - alim_code: 17270
+    grams: 8.0
+- name: Crevettes, riz complet et poivrons
+  name_en: Prawns, brown rice and peppers
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 10007
+    grams: 130.0
+  - alim_code: 9103
+    grams: 200.0
+  - alim_code: 20088
+    grams: 150.0
+  - alim_code: 20035
+    grams: 40.0
+  - alim_code: 17270
+    grams: 12.0
+- name: Poulet grillé, quinoa et légumes
+  name_en: Grilled chicken, quinoa and vegetables
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 36018
+    grams: 120.0
+  - alim_code: 9341
+    grams: 180.0
+  - alim_code: 20499
+    grams: 200.0
+  - alim_code: 17270
+    grams: 10.0
+- name: Poulet, petits pois et carottes
+  name_en: Chicken, peas and carrots
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 36018
+    grams: 120.0
+  - alim_code: 20037
+    grams: 150.0
+  - alim_code: 20353
+    grams: 150.0
+  - alim_code: 4003
+    grams: 150.0
+  - alim_code: 17270
+    grams: 10.0
+- name: Dinde, patate douce et haricots verts
+  name_en: Turkey, sweet potato and green beans
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 36306
+    grams: 130.0
+  - alim_code: 4102
+    grams: 220.0
+  - alim_code: 20030
+    grams: 200.0
+  - alim_code: 17270
+    grams: 10.0
+- name: Steak, riz complet et légumes
+  name_en: Steak, brown rice and vegetables
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 6110
+    grams: 110.0
+  - alim_code: 9103
+    grams: 180.0
+  - alim_code: 20499
+    grams: 200.0
+  - alim_code: 17440
+    grams: 8.0
+- name: Curry de pois chiches et épinards
+  name_en: Chickpea and spinach curry
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 20507
+    grams: 180.0
+  - alim_code: 20336
+    grams: 150.0
+  - alim_code: 20385
+    grams: 100.0
+  - alim_code: 20035
+    grams: 50.0
+  - alim_code: 9103
+    grams: 150.0
+  - alim_code: 17270
+    grams: 10.0
+- name: Salade de lentilles, feta et crudités
+  name_en: Lentil, feta and raw vegetable salad
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 20360
+    grams: 200.0
+  - alim_code: 12061
+    grams: 40.0
+  - alim_code: 20385
+    grams: 100.0
+  - alim_code: 20019
+    grams: 80.0
+  - alim_code: 20009
+    grams: 50.0
+  - alim_code: 17270
+    grams: 10.0
+- name: Couscous complet aux légumes et pois chiches
+  name_en: Wholewheat couscous with vegetables and chickpeas
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 9685
+    grams: 180.0
+  - alim_code: 20507
+    grams: 130.0
+  - alim_code: 20497
+    grams: 250.0
+  - alim_code: 17270
+    grams: 10.0
+- name: Chili végétarien, riz complet
+  name_en: Vegetarian chili with brown rice
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 20503
+    grams: 180.0
+  - alim_code: 20066
+    grams: 60.0
+  - alim_code: 20385
+    grams: 150.0
+  - alim_code: 20088
+    grams: 80.0
+  - alim_code: 9103
+    grams: 150.0
+  - alim_code: 17270
+    grams: 10.0
+- name: Soupe de lentilles et pain complet
+  name_en: Lentil soup with wholemeal bread
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 20360
+    grams: 200.0
+  - alim_code: 20353
+    grams: 100.0
+  - alim_code: 20035
+    grams: 50.0
+  - alim_code: 20385
+    grams: 80.0
+  - alim_code: 7110
+    grams: 60.0
+  - alim_code: 17270
+    grams: 8.0
+- name: Bol quinoa, pois chiches et avocat
+  name_en: Quinoa, chickpea and avocado bowl
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 9341
+    grams: 150.0
+  - alim_code: 20507
+    grams: 120.0
+  - alim_code: 13004
+    grams: 70.0
+  - alim_code: 20009
+    grams: 80.0
+  - alim_code: 20385
+    grams: 100.0
+  - alim_code: 17270
+    grams: 5.0
+- name: Salade de haricots blancs, thon et œuf
+  name_en: White bean, tuna and egg salad
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 20502
+    grams: 180.0
+  - alim_code: 26039
+    grams: 80.0
+  - alim_code: 22010
+    grams: 50.0
+  - alim_code: 20385
+    grams: 120.0
+  - alim_code: 25604
+    grams: 50.0
+  - alim_code: 17270
+    grams: 10.0
+- name: Pâtes complètes au thon et à la tomate
+  name_en: Wholewheat pasta with tuna and tomato
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 9871
+    grams: 220.0
+  - alim_code: 26039
+    grams: 100.0
+  - alim_code: 20385
+    grams: 200.0
+  - alim_code: 20035
+    grams: 40.0
+  - alim_code: 17270
+    grams: 10.0
+- name: Omelette aux champignons, pain complet et salade
+  name_en: Mushroom omelette, wholemeal bread and salad
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 22500
+    grams: 130.0
+  - alim_code: 20102
+    grams: 100.0
+  - alim_code: 7110
+    grams: 60.0
+  - alim_code: 25604
+    grams: 60.0
+  - alim_code: 20385
+    grams: 100.0
+  - alim_code: 17270
+    grams: 5.0
+- name: Tofu sauté, légumes et pâtes complètes
+  name_en: Fried tofu, vegetables and wholewheat noodles
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 20904
+    grams: 130.0
+  - alim_code: 20499
+    grams: 200.0
+  - alim_code: 9871
+    grams: 180.0
+  - alim_code: 17440
+    grams: 8.0
+  - alim_code: 11104
+    grams: 8.0
+- name: Porridge banane et noix
+  name_en: Porridge with banana and walnuts
+  moment: breakfast
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 32140
+    grams: 50.0
+  - alim_code: 19033
+    grams: 200.0
+  - alim_code: 13005
+    grams: 120.0
+  - alim_code: 15005
+    grams: 20.0
+- name: Yaourt, fruits rouges, avoine et amandes
+  name_en: Yogurt, berries, oats and almonds
+  moment: breakfast
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 19593
+    grams: 200.0
+  - alim_code: 13015
+    grams: 125.0
+  - alim_code: 32140
+    grams: 40.0
+  - alim_code: 15000
+    grams: 20.0
+- name: Pain complet, œufs et orange
+  name_en: Wholemeal bread, eggs and an orange
+  moment: breakfast
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 7110
+    grams: 80.0
+  - alim_code: 22010
+    grams: 100.0
+  - alim_code: 13034
+    grams: 140.0
+- name: Pain complet, beurre de cacahuète et pomme
+  name_en: Wholemeal bread, peanut butter and an apple
+  moment: breakfast
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 7110
+    grams: 70.0
+  - alim_code: 15202
+    grams: 20.0
+  - alim_code: 13039
+    grams: 150.0
+  - alim_code: 19593
+    grams: 125.0
+- name: Fromage blanc, kiwis et noisettes
+  name_en: Fromage blanc, kiwis and hazelnuts
+  moment: breakfast
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 19646
+    grams: 150.0
+  - alim_code: 13021
+    grams: 150.0
+  - alim_code: 32140
+    grams: 30.0
+  - alim_code: 15004
+    grams: 20.0
+- name: Pomme et amandes
+  name_en: Apple and almonds
+  moment: snack
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 13039
+    grams: 150.0
+  - alim_code: 15000
+    grams: 30.0
+- name: Clémentines et noix
+  name_en: Clementines and walnuts
+  moment: snack
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 13024
+    grams: 140.0
+  - alim_code: 15005
+    grams: 25.0
+- name: Yaourt et framboises
+  name_en: Yogurt and raspberries
+  moment: snack
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 19593
+    grams: 125.0
+  - alim_code: 13015
+    grams: 125.0
+- name: Houmous et bâtonnets de carotte
+  name_en: Hummus and carrot sticks
+  moment: snack
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 25621
+    grams: 50.0
+  - alim_code: 20009
+    grams: 120.0
+- name: Banane et cacahuètes
+  name_en: Banana and peanuts
+  moment: snack
+  cuisine: Everyday
+  estimate: true
+  ingredients:
+  - alim_code: 13005
+    grams: 120.0
+  - alim_code: 15001
+    grams: 25.0

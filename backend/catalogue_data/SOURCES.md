@@ -19,6 +19,11 @@ Pairing a Ciqual food with an SR food is my judgement of "same food" (for exampl
 `Apples, raw, with skin`). It is a weight-of-a-measure, not a nutrient value, so the Ciqual composition is unaffected.
 Known looser pairs: cornflakes (SR brand Ralston), whole-wheat slice (Ciqual French wholemeal bread), cooked salmon (SR farmed Atlantic).
 
+## everyday_foods.csv (204 rows)
+French and English names people type for a food, with a usual portion, piece and slice in grams, for typed logging ("2 œufs et un café").
+Written by hand on 2026-12-29. The names point to official Ciqual foods, so nutrient values are unaffected. The amounts are **estimates, not
+published figures**: the app shows them as a range and the user confirms or edits every one before it is logged.
+
 ## fastfood.csv (60 rows) and published values
 All values are the chain's own French figures. Per-portion values are entered as published; the importer converts to per 100 g.
 `grams` is NOT published by McDonald's, Burger King, KFC, Quick or Five Guys (PDF has no weights) on these pages. It is derived as
@@ -96,3 +101,7 @@ The Open Food Facts supermarket export was downloaded on 2026-10-15. Its source,
 coverage limits, hash, and refresh/import commands are documented in
 [SUPERMARKET.md](SUPERMARKET.md). It does not change the Ciqual portions, restaurant
 nutrition, or estimated dish datasets above.
+
+## Everyday dishes in dishes.yaml (30 rows, `cuisine: Everyday`)
+Plain home plates written by hand on 2026-12-29 for "what to eat next": one main food, one starch, vegetables. They are not taken from a recipe
+site. Amounts are one ordinary serving as eaten and carry `estimate: true`. `moment` marks breakfasts and snacks; a dish without it is a lunch or dinner.

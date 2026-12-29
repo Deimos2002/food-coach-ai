@@ -1,7 +1,7 @@
 import { formatAverage, formatDec, formatRange } from '../../lib/format'
 import type { Fact } from '../../lib/types'
 
-const LABELS: Record<string, string> = { energy_vs_target: 'Energy', protein_vs_target: 'Protein', sugars_daily: 'Total sugars', salt_daily: 'Salt' }
+const LABELS: Record<string, string> = { energy_vs_target: 'Energy', protein_vs_target: 'Protein', sugars_daily: 'Sugars', salt_daily: 'Salt', fibre_vs_target: 'Fibre', saturated_fat_vs_limit: 'Saturated fat' }
 
 /**
  * What a fact's numbers stand for (see backend week_rules.py): energy and protein are daily averages
@@ -11,7 +11,7 @@ export function factFigure({ rule, claim, values }: Fact): { label: string; figu
   const label = LABELS[rule] ?? rule
   const unit = values.unit ?? ''
   if (values.target !== undefined && values.recorded_lower !== undefined) {
-    return { label, figure: formatAverage(values.recorded_lower, values.recorded_upper ?? null, unit), note: `a day on average, target ${formatDec(values.target, 0)} ${unit}` }
+    return { label, figure: formatAverage(values.recorded_lower, values.recorded_upper ?? null, unit), note: `a day on average, ${rule.endsWith('_vs_limit') ? 'limit' : 'target'} ${formatDec(values.target, 0)} ${unit}` }
   }
   const limit = `limit ${formatDec(values.threshold ?? null)} ${unit}`
   if (claim === 'exceeds') {

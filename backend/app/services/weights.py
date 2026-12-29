@@ -99,6 +99,14 @@ def trend(conn: Connection) -> list[TrendPoint]:
     return compute_trend(_entries(conn))
 
 
+def usable_between(conn: Connection, first: date, last: date) -> list[tuple[date, Decimal]]:
+    """The weigh-ins of a period, without the ones flagged as unlikely and not confirmed."""
+    flagged = {p.day for p in trend(conn) if p.flagged}
+    return [
+        (e.day, e.kg) for e in _entries(conn) if first <= e.day <= last and e.day not in flagged
+    ]
+
+
 def trend_on_or_before(conn: Connection, day: date) -> Decimal | None:
     points = [p for p in trend(conn) if p.day <= day]
     if not points:

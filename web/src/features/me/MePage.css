@@ -10,8 +10,9 @@
 .me-advanced-link { padding-block: 10px; border-top: 1px solid var(--border); border-radius: 0; color: var(--muted); }
 .me-targets { display: flex; flex-wrap: wrap; gap: 20px 48px; margin-block: 14px 0; }
 .me-targets dt { color: var(--muted); font-size: 15px; }
-.me-targets dd { margin: 0; color: var(--text-h); font-size: 34px; font-weight: 650; font-stretch: 125%; letter-spacing: -.03em; line-height: 1.25; }
+.me-targets dd { margin: 0; color: var(--text-h); font-size: 34px; font-weight: 650; font-stretch: 96%; letter-spacing: -.03em; line-height: 1.25; }
 .your-data { display: grid; justify-items: start; gap: 16px; }
 .your-data-dialog { display: grid; justify-items: start; gap: 16px; width: 100%; border-top: 1px solid var(--border); padding-top: 16px; }
 .your-data-dialog label { display: grid; gap: 8px; }
 .your-data-dialog input { width: 100%; padding: 10px 12px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.me-target-source { margin-top: 14px; color: var(--muted); font-size: 15px; }

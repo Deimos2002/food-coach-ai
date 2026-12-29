@@ -1,0 +1,261 @@
+{
+  "coverage": "7 complete days.",
+  "days_included": [
+    "2026-11-23",
+    "2026-11-24",
+    "2026-11-25",
+    "2026-11-26",
+    "2026-11-27",
+    "2026-11-28",
+    "2026-11-29"
+  ],
+  "days_missing": [],
+  "facts": [
+    {
+      "additions_undeclared": [],
+      "card_id": null,
+      "claim": "below",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C1",
+          "name": "Pizza quatre fromages Fournelle",
+          "recorded": [
+            "7182",
+            "7182"
+          ],
+          "share": [
+            "0.60",
+            "0.60"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C2",
+          "name": "Céréales chocolat Croustilune",
+          "recorded": [
+            "1785",
+            "1785"
+          ],
+          "share": [
+            "0.15",
+            "0.15"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C3",
+          "name": "Lentilles vertes cuites",
+          "recorded": [
+            "1484",
+            "1484"
+          ],
+          "share": [
+            "0.12",
+            "0.12"
+          ]
+        }
+      ],
+      "days": [
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29"
+      ],
+      "id": "F1",
+      "message": "Based on your completed log, your recorded energy averaged 1704 kcal a day over 7 complete days, below your target of 2000 kcal.",
+      "rule": "energy_vs_target",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "recorded_lower": "1704",
+        "recorded_upper": "1704",
+        "target": "2000",
+        "unit": "kcal"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": null,
+      "claim": "below",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C4",
+          "name": "Pizza quatre fromages Fournelle",
+          "recorded": [
+            "301",
+            "301"
+          ],
+          "share": [
+            "0.63",
+            "0.63"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C5",
+          "name": "Lentilles vertes cuites",
+          "recorded": [
+            "119",
+            "119"
+          ],
+          "share": [
+            "0.25",
+            "0.25"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C6",
+          "name": "Céréales chocolat Croustilune",
+          "recorded": [
+            "28",
+            "28"
+          ],
+          "share": [
+            "0.06",
+            "0.06"
+          ]
+        }
+      ],
+      "days": [
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29"
+      ],
+      "id": "F2",
+      "message": "Based on your completed log, your recorded protein averaged 68 g a day over 7 complete days, below your target of 120 g.",
+      "rule": "protein_vs_target",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "recorded_lower": "68",
+        "recorded_upper": "68",
+        "target": "120",
+        "unit": "g"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": "anses_sugars",
+      "claim": "within",
+      "contributors": [],
+      "days": [
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29"
+      ],
+      "id": "F3",
+      "message": "Based on your completed log, your recorded sugars (milk sugars not counted) was within the ANSES guideline of 100 g on each of your 7 complete days (at most 62 g recorded).",
+      "rule": "sugars_daily",
+      "swaps": [],
+      "unknown_for": [],
+      "values": {
+        "recorded_upper": "62",
+        "threshold": "100",
+        "unit": "g"
+      }
+    },
+    {
+      "additions_undeclared": [],
+      "card_id": "who_salt",
+      "claim": "exceeds",
+      "contributors": [
+        {
+          "additions_undeclared": false,
+          "id": "C7",
+          "name": "Pizza quatre fromages Fournelle",
+          "recorded": [
+            "35",
+            "35"
+          ],
+          "share": [
+            "0.62",
+            "0.62"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C8",
+          "name": "Velouté de légumes Potagelle",
+          "recorded": [
+            "17.5",
+            "17.5"
+          ],
+          "share": [
+            "0.31",
+            "0.31"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C9",
+          "name": "Céréales chocolat Croustilune",
+          "recorded": [
+            "2.8",
+            "2.8"
+          ],
+          "share": [
+            "0.05",
+            "0.05"
+          ]
+        }
+      ],
+      "days": [
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29"
+      ],
+      "id": "F4",
+      "message": "Your recorded values exceed the WHO salt guideline of 5 g every day; the highest day was Mon 23 Nov, with at least 8 g recorded.",
+      "rule": "salt_daily",
+      "swaps": [
+        {
+          "for": "C8",
+          "id": "S1",
+          "name": "Velouté de légumes Potagelle Allégé",
+          "values": {
+            "basis": "catalogue_per_100",
+            "from_lower": "2.5",
+            "to_upper": "1.2",
+            "unit": "g/100g"
+          }
+        }
+      ],
+      "unknown_for": [],
+      "values": {
+        "days_exceeding": "7",
+        "recorded_lower": "8",
+        "threshold": "5",
+        "unit": "g"
+      }
+    }
+  ],
+  "goal": {
+    "pace_pct_per_week": "0.5",
+    "type": "maintain"
+  },
+  "hash": "88b885b71a7ade7c19138b49015e2c731511de33762ba6ceaa1d6db06c35ab54",
+  "schema_version": 1,
+  "trend": {
+    "kg_end": "73.8",
+    "kg_start": "74.6"
+  },
+  "week": "2026-W48"
+}

@@ -1,0 +1,31 @@
+.coach { display: grid; justify-items: start; gap: 14px; overflow-wrap: anywhere; }
+.coach > h2 { margin: 0; }
+.advice { display: grid; justify-items: start; gap: 12px; width: 100%; padding: 18px 0 8px; border-top: 1px solid var(--weft2); animation: page-in 420ms var(--ease) backwards; }
+.advice:nth-of-type(2) { animation-delay: 70ms; }
+.advice:nth-of-type(3) { animation-delay: 140ms; }
+.advice h3 { margin: 0; font-size: 19px; line-height: 1.2; }
+.advice-answers { display: flex; flex-wrap: wrap; gap: 8px; }
+.advice details { width: 100%; }
+.advice summary { width: fit-content; color: var(--soft); font-size: 15px; text-decoration: underline; text-underline-offset: 4px; }
+.advice details ul { margin: 0 0 12px; padding: 0; list-style: none; color: var(--soft); font-size: 15px; }
+.advice details li { padding-block: 8px; border-top: 1px solid var(--weft); }
+
+.advice-figure { width: 100%; margin: 0; font-size: 15px; }
+.advice-figure figcaption { margin-bottom: 6px; color: var(--soft); font-size: 14px; }
+.advice-figure ul { display: grid; grid-template-columns: fit-content(46%) minmax(40px, 1fr) auto; gap: 6px 12px; margin: 0; padding: 0; list-style: none; }
+.advice-figure li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; line-height: 1.25; }
+.advice-figure b { font-weight: 620; text-align: right; white-space: nowrap; }
+.advice-figure .bar { position: relative; height: 14px; }
+.advice-figure .bar i { position: absolute; inset: 0 auto 0 0; min-width: 2px; border-radius: 8px; background: var(--ink); }
+.advice-figure .bar .maybe, .advice-figure li:not(:first-child) .bar i { background: var(--rest); }
+.advice-figure .bar .maybe { opacity: .6; }
+.advice-figure .bar.new i { background: var(--rest); }
+
+.coach-busy { display: flex; align-items: center; gap: 10px; }
+.coach-busy::before { content: ''; flex: none; width: 18px; height: 18px; border: 2px solid var(--weft2); border-top-color: var(--main); border-radius: 50%; animation: coach-turn 900ms linear infinite; }
+@keyframes coach-turn { to { transform: rotate(1turn); } }
+
+.today-coach { display: grid; justify-items: start; gap: 10px; margin-top: 34px; }
+.today-coach h2, .today-coach h3 { margin: 0; }
+.today-coach > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.today-coach a.ui-button { text-decoration: none; }

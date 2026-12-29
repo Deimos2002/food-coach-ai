@@ -32,7 +32,7 @@ export function ProgressPage({ today = localDay() }: { today?: string } = {}) {
   }
   return <div className="split">
     <main className="lead">
-      <PageHeader title="Progress" actions={<div className="progress-controls">
+      <PageHeader title="Trends" actions={<div className="progress-controls">
         <div role="group" aria-label="Period">
           <Button variant={period === 'week' ? 'primary' : 'secondary'} aria-pressed={period === 'week'} onClick={() => setPeriod('week')}>Week</Button>
           <Button variant={period === 'month' ? 'primary' : 'secondary'} aria-pressed={period === 'month'} onClick={() => setPeriod('month')}>Month</Button>

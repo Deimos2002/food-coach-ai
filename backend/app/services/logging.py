@@ -444,7 +444,7 @@ def add_item(
     if _product_row(conn, payload.product_id) is None:
         raise _err(404, "product not found")
     try:
-        resolution = resolve(payload.product_id, catalogue.load_states(conn))
+        resolution = resolve(payload.product_id, catalogue.load_states(conn, moved_only=True))
     except ValueError as exc:
         raise _err(422, f"product cannot be resolved: {exc}") from exc
     if not resolution.ok:

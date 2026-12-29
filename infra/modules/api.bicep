@@ -37,13 +37,6 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
         transport: 'auto'
         allowInsecure: false
       }
-      registries: [
-        {
-          server: 'ghcr.io'
-          username: 'deimos2002'
-          passwordSecretRef: 'ghcr-pull-token'
-        }
-      ]
       secrets: [
         {
           name: 'database-url'
@@ -53,11 +46,6 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
         {
           name: 'aoai-key'
           keyVaultUrl: '${keyVaultUri}secrets/aoai-key'
-          identity: idApiId
-        }
-        {
-          name: 'ghcr-pull-token'
-          keyVaultUrl: '${keyVaultUri}secrets/ghcr-pull-token'
           identity: idApiId
         }
       ]
@@ -85,6 +73,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'AZURE_OPENAI_ENDPOINT', value: aoaiEndpoint }
             { name: 'AZURE_OPENAI_DEPLOYMENT', value: 'coach-mini-eu' }
             { name: 'AZURE_OPENAI_DEPLOYMENT_TYPE', value: 'datazone' }
+            { name: 'AZURE_OPENAI_EMBEDDING_DEPLOYMENT', value: 'embed-small-eu' }
             { name: 'AZURE_OPENAI_API_KEY', secretRef: 'aoai-key' }
             { name: 'COACH_ALLOW_GLOBAL', value: 'false' }
             { name: 'COACH_PRICE_IN_PER_1K', value: coachPriceInPer1k }

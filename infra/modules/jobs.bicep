@@ -27,19 +27,6 @@ var secrets = [
     keyVaultUrl: '${keyVaultUri}secrets/database-url-admin'
     identity: idOpsId
   }
-  {
-    name: 'ghcr-pull-token'
-    keyVaultUrl: '${keyVaultUri}secrets/ghcr-pull-token'
-    identity: idOpsId
-  }
-]
-
-var registries = [
-  {
-    server: 'ghcr.io'
-    username: 'deimos2002'
-    passwordSecretRef: 'ghcr-pull-token'
-  }
 ]
 
 var jobEnv = [
@@ -79,7 +66,6 @@ resource migrate 'Microsoft.App/jobs@2024-03-01' = {
       replicaTimeout: 1800
       replicaRetryLimit: 0
       secrets: secrets
-      registries: registries
     }
     template: {
       containers: [
@@ -112,7 +98,6 @@ resource importJob 'Microsoft.App/jobs@2024-03-01' = {
       replicaTimeout: 7200
       replicaRetryLimit: 0
       secrets: secrets
-      registries: registries
     }
     template: {
       containers: [
@@ -147,7 +132,6 @@ resource backup 'Microsoft.App/jobs@2024-03-01' = {
       replicaTimeout: 3600
       replicaRetryLimit: 1
       secrets: secrets
-      registries: registries
     }
     template: {
       containers: [
@@ -180,7 +164,6 @@ resource restore 'Microsoft.App/jobs@2024-03-01' = {
       replicaTimeout: 7200
       replicaRetryLimit: 0
       secrets: secrets
-      registries: registries
     }
     template: {
       containers: [
@@ -230,7 +213,6 @@ resource retentionCheck 'Microsoft.App/jobs@2024-03-01' = {
       replicaTimeout: 600
       replicaRetryLimit: 0
       secrets: secrets
-      registries: registries
     }
     template: {
       containers: [

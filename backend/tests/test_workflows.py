@@ -39,10 +39,10 @@ def test_ci_contract():
     assert 'infra/**' in raw
     infra_runs = '\n'.join(s.get('run', '') for s in infra['steps'])
     assert 'pytest -m infra' in infra_runs
-    for template in ('bootstrap', 'main'):
+    for template in ('bootstrap', 'main', 'shared'):
         assert f'az bicep build --file infra/{template}.bicep' in infra_runs
     what_if = next(s for s in infra['steps'] if 'what-if' in s.get('run', ''))
-    assert what_if['if'] == "github.event_name == 'pull_request'"
+    assert what_if['if'] == "github.event_name == 'pull_request' && vars.AZURE_CLIENT_ID != ''"
 
 
 def test_ci_uses_node_22():
@@ -60,6 +60,9 @@ def test_what_if_derives_images_after_login():
     index = next(i for i, s in enumerate(steps) if 'what-if' in s.get('run', ''))
     assert index > login
     step = steps[index]
+    # Without the deploy identity configured there is nothing to sign in to or compare with.
+    for guarded in (steps[login], step):
+        assert "vars.AZURE_CLIENT_ID != ''" in guarded['if']
     assert 'az containerapp show' in step['run']
     assert 'az containerapp job show' in step['run']
     assert 'properties.template.containers[0].image' in step['run']
@@ -249,3 +252,11 @@ def test_deploy_model_gate_uses_aoai_resource_group():
     gate = next(s for job in steps['jobs'].values() for s in job['steps']
                 if s.get('id') == 'model')
     assert '--resource-group rg-foodcoach ' in gate['run']
+
+
+def test_published_image_carries_the_sign_in_settings():
+    workflow = yaml.safe_load((ROOT / '.github/workflows/demo-image.yml').read_text())
+    build = next(s for s in workflow['jobs']['publish']['steps']
+                 if s.get('uses', '').startswith('docker/build-push-action@'))
+    for name in ('VITE_ENTRA_CLIENT_ID', 'VITE_ENTRA_TENANT_ID', 'VITE_API_SCOPE'):
+        assert f'{name}=${{{{ vars.{name} }}}}' in build['with']['build-args']

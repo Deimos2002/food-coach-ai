@@ -82,6 +82,12 @@ def read(iso_week: str, request: Request, engine: Engine = _engine) -> Any:
     return _out(result)
 
 
+@router.get("/today")
+def today(day: date, request: Request, engine: Engine = _engine) -> Any:
+    """``day`` is the user's local date."""
+    return service.get_today(engine, _settings(request), day)
+
+
 class FeedbackIn(BaseModel):
     suggestion_index: int
     value: str

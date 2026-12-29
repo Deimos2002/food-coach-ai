@@ -24,7 +24,7 @@ it('week_page_renders_coach_card', async () => {
   renderWithProviders(<Routes>
     <Route path="/week/:isoWeek" element={<WeekPage />} />
   </Routes>, { route: '/week/2026-W42' })
-  const card = await screen.findByRole('region', { name: 'Weekly coach' })
+  const card = await screen.findByRole('region', { name: 'Your coach' })
   expect(await within(card).findByText(ready.review.suggestions[0].body)).toBeInTheDocument()
 })
 

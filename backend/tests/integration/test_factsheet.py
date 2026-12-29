@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import uuid
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -15,7 +16,7 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy.engine import make_url
 
-from app.api import routes_body, routes_meals, routes_week
+from app.api import routes_body, routes_meals, routes_products, routes_week
 from app.api.auth import CurrentUser, get_current_user
 from app.coach.factsheet import build_fact_sheet, llm_view
 from app.config import Settings
@@ -25,6 +26,7 @@ from app.domain.identity import ProductState, Status
 from app.domain.quantity import Unit
 from app.domain.values import Nutrient, NutrientValue, Source
 from app.main import create_app
+from app.services import food_info, food_rules
 
 pytestmark = pytest.mark.integration
 
@@ -64,6 +66,12 @@ def client(engine):
     app.dependency_overrides[get_current_user] = lambda: CurrentUser(oid=OID)
     for mod in (routes_meals, routes_body, routes_week):
         app.dependency_overrides[mod.get_db_engine] = lambda: engine
+
+    def connection():
+        with engine.begin() as c:
+            yield c
+
+    app.dependency_overrides[routes_products.get_connection] = connection
     try:
         yield TestClient(app)
     finally:
@@ -98,6 +106,8 @@ def _catalogue(engine, products: list[tuple[str, str | None, Unit, dict]]) -> li
                 c, release, pid, ProductState(Status.ACTIVE), rev.live_revision_id
             )
             ids.append(pid)
+            if basis is Unit.ML:  # the importer stores a drink's group from its category
+                food_info.save(c, [{"product_id": pid, "food_group": "sugary_drink"}])
         catalogue.activate_release(c, release)
     return ids
 
@@ -153,7 +163,7 @@ def seeded(client, engine):
     items = {}
     for day in ("2026-10-12", "2026-10-13", "2026-10-14"):
         m = _meal(client, day)
-        items[day] = (m, _add(client, m, peach, "750", "ml")["item_id"])
+        items[day] = (m, _add(client, m, peach, "1000", "ml")["item_id"])
         _add(client, m, crepe, "100", "g")
         _complete(client, day)
     return {"peach": peach, "sugarfree": sugarfree, "zero_g": cola_g, "items": items}
@@ -236,7 +246,7 @@ def test_week_endpoint_item_refs_not_in_llm_view(seeded, client):
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["complete_days"] == 3
-    assert {c["id"] for c in body["cards"]} >= {"who_free_sugars", "who_salt"}
+    assert {c["id"] for c in body["cards"]} >= {"anses_sugars", "who_salt"}
     fact = _sugar_fact(body["fact_sheet"])
     top = fact["contributors"][0]
     expected = [
@@ -247,6 +257,109 @@ def test_week_endpoint_item_refs_not_in_llm_view(seeded, client):
     assert "item_refs" not in json.dumps(view)
     assert "item_refs" in json.dumps(body["fact_sheet"])  # llm_view does not mutate
     assert view["hash"] == body["fact_sheet"]["hash"]
+
+
+def test_week_endpoint_has_the_french_food_guide(client, engine):
+    lentils, ham, milk = _catalogue(engine, [
+        ("Lentil, cooked", None, Unit.G, {Nutrient.SUGARS: _p("1")}),
+        ("Cured ham", None, Unit.G, {Nutrient.SUGARS: _p("0")}),
+        ("Milk, whole", None, Unit.G, {Nutrient.SUGARS: _p("5")}),
+    ])
+    with engine.begin() as c:
+        food_info.save(c, [
+            {"product_id": lentils, "food_group": "pulses"},
+            {"product_id": ham, "food_group": "processed_meat"},
+        ])
+        food_info.save(c, [{
+            "product_id": milk, "food_group": "dairy",
+            "milk_sugar_lower": Decimal(5), "milk_sugar_upper": Decimal(5),
+        }])
+    _setup_body(client)
+    for day in ("2026-10-12", "2026-10-14"):
+        m = _meal(client, day)
+        _add(client, m, lentils, "150", "g")
+        _add(client, m, ham, "100", "g")
+        _add(client, m, milk, "3000", "g")
+        _complete(client, day)
+    body = client.get(f"/week/{WEEK}").json()
+    assert body["guide"]["source_url"].startswith("https://www.mangerbouger.fr/")
+    lines = {x["key"]: x for x in body["guide"]["lines"]}
+    assert (lines["pulses"]["status"], lines["pulses"]["lower"]) == ("met", "2")
+    assert lines["pulses"]["foods"] == ["Lentil, cooked"]
+    assert (lines["processed_meat"]["status"], lines["processed_meat"]["lower"]) == ("over", "200")
+    assert lines["fish"]["status"] == "open"  # five days are not logged
+    # 150 g of milk sugar a day, and not one gram of it counts.
+    sugars = _sugar_fact(body["fact_sheet"])
+    assert (sugars["claim"], sugars["values"]["recorded_upper"]) == ("within", "1.5")
+
+
+def test_target_learns_from_four_logged_weeks(client, engine):
+    (food,) = _catalogue(engine, [("Rice, cooked", None, Unit.G, {Nutrient.ENERGY_KCAL: _p("100")})])
+    _setup_body(client)
+    start = date(2026, 11, 2)  # a Monday; no earlier log
+    for i in range(28):
+        day = (start + timedelta(days=i)).isoformat()
+        _add(client, _meal(client, day), food, "2400", "g")
+        _complete(client, day)
+        if i % 3 == 0:
+            assert client.put(f"/weights/{day}", json={"kg": "72.1"}).status_code == 200
+    before = client.get("/targets", params={"day": "2026-11-15"}).json()
+    after = client.get("/targets", params={"day": "2026-12-01"}).json()
+    sunday = client.get("/targets", params={"day": "2026-12-06"}).json()
+    assert before["learned"]["used"] is False
+    assert before["maintenance_kcal"] == before["learned"]["formula_kcal"] < 2000
+    # A steady weight on 2400 kcal a day says maintenance is close to 2400.
+    assert after["learned"]["used"] is True
+    assert 2250 < after["maintenance_kcal"] <= 2400
+    assert after["learned"]["logged_days"] == 28
+    assert sunday["maintenance_kcal"] == after["maintenance_kcal"]  # fixed for the week
+
+
+def test_cross_brand_swap_waits_for_its_ingredients(client, engine, monkeypatch):
+    """With food rules on, a swap is offered only once its ingredients are known and pass."""
+    def values(sugars):
+        return {Nutrient.SUGARS: _p(sugars), Nutrient.SALT: _p("0.1"),
+                Nutrient.SATURATED_FAT: _p("1"), Nutrient.ENERGY_KCAL: _p("350")}
+
+    high, good, pork, silent = _catalogue(engine, [
+        ("Dessert chocolat", "Marque A", Unit.G, values("40")),
+        ("Dessert chocolat noir", "Marque B", Unit.G, values("10")),
+        ("Dessert chocolat mousse", "Marque C", Unit.G, values("12")),
+        ("Dessert chocolat lait", "Marque D", Unit.G, values("14")),
+    ])
+    codes = {good: "3000000000001", pork: "3000000000002", silent: "3000000000003"}
+    with engine.begin() as c:
+        food_info.save(c, [
+            {"product_id": p, "category": "Desserts", "food_group": "sweet"}
+            for p in (high, good, pork, silent)
+        ])
+        for pid, code in codes.items():
+            c.execute(sa.text("UPDATE product SET barcode = :b WHERE id = :i"), {"b": code, "i": pid})
+        food_rules.put(c, {"halal": True, "no_pork": True, "no_alcohol": True, "allergens": [],
+                           "store": None}, 1)
+    _setup_body(client)
+    for day in ("2026-10-12", "2026-10-13", "2026-10-14"):
+        _add(client, _meal(client, day), high, "500", "g")
+        _complete(client, day)
+
+    def swaps():
+        body = client.get(f"/week/{WEEK}").json()
+        return [s["name"] for s in _sugar_fact(body["fact_sheet"])["swaps"]], body["swaps_to_check"]
+
+    assert swaps() == ([], 3)
+
+    async def record(_client, barcode):
+        return {
+            codes[good]: {"ingredients_text_fr": "cacao, sucre, lait", "allergens_tags": ["en:milk"]},
+            codes[pork]: {"ingredients_text_fr": "cacao, sucre, gélatine de porc"},
+            codes[silent]: None,  # Open Food Facts does not know it
+        }[barcode]
+
+    monkeypatch.setattr("app.services.swaps.fetch_off_product", record)
+    assert client.post(f"/week/{WEEK}/check-swaps").json() == {"checked": 3}
+    assert swaps() == (["Dessert chocolat noir (Marque B)"], 0)  # and never asked again
+    with engine.begin() as c:
+        c.execute(sa.text("DELETE FROM food_rules"))
 
 
 def _user_dish(engine, name: str, values) -> int:
@@ -301,3 +414,113 @@ def test_swap_product_id_in_week_api_but_not_in_llm_view(seeded, client):
     assert "product_id" in json.dumps(sheet)  # llm_view does not mutate
     # Ids the LLM never sees do not change the sheet's hash.
     assert sheet_hash(view) == sheet_hash(sheet) == sheet["hash"]
+
+
+# --- The plate look: day picture, week board, trends, ideas (docs/design/plate-look.md) ---
+
+_ALL_KNOWN = {n: _p("0") for n in Nutrient}
+
+
+def _table(engine):
+    """Lentils, an apple and milk, with every nutrient known."""
+    ids = _catalogue(engine, [
+        ("Lentil, cooked", None, Unit.G,
+         {**_ALL_KNOWN, Nutrient.ENERGY_KCAL: _p("120"), Nutrient.FIBRE: _p("8"),
+          Nutrient.PROTEIN: _p("9"), Nutrient.SALT: _p("0.4")}),
+        ("Apple, raw", None, Unit.G,
+         {**_ALL_KNOWN, Nutrient.ENERGY_KCAL: _p("52"), Nutrient.FIBRE: _p("2"),
+          Nutrient.SUGARS: _p("10")}),
+        ("Milk, whole", None, Unit.G,
+         {**_ALL_KNOWN, Nutrient.ENERGY_KCAL: _p("65"), Nutrient.SUGARS: _p("5")}),
+    ])
+    with engine.begin() as c:
+        food_info.save(c, [
+            {"product_id": ids[0], "food_group": "pulses"},
+            {"product_id": ids[1], "food_group": "fruit_veg"},
+        ])
+        food_info.save(c, [{
+            "product_id": ids[2], "food_group": "dairy",
+            "milk_sugar_lower": Decimal(5), "milk_sugar_upper": Decimal(5),
+        }])
+    return ids
+
+
+def test_day_has_a_plate_and_its_goals(client, engine):
+    lentils, apple, milk = _table(engine)
+    empty = client.get("/days/2026-10-12").json()
+    assert empty["plate"] == {"fill": "0", "slices": []}
+    m = _meal(client, "2026-10-12")
+    _add(client, m, lentils, "300", "g")
+    _add(client, m, apple, "100", "g")
+    _add(client, m, milk, "250", "g")
+    body = client.get("/days/2026-10-12").json()
+    assert [(s["name"], s["family"], s["group"], s["share"]) for s in body["plate"]["slices"]] == [
+        ("Apple", "veg", "fruit_veg", "0.25"), ("Lentil", "seed", "pulses", "0.75")]
+    assert body["plate"]["slices"][1]["lower"] == body["plate"]["slices"][1]["upper"] == "300"
+    assert [(i["group"], i["family"]) for i in body["meals"][0]["items"]] == [
+        ("pulses", "seed"), ("fruit_veg", "veg"), ("dairy", "rest")]
+    goals = {x["key"]: x for x in body["goals"]["lines"]}
+    assert (goals["fibre"]["lower"], goals["fibre"]["left"], goals["fibre"]["sure"]) == ("26", "4", True)
+    assert (goals["fruit_veg"]["lower"], goals["fruit_veg"]["target"]) == ("100", "400")
+    assert goals["sugars"]["lower"] == "10"  # not the milk's own sugar
+    assert goals["protein"]["target"] is None and body["goals"]["energy"]["target"] is None
+    _setup_body(client)
+    goals = client.get("/days/2026-10-12").json()["goals"]
+    assert goals["energy"]["target"] is not None and goals["energy"]["eaten"] == "570"
+    assert next(x for x in goals["lines"] if x["key"] == "protein")["target"] is not None
+
+
+def test_week_board_says_what_each_day_brought(client, engine):
+    lentils, apple, _ = _table(engine)
+    m = _meal(client, "2026-10-14")
+    _add(client, m, lentils, "150", "g")
+    _add(client, m, apple, "120", "g")
+    lines = {x["key"]: x for x in client.get(f"/week/{WEEK}").json()["guide"]["lines"]}
+    assert lines["fruit_veg"]["days"][2] == {
+        "day": "2026-10-14", "amount": "120", "foods": ["Apple"]}
+    assert [d["amount"] for d in lines["pulses"]["days"]] == ["0", "0", "1", "0", "0", "0", "0"]
+
+
+def test_trends_leave_a_gap_for_a_week_without_a_complete_day(client, engine):
+    lentils, *_ = _table(engine)
+    for day, done in (("2026-10-05", False), ("2026-10-12", True), ("2026-10-13", True)):
+        _add(client, _meal(client, day), lentils, "300", "g")
+        if done:
+            _complete(client, day)
+    body = client.get("/trends", params={"day": "2026-10-14", "weeks": 3}).json()
+    assert [w["iso_week"] for w in body["weeks"]] == ["2026-W40", "2026-W41", "2026-W42"]
+    assert [w["complete_days"] for w in body["weeks"]] == [0, 0, 2]
+    assert body["weeks"][1]["averages"] is None
+    assert body["weeks"][2]["averages"]["fibre"] == {"lower": "24", "sure": True}
+    assert body["weeks"][2]["averages"]["salt"] == {"lower": "1.2", "sure": True}
+    pulses = next(x for x in body["weeks"][1]["guide"] if x["key"] == "pulses")
+    assert (pulses["lower"], pulses["target"]) == ("1", "2")
+    assert body["targets"] == {"fibre": "30", "sugars": "100", "saturated_fat": None, "salt": "5"}
+    assert client.get("/trends", params={"day": "2026-10-14", "weeks": 60}).status_code == 422
+
+
+def test_an_idea_shows_the_day_as_it_would_be_once_added(client, engine):
+    lentils, apple, _ = _table(engine)
+    with engine.begin() as c:
+        c.execute(sa.text("DELETE FROM meal_template"))
+        tid = c.execute(sa.text(
+            "INSERT INTO meal_template (name, name_en, estimate, source_url) "
+            "VALUES ('Lentilles', 'Lentils and apple', true, 'http://x') RETURNING id")).scalar_one()
+        for pos, (pid, grams) in enumerate(((lentils, 200), (apple, 80))):
+            c.execute(sa.text(
+                "INSERT INTO meal_template_item (template_id, product_id, grams, position) "
+                "VALUES (:t, :p, :g, :n)"), {"t": tid, "p": pid, "g": grams, "n": pos})
+    day = "2026-10-12"
+    _setup_body(client)
+    m = _meal(client, day)
+    _add(client, m, apple, "150", "g")
+    (idea,) = client.get("/suggestions", params={"day": day, "meal": "dinner"}).json()["suggestions"]
+    assert [(s["name"], s["fresh"]) for s in idea["plate"]["slices"]] == [
+        ("Apple", False), ("Apple", True), ("Lentil", True)]
+    assert idea["notes"] == []
+    scale = Decimal(idea["scale"])
+    _add(client, m, lentils, str(200 * scale), "g")
+    _add(client, m, apple, str(80 * scale), "g")
+    after = client.get(f"/days/{day}").json()
+    assert after["goals"] == idea["goals"]
+    assert after["plate"]["fill"] == idea["plate"]["fill"]

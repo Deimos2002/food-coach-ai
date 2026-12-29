@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
@@ -21,17 +21,15 @@ it('generate_shows_suggestions', async () => {
     return HttpResponse.json(ready)
   }))
   renderWithProviders(<CoachCard isoWeek="2026-W42" completeDays={3} />)
-  await userEvent.click(await screen.findByRole('button', { name: "Get this week's suggestions" }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Ask your coach' }))
   expect(await screen.findByRole('heading', { name: ready.review.suggestions[0].title })).toBeInTheDocument()
 })
 
-it('why_lists_cited_facts_and_swaps_from_the_stored_review', async () => {
+it('why_lists_the_cited_facts_from_the_stored_review', async () => {
   server.use(http.get('*/coach/weeks/:week', () => HttpResponse.json(ready)))
   renderWithProviders(<CoachCard isoWeek="2026-W42" completeDays={3} />)
   await userEvent.click(await screen.findByText('Why this?'))
   expect(screen.getByText(ready.review.fact_sheet.facts[0]!.message)).toBeVisible()
-  expect(screen.getByText('Peach Drink Sugarfree')).toBeVisible()
-  expect(screen.getByText(/11.*0.*g\/100ml/)).toBeVisible()
 })
 
 it('unavailable_shows_the_reason_and_no_static_suggestions', async () => {
@@ -43,20 +41,20 @@ it('unavailable_shows_the_reason_and_no_static_suggestions', async () => {
   renderWithProviders(<CoachCard isoWeek="2026-W42" completeDays={3} />)
   expect(await screen.findByText(message)).toBeInTheDocument()
   expect(screen.queryByText(ready.review.suggestions[0].body)).not.toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Regenerate' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Ask again' })).toBeInTheDocument()
 })
 
 it('insufficient_data_message_without_a_generate_button', async () => {
   server.use(http.post('*/coach/weeks/:week', () => HttpResponse.json({ status: 'insufficient_data', complete_days: 2 })))
   renderWithProviders(<CoachCard isoWeek="2026-W42" completeDays={3} />)
-  await userEvent.click(await screen.findByRole('button', { name: "Get this week's suggestions" }))
-  expect(await screen.findByText(/At least 3 complete days.*2 complete days/)).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: /suggestions|Regenerate/ })).not.toBeInTheDocument()
+  await userEvent.click(await screen.findByRole('button', { name: 'Ask your coach' }))
+  expect(await screen.findByText(/needs 3 complete days.*has 2/)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Ask/ })).not.toBeInTheDocument()
 })
 
 it('known_insufficient_week_never_offers_generation', () => {
   renderWithProviders(<CoachCard isoWeek="2026-W42" completeDays={2} />)
-  expect(screen.getByText(/At least 3 complete days.*2 complete days/)).toBeInTheDocument()
+  expect(screen.getByText(/needs 3 complete days.*has 2/)).toBeInTheDocument()
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
 })
 
@@ -67,7 +65,7 @@ it('nothing_to_suggest_shows_message', async () => {
   })))
   renderWithProviders(<CoachCard isoWeek="2026-W42" completeDays={3} />)
   expect(await screen.findByText('Nothing to suggest this week.')).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: /suggestions|Regenerate/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Ask/ })).not.toBeInTheDocument()
 })
 
 it('regenerate_409_hides_button_and_preserves_suggestions', async () => {
@@ -79,9 +77,9 @@ it('regenerate_409_hides_button_and_preserves_suggestions', async () => {
     }),
   )
   renderWithProviders(<CoachCard isoWeek="2026-W42" completeDays={3} />)
-  await userEvent.click(await screen.findByRole('button', { name: 'Regenerate' }))
-  expect(await screen.findByText('Already regenerated this week')).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Regenerate' })).not.toBeInTheDocument()
+  await userEvent.click(await screen.findByRole('button', { name: 'Ask again' }))
+  expect(await screen.findByText(/most for one week/)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Ask again' })).not.toBeInTheDocument()
   expect(screen.getByText(ready.review.suggestions[0].body)).toBeInTheDocument()
 })
 
@@ -91,10 +89,10 @@ it('generation_two_hides_regenerate_on_reload', async () => {
   })))
   renderWithProviders(<CoachCard isoWeek="2026-W42" completeDays={3} />)
   await screen.findByText(ready.review.suggestions[0].body)
-  expect(screen.queryByRole('button', { name: 'Regenerate' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Ask again' })).not.toBeInTheDocument()
 })
 
-it.each([['Helpful', 'up'], ['Not helpful', 'down'], ["I'll try this", 'will_try']])(
+it.each([['Helpful', 'up'], ['Not for me', 'down'], ["I'll try this", 'will_try']])(
   'feedback_posts_value %s', async (label, value) => {
     let body: unknown
     server.use(
@@ -106,7 +104,7 @@ it.each([['Helpful', 'up'], ['Not helpful', 'down'], ["I'll try this", 'will_try
     )
     renderWithProviders(<CoachCard isoWeek="2026-W42" completeDays={3} />)
     await userEvent.click(await screen.findByRole('button', { name: label }))
-    expect(await screen.findByText('Thanks for your feedback')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: label, pressed: true })).toBeInTheDocument()
     expect(body).toEqual({ suggestion_index: 0, value })
   },
 )
@@ -128,9 +126,8 @@ it('post_202_polls_GET_until_ready_without_posting_again', async () => {
     }),
   )
   renderWithProviders(<CoachCard isoWeek="2026-W42" completeDays={3} />)
-  await userEvent.click(await screen.findByRole('button', { name: "Get this week's suggestions" }))
-  expect(await screen.findByRole('status', { name: 'Generating suggestions' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Generating…' })).toBeDisabled()
+  await userEvent.click(await screen.findByRole('button', { name: 'Ask your coach' }))
+  expect(await screen.findByRole('status')).toHaveTextContent('Reading your week')
   await waitFor(() => expect(screen.getByText(ready.review.suggestions[0].body)).toBeInTheDocument(), { timeout: 5000 })
   expect(posts).toBe(1)
   expect(reads).toBe(2)
@@ -143,19 +140,64 @@ it('existing_in_progress_review_polls_on_mount', async () => {
     return reads === 1 ? HttpResponse.json({ status: 'in_progress' }, { status: 202 }) : HttpResponse.json(ready)
   }))
   renderWithProviders(<CoachCard isoWeek="2026-W42" completeDays={3} />)
-  await screen.findByRole('status', { name: 'Generating suggestions' })
+  expect(await screen.findByText(/Reading your week/)).toBeInTheDocument()
   await waitFor(() => expect(screen.getByText(ready.review.suggestions[0].body)).toBeInTheDocument(), { timeout: 3500 })
 })
 
-it('generation_button_is_disabled_during_the_POST', async () => {
+it('cannot_be_asked_twice_while_it_answers', async () => {
   let finish = () => {}
   server.use(http.post('*/coach/weeks/:week', async () => {
     await new Promise<void>((resolve) => { finish = resolve })
     return HttpResponse.json(ready)
   }))
   renderWithProviders(<CoachCard isoWeek="2026-W42" completeDays={3} />)
-  await userEvent.click(await screen.findByRole('button', { name: "Get this week's suggestions" }))
-  expect(await screen.findByRole('button', { name: 'Generating…' })).toBeDisabled()
+  await userEvent.click(await screen.findByRole('button', { name: 'Ask your coach' }))
+  expect(await screen.findByText(/Reading your week/)).toBeInTheDocument()
+  expect(screen.queryByRole('button')).not.toBeInTheDocument()
   finish()
   await screen.findByText(ready.review.suggestions[0].body)
+})
+
+it('draws a swap as before and after', async () => {
+  server.use(http.get('*/coach/weeks/:week', () => HttpResponse.json(ready)))
+  renderWithProviders(<CoachCard isoWeek="2026-W42" completeDays={3} />)
+  const figure = await screen.findByRole('figure', { name: 'Sugars per 100 ml' })
+  expect(within(figure).getAllByRole('listitem').map((x) => x.textContent)).toEqual(['Peach Drink 11 g', 'Peach Drink Sugarfree 0 g'])
+})
+
+it('draws where a nutrient came from, unsure shares as "up to"', async () => {
+  const contributors = [
+    { id: 'C1', name: 'Pineapple drink', share: ['0.31', '0.34'] }, { id: 'C2', name: 'Orange, flesh without skin, raw', share: ['0.00', '0.10'] },
+  ].map((x) => ({ ...x, additions_undeclared: false, item_refs: [] }))
+  const suggestion = { ...ready.review.suggestions[0], kind: 'habit', swap_ids: [] }
+  server.use(http.get('*/coach/weeks/:week', () => HttpResponse.json({ ...ready, review: {
+    ...ready.review, suggestions: [suggestion], fact_sheet: { ...ready.review.fact_sheet, facts: [{ ...ready.review.fact_sheet.facts[0], contributors }] },
+  } })))
+  renderWithProviders(<CoachCard isoWeek="2026-W42" completeDays={3} />)
+  const figure = await screen.findByRole('figure', { name: 'Where the sugars came from' })
+  expect(within(figure).getAllByRole('listitem').map((x) => x.textContent)).toEqual(['Pineapple drink 31–34 %', 'Orange up to 10 %'])
+})
+
+it('remembers the last answer to a suggestion', async () => {
+  server.use(http.get('*/coach/weeks/:week', () => HttpResponse.json({ ...ready, review: { ...ready.review, feedback: ['will_try'] } })))
+  renderWithProviders(<CoachCard isoWeek="2026-W42" completeDays={3} />)
+  expect(await screen.findByRole('button', { name: "I'll try this", pressed: true })).toBeInTheDocument()
+})
+
+it('says that an AI wrote it, and before asking, what it will read', async () => {
+  const { unmount } = renderWithProviders(<CoachCard isoWeek="2026-W42" completeDays={3} />)
+  expect(await screen.findByText(/Your food rules and allergies are not sent/)).toBeInTheDocument()
+  unmount()
+  server.use(http.get('*/coach/weeks/:week', () => HttpResponse.json(ready)))
+  renderWithProviders(<CoachCard isoWeek="2026-W42" completeDays={3} />)
+  expect(await screen.findByText(/Written by AI from your log on 18 October/)).toBeInTheDocument()
+})
+
+it('a second question without an answer leaves the advice on screen', async () => {
+  const message = 'No AI model is connected yet, so the coach cannot answer.'
+  server.use(http.get('*/coach/weeks/:week', () => HttpResponse.json({ status: 'unavailable', message, review: ready.review })))
+  renderWithProviders(<CoachCard isoWeek="2026-W42" completeDays={7} />)
+  expect(await screen.findByRole('note')).toHaveTextContent(message)
+  expect(screen.getByRole('heading', { name: ready.review.suggestions[0].title })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Ask again' })).toBeInTheDocument()
 })

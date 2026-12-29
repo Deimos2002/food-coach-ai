@@ -3,14 +3,6 @@ import { afterEach, expect, it } from 'vitest'
 
 afterEach(cleanup)
 
-it('macro bar shows the reading, and no target when there is none', async () => {
-  const { MacroBar } = await import('./MacroBar')
-  const { container, rerender } = render(<MacroBar label="Protein" text="72" value={72} target={120} unit="g" tone="protein" />)
-  expect(container).toHaveTextContent('Protein72 of 120 g')
-  rerender(<MacroBar label="Fat" text="?" value={null} target={null} unit="g" tone="fat" />)
-  expect(container).toHaveTextContent('Fat? g')
-})
-
 it('button variants render class and stay native buttons', async () => {
   const { Button } = await import('./Button')
   for (const variant of ['primary', 'secondary', 'ghost', 'danger'] as const) {

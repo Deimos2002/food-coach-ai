@@ -9,6 +9,8 @@ import { ProductSearch, type PickedProduct } from './ProductSearch'
 import { MealTemplateSheet } from './MealTemplateSheet'
 import { AddedTray, type AddedItem } from './AddedTray'
 import './AddPage.css'
+import { RuleNote } from '../rules/RuleNote'
+import { MealSwitch } from './MealSwitch'
 import { QuantityForm, type QuantityValue } from './QuantityForm'
 
 export interface AddPageProps {
@@ -16,6 +18,10 @@ export interface AddPageProps {
   day: IsoDay
   onClose: () => void
   onAdded?: () => void
+  /** Offers the day's other meals; called with the meal to add to instead. */
+  onMeal?: (mealId: number) => void
+  /** Opens on the camera. */
+  scan?: boolean
   /** Pre-fills the product and skips search (e.g. a saved-meal successor pick). Additive, optional. */
   initialProduct?: PickedProduct
   /** Pre-fills the quantity form when `initialProduct` is set. */
@@ -36,6 +42,12 @@ function SuccessorButton({ id, onPick }: { id: number; onPick: (id: number) => v
   )
 }
 
+/** The picked product against the food rules. Says nothing while loading or when no rule is set. */
+function ProductRules({ id }: { id: number }) {
+  const q = useQuery({ queryKey: ['product', id], queryFn: () => getProduct(id), retry: false })
+  return <RuleNote rules={q.data?.rules} />
+}
+
 function blankQuantity(unit: Unit, amount = ''): QuantityValue {
   return { amount, unit, source: 'user_estimate', range: false, lower: '', upper: '' }
 }
@@ -46,7 +58,7 @@ function successorsOf(err: unknown): number[] {
   return Array.isArray(s) ? s.filter((x): x is number => typeof x === 'number') : []
 }
 
-export function AddPage({ mealId, day, onClose, initialProduct, initialQuantity, onAdded }: AddPageProps) {
+export function AddPage({ mealId, day, onClose, initialProduct, initialQuantity, onAdded, onMeal, scan }: AddPageProps) {
   const qc = useQueryClient()
   const [added, setAdded] = useState<AddedItem[]>([])
   const [timerStart] = useState(startTimer)
@@ -171,9 +183,15 @@ export function AddPage({ mealId, day, onClose, initialProduct, initialQuantity,
           Done
         </Button>
       </header>
+      {onMeal && <MealSwitch day={day} mealId={mealId} onSwitch={(id) => {
+        // A key belongs to one meal: a new meal needs new ones.
+        setKey(product ? newKey() : null)
+        savedAction.current = null
+        onMeal(id)
+      }} />}
       {product === null && (mutation.error || saved.error) && <p role="alert">{(mutation.error ?? saved.error)?.message}</p>}
       {templateId !== null ? <MealTemplateSheet panel templateId={templateId} mealId={mealId} day={day} onBack={() => setTemplateId(null)} onClose={() => setTemplateId(null)} onAdded={(item) => setAdded((items) => [...items, item])} /> : product === null ? (
-        <ProductSearch onPick={pick} onPickMeal={setTemplateId} mealId={mealId} day={day} onQuickAdd={quickAdd} onPickSaved={addSaved} busy={busy || saved.isPending} />
+        <ProductSearch scan={scan} onPick={pick} onPickMeal={setTemplateId} mealId={mealId} day={day} onQuickAdd={quickAdd} onPickSaved={addSaved} onAdded={(item) => setAdded((items) => [...items, item])} busy={busy || saved.isPending} />
       ) : (
         <form onSubmit={submit}>
           <p>
@@ -182,6 +200,7 @@ export function AddPage({ mealId, day, onClose, initialProduct, initialQuantity,
               Change
             </Button>
           </p>
+          <ProductRules id={product.product_id} />
           <QuantityForm value={qty} portions={product.portions} basisUnit={product.basis_unit} onChange={changeQty} />
           {mutation.error &&
             (successors.length > 0 ? (
