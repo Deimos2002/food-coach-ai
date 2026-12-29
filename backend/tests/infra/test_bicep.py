@@ -425,7 +425,10 @@ def test_api_app(main_template, main_resources):
     (c,) = tmpl["containers"]
     assert c["image"] == "[parameters('apiImageDigest')]"
     ready = [p for p in c["probes"] if p["type"] == "Readiness"]
-    assert ready and ready[0]["httpGet"]["path"] == "/health"
+    # A sleeping app gets its first request only after this check passes: look every second.
+    assert ready[0]["tcpSocket"]["port"] == 8000
+    assert ready[0]["periodSeconds"] == 1
+    assert "initialDelaySeconds" not in ready[0]
 
     env = _env(c)
     expected = {

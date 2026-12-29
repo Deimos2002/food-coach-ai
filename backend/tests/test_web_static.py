@@ -39,6 +39,21 @@ def test_static_asset_served(client):
     assert "javascript" in r.headers["content-type"]
 
 
+def test_big_files_are_compressed(client, static_dir):
+    (static_dir / "assets" / "big.js").write_text("const a = 1;" * 1000, encoding="utf-8")
+    r = client.get("/assets/big.js", headers={"Accept-Encoding": "gzip"})
+    assert r.headers["content-encoding"] == "gzip"
+    assert r.text == "const a = 1;" * 1000
+
+
+def test_browser_keeps_versioned_files_and_rechecks_the_page(client):
+    # A file under /assets has its content's hash in its name; index.html and sw.js do not.
+    assert "immutable" in client.get("/assets/app.js").headers["cache-control"]
+    assert client.get("/").headers["cache-control"] == "no-cache"
+    # After a release, an old file name answers with the page: that must not be kept.
+    assert client.get("/assets/old-1234.js").headers["cache-control"] == "no-cache"
+
+
 def test_path_traversal_blocked(client):
     r = client.get("/..%2f..%2fpyproject.toml")
     assert "SECRET" not in r.text

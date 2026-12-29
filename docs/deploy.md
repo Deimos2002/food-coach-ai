@@ -43,6 +43,10 @@ A new version: run step 2 with the new digest, then `job-migrate`. The nightly b
 There is no alert when a backup fails: `az containerapp job execution list -g rg-foodcoach-prod -n job-backup`
 shows the last runs.
 
+The app sleeps after 5 minutes without use, and waking it took 32 seconds on 29 December 2026. To keep it
+awake, `az containerapp update -g rg-foodcoach-prod -n ca-foodcoach-api --min-replicas 1`; `0` lets it sleep
+again, and so does step 2. Awake with 0.25 vCPU and 0.5 GiB costs about $8 a month at the idle price.
+
 # Private network set-up
 
 This runbook follows the checked-in Azure deployment code and design §7. Commands
