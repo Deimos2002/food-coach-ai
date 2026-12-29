@@ -56,6 +56,23 @@ describe('apiBase', () => {
   })
 })
 
+describe('published build', () => {
+  it('sends requests under /api on the page\'s own address', async () => {
+    vi.stubEnv('VITE_API_URL', '/api')
+    let url = ''
+    server.use(http.get('*/days/2026-12-29', ({ request }) => {
+      url = request.url
+      return HttpResponse.json({})
+    }))
+    try {
+      await apiFetch('/days/2026-12-29', { query: { full: true } })
+    } finally {
+      vi.unstubAllEnvs()
+    }
+    expect(url).toBe(`${window.location.origin}/api/days/2026-12-29?full=true`)
+  })
+})
+
 describe('addItem retry', () => {
   it('retries once after a network failure with the same key', async () => {
     const keys: (string | null)[] = []
