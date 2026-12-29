@@ -18,7 +18,7 @@ def test_ci_contract():
     assert workflow['permissions'] == {'contents': 'read'}
     jobs = workflow['jobs']
     assert {'backend', 'eval', 'web', 'image', 'infra'} <= jobs.keys()
-    assert jobs['backend']['services']['postgres']['image'] == 'postgres:16'
+    assert jobs['backend']['services']['postgres']['image'] == 'postgres:18'
     assert 'TEST_DATABASE_URL' in jobs['backend']['env']
     for job_name, job in jobs.items():
         if job_name == 'infra':

@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        image: postgres:18
         env:
           POSTGRES_PASSWORD: dev
         ports: ['5432:5432']
@@ -37,7 +37,7 @@ jobs:
     env:
       TEST_DATABASE_URL: postgresql+psycopg://postgres:dev@localhost:5432/postgres
       # Same major version as the server: a newer pg_dump writes settings 16 rejects.
-      PG_BIN_DIR: /usr/lib/postgresql/16/bin
+      PG_BIN_DIR: /usr/lib/postgresql/18/bin
     defaults:
       run:
         working-directory: backend
@@ -47,12 +47,12 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -e '.[dev]'
-      # The runner's own repositories no longer carry the version 16 client.
+      # The runner's own repositories do not carry the version 18 client.
       - run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-common
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
-          sudo apt-get install -y postgresql-client-16
+          sudo apt-get install -y postgresql-client-18
         working-directory: .
       - run: ruff check .
       - run: pytest -v

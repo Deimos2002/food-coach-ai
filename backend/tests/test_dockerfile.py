@@ -21,8 +21,8 @@ def test_runs_as_non_root_user():
     assert users[-1] not in {"root", "0", "0:0"}
 
 
-def test_installs_postgresql_client_16():
-    assert "postgresql-client-16" in _dockerfile()
+def test_installs_the_postgresql_client():
+    assert "postgresql-client-18" in _dockerfile()
 
 
 def test_copies_web_dist_to_static():

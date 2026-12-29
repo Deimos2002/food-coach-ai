@@ -11,7 +11,7 @@ Two set-ups share the same app, jobs and image:
 ## Private app in a shared space
 
 Needs steps 2, 4 and 5 of the bootstrap below (sign-in registrations, vault and storage, ledger marker), a
-PostgreSQL 16 database (Neon's free plan is enough: about 140 MB used) and the repository variables
+PostgreSQL database, version 18 or older (Neon's free plan is enough: about 140 MB used) and the repository variables
 `VITE_ENTRA_CLIENT_ID`, `VITE_ENTRA_TENANT_ID` and `VITE_API_SCOPE`, which go into the published image.
 
 1. Database. With the owner's address in the top-level `.env` (`neon init` writes it there), this gives the
@@ -1028,7 +1028,7 @@ References are relative to the repository root, checked after merging main commi
 | `id-api`, `id-ops`, `ag-foodcoach-prod` | `infra/bootstrap.bicep:65`, `:70`, `:330` |
 | `cae-foodcoach-prod`, environment storage `ledger`, `ReadWrite`, key1 (`keys[0]`) | `infra/modules/environment.bicep:20`, `:46`, `:50`, `:52` |
 | `ca-foodcoach-api`, container `api`, Single revision, min 0/max 1 | `infra/modules/api.bicep:21`, `:33`, `:68`, `:123`, `:124` |
-| `psql-foodcoach-prod`, `foodcoach_admin`, database `foodcoach`, Postgres 16 | `infra/modules/postgres.bicep:29`, `:37`, `:38`, `:71` |
+| `psql-foodcoach-prod`, `foodcoach_admin`, database `foodcoach`, Postgres 18 | `infra/modules/postgres.bicep:29`, `:37`, `:38`, `:71` |
 | `vnet-foodcoach-prod`, `snet-aca`, `snet-pg`, private DNS `privatelink.postgres.database.azure.com` | `infra/modules/network.bicep:7`, `:17`, `:31`; `infra/modules/postgres.bicep:12` |
 | Bootstrap inputs `env`, `location`, `deployPrincipalId`, `aoaiAccountId`, `alertEmail` | `infra/bootstrap.bicep:9`, `:18`, `:21`, `:24`, `:27` |
 | Secure inputs `dbAdminPassword`, `dbAppPassword`, `aoaiKey`, `ghcrPullToken` | `infra/bootstrap.bicep:30`, `:33`, `:36`, `:39` |
