@@ -20,10 +20,11 @@ from app.domain.food_groups import FoodGroup
 from app.domain.item_calc import ItemNutrient
 from app.domain.next_meal import DishFood
 from app.domain.plate import Plate, PlateFood, family, plate
+from app.domain.targets import FOR_ADULTS
 from app.domain.values import Qualifier, Range
 from app.services.logging import AddItemIn, add_item, create_meal, dec, get_day
 from app.services.privacy import require_generation
-from app.services.profile import ProfileError, get_targets
+from app.services.profile import ProfileError, for_minor, get_targets
 
 _NONE = Range.point(Decimal(0))
 
@@ -32,7 +33,13 @@ def targets_or_none(conn: Connection, day: date) -> dict[str, Any] | None:
     try:
         return get_targets(conn, day)
     except ProfileError:
+        if for_minor(conn, day):  # no weigh-in yet, but the age is known
+            return {"kcal": None, "protein_g": None, "withheld": FOR_ADULTS}
         return None
+
+
+def adult_references(targets: Mapping[str, Any] | None) -> bool:
+    return targets is None or targets["withheld"] != FOR_ADULTS
 
 
 def _fruit_veg(foods: Sequence[PlateFood]) -> Range:
@@ -80,11 +87,13 @@ def picture(
     goals = evaluate_day(
         eaten, _fruit_veg(foods),
         targets["kcal"] if targets else None, targets["protein_g"] if targets else None,
+        adult=adult_references(targets),
     )
     e = goals.energy
     return {
         "plate": plate_json(plate(foods)),
         "goals": {
+            "withheld": targets["withheld"] if targets else None,
             "energy": {
                 "eaten": dec(e.eaten), "target": dec(e.target), "left": dec(e.left),
                 "sure": e.sure,

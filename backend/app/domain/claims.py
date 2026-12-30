@@ -78,20 +78,25 @@ def _may_use_upper(state: DayNutrientState) -> bool:
 
 
 def evaluate_limit(
-    state: DayNutrientState, threshold: Decimal, kind: LimitKind, guideline: str
+    state: DayNutrientState, threshold: Decimal, kind: LimitKind, guideline: str,
+    *, strict: bool = False,
 ) -> Claim:
+    """``strict``: the guideline is "less than", so the threshold itself is not within it."""
     recorded = state.recorded
     nutrient = _name(state)
     t = _fmt(threshold)
     if kind is LimitKind.UPPER_LIMIT:
-        if recorded.lower > threshold:
+        if recorded.lower > threshold or strict and recorded.lower == threshold:
+            verb = "exceed" if recorded.lower > threshold else "are not under"
             return Claim(
                 Verdict.EXCEEDS,
-                f"Your recorded values exceed the {guideline} {nutrient} guideline of {t} "
+                f"Your recorded values {verb} the {guideline} {nutrient} guideline of {t} "
                 f"(at least {_fmt(recorded.lower)} recorded).",
                 (),
             )
-        if _may_use_upper(state) and recorded.upper <= threshold:
+        if _may_use_upper(state) and (
+            recorded.upper < threshold if strict else recorded.upper <= threshold
+        ):
             return Claim(
                 Verdict.WITHIN,
                 f"Based on your completed log, your recorded {nutrient} was within the "

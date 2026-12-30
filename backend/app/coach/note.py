@@ -23,6 +23,7 @@ from typing import Any
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
+from app.coach import note_meaning
 from app.coach.factsheet import complete_set, guide_items, load_items
 from app.config import BACKEND_DIR
 from app.domain.coach_brief import WeekLog, choose
@@ -67,19 +68,21 @@ def _week_logs(conn: Connection, iso_week: str, facts: list[dict[str, Any]]) -> 
     return logs
 
 
-def _earlier(conn: Connection, iso_week: str) -> tuple[dict | None, str | None, set[str]]:
+def _earlier(
+    conn: Connection, iso_week: str, rules: Rules, goal: str | None
+) -> tuple[dict | None, str | None, set[str]]:
     """The step the client said they would try last week, last week's praise, and the subjects
-    answered "Not for me" lately."""
+    answered "Not for me" lately. A step from before a new rule or goal is not followed up."""
     monday = iso_week_days(iso_week)[0]
     weeks = [iso_week_of(monday - timedelta(weeks=n)) for n in range(_DECLINED_WEEKS)]
     reviews = conn.execute(sa.text(
-        "SELECT id, iso_week, suggestions FROM coach_review WHERE iso_week = ANY(:w) ORDER BY id DESC"
+        "SELECT id, iso_week, suggestions, fact_sheet FROM coach_review WHERE iso_week = ANY(:w) ORDER BY id DESC"
     ), {"w": weeks}).all()
     answers = {(r.review_id, r.suggestion_index): r.value for r in conn.execute(sa.text(
         "SELECT review_id, suggestion_index, value FROM coach_feedback WHERE review_id = ANY(:r) ORDER BY id"
     ), {"r": [r.id for r in reviews]})}
     # Reviews from before the note have no topic: they are not followed up.
-    said = [(r.iso_week == weeks[1], s, answers.get((r.id, i)))
+    said = [(r.iso_week == weeks[1] and still_fits(r.fact_sheet, rules, goal), s, answers.get((r.id, i)))
             for r in reviews for i, s in enumerate(r.suggestions) if "topic" in s]
     last = next((s["step"] for week_before, s, answer in said if week_before and answer == "will_try" and "step" in s), None)
     praise = next((s["topic"] for week_before, s, _ in said if week_before and s["kind"] == "keep_going"), None)
@@ -89,15 +92,32 @@ def _earlier(conn: Connection, iso_week: str) -> tuple[dict | None, str | None, 
 def read_brief(conn: Connection, iso_week: str, sheet: Mapping[str, Any]) -> dict[str, Any]:
     """``choose`` for a real week, with the names of its foods (``logged``) for the checker."""
     rules, _ = food_rules.load(conn)
-    last, praise, declined = _earlier(conn, iso_week)
+    goal = (sheet.get("goal") or {}).get("type")
+    last, praise, declined = _earlier(conn, iso_week, rules, goal)
     weeks = _week_logs(conn, iso_week, sheet["facts"])
     brief = choose(
         weeks,
         # Fails closed, like the dish ideas: what may not fit is not proposed.
         allowed=lambda name, group: check(Food(name, group), rules).status == OK,
-        goal=(sheet.get("goal") or {}).get("type"), last=last, last_win=praise, declined=declined,
+        goal=goal, last=last, last_win=praise, declined=declined,
     )
     return {**brief, "logged": sorted({i["name"] for i in weeks[-1].items})}
+
+
+def rules_of(rules: Rules) -> dict[str, Any]:
+    """The food rules an answer was written under, kept with it and never sent to the model."""
+    return {"halal": rules.halal, "no_pork": rules.no_pork, "no_alcohol": rules.no_alcohol,
+            "allergens": sorted(rules.allergens)}
+
+
+def still_fits(sheet: Mapping[str, Any], rules: Rules, goal: str | None) -> bool:
+    """May stored advice still be shown? Not once a rule was added or the goal has changed. Advice
+    from before the rules were kept with it counts as written under none."""
+    then = {**rules_of(Rules()), **(sheet.get("rules") or {})}
+    now = rules_of(rules)
+    return (all(then[k] or not now[k] for k in ("halal", "no_pork", "no_alcohol"))
+            and set(now["allergens"]) <= set(then["allergens"])
+            and (sheet.get("goal") or {}).get("type") == goal)
 
 
 def view(brief: Mapping[str, Any]) -> dict[str, Any]:
@@ -340,7 +360,29 @@ def check_note(
             and "compared" in sent["win"]:
         bad("direction", f"keep: it is {sent['win']['compared']}")
     out += _opening_errors(note["opening"], sent)
-    return out + _last_errors(note["opening"], sent.get("last_step"))
+    out += _last_errors(note["opening"], sent.get("last_step"))
+    return out + _meaning_errors(note, sent, given)
+
+
+def _meaning_errors(note: Any, sent: Mapping[str, Any], given: str) -> list[ValidationError]:
+    def low(text: str) -> str:
+        return _in_digits(canon(text)).lower()
+
+    out = [ValidationError("direction", f"{part}: {error}") for part in _PARTS if part in sent
+           for error in note_meaning.step_errors({k: low(v) for k, v in note[part].items()}, sent[part])]
+    whole = low("\n".join([note["opening"], *(v for p in _PARTS if p in sent for v in note[p].values()),
+                           note.get("keep", "")]))
+    out += [ValidationError("number", e) for e in note_meaning.amount_errors(whole, given.lower())]
+    if "win" in sent:
+        win = {k: low(v) for k, v in sent["win"].items()}
+        out += [ValidationError("direction", e) for e in note_meaning.keep_errors(low(note["keep"]), win)]
+    return out + [ValidationError("direction", f"opening: {e}")
+                  for e in note_meaning.opening_errors(low(note["opening"]), sent)]
+
+
+def in_plain_words(note: Any, sent: Mapping[str, Any]) -> Any:
+    """For an answer that got a fact wrong twice: the app's own sentences take over."""
+    return note_meaning.plain(note, sent) if _fits(note, sent) else note
 
 
 def _opening_errors(opening: str, sent: Mapping[str, Any]) -> list[ValidationError]:
@@ -402,7 +444,7 @@ def as_suggestions(note: Mapping[str, Any], brief: Mapping[str, Any], cards: Map
                 "topic": chosen["topic"], "fact_ids": chosen["fact_ids"], "swap_ids": [],
                 "sources": [_GUIDE] if source == "guide" else [cards[source]] if source in cards else [],
                 "step": {**{k: chosen[k] for k in ("topic", "metric", "expect", "unit", "days", "down")},
-                         "text": chosen["for_ai"]["step"]},
+                         "text": chosen["seen"]},
             })
     if win := brief["win"]:
         out.append({"kind": "keep_going", "title": "Keep this going", "body": note["keep"],

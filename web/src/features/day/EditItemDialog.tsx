@@ -1,4 +1,5 @@
 import { Button } from '../../ui/Button'
+import { Modal } from '../../ui/Modal'
 import './day.css'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -122,7 +123,7 @@ export function EditItemDialog({ item, day, onClose }: EditItemDialogProps) {
   const isComplete = dayQuery.data?.status === 'complete'
 
   return (
-    <div className="side-panel" role="dialog" aria-modal="true" aria-label="Edit item">
+    <Modal className="side-panel" label="Edit item" onClose={onClose}>
       <h2>Edit {item.name}</h2>
       <p><Link to={`/products/${item.resolved_product_id}`}>About this food</Link></p>
       {error && <p role="alert">{error.message}</p>}
@@ -184,6 +185,6 @@ export function EditItemDialog({ item, day, onClose }: EditItemDialogProps) {
       <Button variant="secondary" type="button" onClick={onClose}>
         Close
       </Button>
-    </div>
+    </Modal>
   )
 }

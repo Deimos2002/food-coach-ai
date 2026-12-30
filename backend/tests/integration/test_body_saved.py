@@ -256,6 +256,39 @@ def test_targets_endpoint_matches_domain_example(client):
     assert body["protein_g"] == 144
 
 
+PROFILE = {"sex": "male", "birth_year": 1996, "height_cm": "180", "activity": "1.55", "goal": "lose",
+           "pace_pct_per_week": "0.5"}
+
+
+def test_a_refused_profile_changes_nothing_not_even_the_weight(client):
+    client.put("/profile", json={**PROFILE, "kg": "72", "day": "2026-10-12"})
+    refused = client.put("/profile", json={**PROFILE, "height_cm": "90", "kg": "78", "day": "2026-10-12"})
+    assert refused.status_code == 422 and refused.json()["detail"][0]["loc"][-1] == "height_cm"
+    assert [p["kg"] for p in client.get("/weights/trend").json()] == ["72"]
+    assert client.put("/profile", json={**PROFILE, "kg": "78", "day": "2026-10-12"}).json()["height_cm"] == "180"
+    assert [p["kg"] for p in client.get("/weights/trend").json()] == ["78"]
+    assert client.put("/profile", json={**PROFILE, "kg": "78"}).status_code == 422  # of which day?
+
+
+def test_targets_say_where_they_come_from(client):
+    client.put("/profile", json={**PROFILE, "kg": "80", "day": "2026-10-12"})
+    body = client.get("/targets", params={"day": "2026-10-12"}).json()
+    assert (body["protein_per_kg"], body["protein_reference_g"], body["withheld"]) == ("1.8", 66, None)
+    assert body["learned"]["formula_plus_minus_kcal"] == 400
+
+
+def test_a_child_gets_a_log_and_no_adult_goals(client):
+    child = {**PROFILE, "sex": "female", "birth_year": 2016, "height_cm": "135"}
+    client.put("/profile", json=child)
+    goals = client.get("/days/2026-12-30").json()["goals"]
+    assert all(line["target"] is None for line in goals["lines"]) and "adults" in goals["withheld"]
+    client.put("/profile", json={**child, "kg": "30", "day": "2026-12-30"})
+    body = client.get("/targets", params={"day": "2026-12-30"}).json()
+    assert (body["kcal"], body["protein_g"]) == (None, None) and "adults" in body["withheld"]
+    goals = client.get("/days/2026-12-30").json()["goals"]
+    assert all(line["target"] is None for line in goals["lines"]) and goals["energy"]["target"] is None
+
+
 def test_days_before_the_first_weigh_in_use_it(client):
     client.put("/profile", json={
         "sex": "male", "birth_year": 1996, "height_cm": "180", "activity": "1.55",

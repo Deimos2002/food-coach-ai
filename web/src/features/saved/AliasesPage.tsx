@@ -5,6 +5,7 @@ import { ProductSearch } from '../add/ProductSearch'
 import { type PickedProduct } from '../add/food'
 import type { Alias } from '../../lib/types'
 import { Button, PageHeader } from '../../ui'
+import { Modal } from '../../ui/Modal'
 import { FoodMark } from '../day/Plate'
 import '../rules/rules.css'
 import './saved.css'
@@ -32,7 +33,7 @@ function AliasForm({ initial, onClose }: AliasFormProps) {
     },
   })
 
-  return <div className="side-panel" role="dialog" aria-modal="true" aria-label={initial ? 'Edit alias' : 'New alias'}>
+  return <Modal className="side-panel" label={initial ? 'Edit alias' : 'New alias'} busy={mutation.isPending} onClose={onClose}>
     <h2>{initial ? 'Edit alias' : 'New alias'}</h2>
     <form className="fields" onSubmit={(e) => { e.preventDefault(); mutation.mutate() }}>
       <label>Alias text <input autoFocus value={text} onChange={(e) => setText(e.target.value)} /></label>
@@ -44,7 +45,7 @@ function AliasForm({ initial, onClose }: AliasFormProps) {
       <Button type="submit" disabled={mutation.isPending || !text.trim() || productId === null}>Save alias</Button>
       <Button variant="secondary" onClick={onClose}>Cancel</Button>
     </form>
-  </div>
+  </Modal>
 }
 
 export function AliasesPage() {

@@ -250,3 +250,17 @@ def test_day_outside_week_rejected():
         evaluate_week(WEEK, [day(0), day(7)], VERIFIED)
     with pytest.raises(ValueError):
         week_coverage(WEEK, [day(-1)])
+
+
+@pytest.mark.parametrize(("salt", "claim"), [
+    (("4.99", "4.99"), "within"), (("5", "5"), "exceeds"), (("5.01", "5.01"), "exceeds"), (("4.9", "5"), "cannot_tell"),
+    (("4", "6"), "cannot_tell"),
+])
+def test_salt_is_less_than_five_grams(salt, claim):
+    facts = {f.rule: f for f in evaluate_week(WEEK, [day(n, salt=salt) for n in range(3)], VERIFIED)}
+    assert facts["salt_daily"].claim == claim
+    if salt == ("5", "5"):
+        assert "less than 5 g" in facts["salt_daily"].message and "exceed" not in facts["salt_daily"].message
+    # "At most 100 g" of sugars includes 100.
+    sugars = {f.rule: f for f in evaluate_week(WEEK, [day(n, sugars=("100", "100")) for n in range(3)], VERIFIED)}
+    assert sugars["sugars_daily"].claim == "within"

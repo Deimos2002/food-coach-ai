@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { formatDec } from '../../lib/format'
-import type { Family, PlateSlice, PlateView } from '../../lib/types'
+import { formatDec, formatQuantity } from '../../lib/format'
+import type { Family, MealView, PlateSlice, PlateView } from '../../lib/types'
 import { slicePaths, type Piece } from './plateGeometry'
 import { texture, type Texture } from './texture'
 import './plate.css'
@@ -52,12 +52,17 @@ const amount = ({ lower, upper }: PlateSlice) => {
 }
 const title = ({ name, foods }: PlateSlice) => name ?? `${foods} small foods`
 
-/** The day's food on a laid table, each food a slice as big as its weight. */
-export function DayPlate({ plate }: { plate: PlateView }) {
+const DRINKS = ['drink', 'juice', 'sugary_drink', 'alcohol']
+
+/** The day's solid food on a laid table, each food a slice as big as its weight; drinks are named under it. */
+export function DayPlate({ plate, meals = [] }: { plate: PlateView; meals?: MealView[] }) {
   const [tip, setTip] = useState<Piece | null>(null)
+  const items = meals.flatMap((meal) => meal.items)
+  const drinks = items.filter((x) => DRINKS.includes(x.group ?? ''))
+  const nothing = !items.length ? 'Nothing yet' : drinks.length === items.length ? 'Only drinks logged' : 'No solid food yet'
   const pieces = slicePaths(plate)
-  const label = pieces.length ? `Your plate by weight: ${pieces.map(({ slice }) => `${title(slice)}, ${amount(slice)}${slice.fresh ? ', being tried' : ''}`).join('; ')}` : 'An empty plate'
-  return <div className="table-cloth"><div className="day-plate">
+  const label = pieces.length ? `Your plate by weight: ${pieces.map(({ slice }) => `${title(slice)}, ${amount(slice)}${slice.fresh ? ', being tried' : ''}`).join('; ')}` : items.length ? `An empty plate: ${nothing.toLowerCase()}` : 'An empty plate'
+  return <><div className="table-cloth"><div className="day-plate">
     <svg viewBox="0 0 375 312" role="img" aria-label={label} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setTip(null) }}>
       <path className="cutlery" transform="translate(26 156)" d="M-9 -88v34c0 9 5 13 6 14l-1.5 114c0 7 9 7 9 0l-1.5 -114c1 -1 6 -5 6 -14v-34h-3v30h-3v-30h-3v30h-3v-30z" />
       <path className="cutlery" transform="translate(350 156)" d="M-6 -88c11 6 13 40 9 86l-2 0 1.5 74c0 8 -9 8 -9 0z" />
@@ -66,11 +71,13 @@ export function DayPlate({ plate }: { plate: PlateView }) {
         <circle r="114" className="plate-rim" strokeWidth="2.5" /><circle r="104" className="plate-well" strokeWidth="2" />
         {pieces.map((piece, n) => <path key={n} data-slice d={piece.d} fill={fillOf(piece.slice)} className={`plate-cut${piece.slice.fresh ? ' fresh' : ''}`} strokeWidth="2.5" onPointerEnter={() => setTip(piece)} />)}
         {pieces.map((piece, n) => piece.label && <text key={n} x={piece.x.toFixed(1)} y={(piece.y + 4).toFixed(1)} textAnchor="middle">{piece.label}</text>)}
-        {!pieces.length && <text textAnchor="middle" y="4">Nothing yet</text>}
+        {!pieces.length && <text textAnchor="middle" y="4">{nothing}</text>}
       </g>
     </svg>
     {tip && <p className="plate-tip" style={{ left: `${(188 + 1.13 * tip.x) / 3.75}%`, top: `${(153 + 1.13 * tip.y) / 3.12}%` }}><b>{title(tip.slice)}</b><span>{amount(tip.slice)}</span></p>}
   </div></div>
+    <p className="plate-caption">Solid food by weight.{drinks.length > 0 && ` Drinks: ${drinks.map((x) => `${x.name.split(',')[0]}, ${formatQuantity(x.quantity)}`).join('; ')}.`}</p>
+  </>
 }
 
 /** What the colours mean. */

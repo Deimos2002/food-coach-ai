@@ -495,8 +495,8 @@ def test_trends_leave_a_gap_for_a_week_without_a_complete_day(client, engine):
     assert [w["logged"] for w in body["weeks"]] == [False, True, True]
     assert (body["since"], body["changes"]) == (None, {})
     assert body["weeks"][1]["averages"] is None
-    assert body["weeks"][2]["averages"]["fibre"] == {"lower": "24", "sure": True}
-    assert body["weeks"][2]["averages"]["salt"] == {"lower": "1.2", "sure": True}
+    assert body["weeks"][2]["averages"]["fibre"] == {"lower": "24", "upper": "24", "sure": True}
+    assert body["weeks"][2]["averages"]["salt"] == {"lower": "1.2", "upper": "1.2", "sure": True}
     pulses = next(x for x in body["weeks"][1]["guide"] if x["key"] == "pulses")
     assert (pulses["lower"], pulses["target"]) == ("1", "2")
     assert body["targets"] == {"fibre": "30", "sugars": "100", "saturated_fat": None, "salt": "5"}
@@ -541,3 +541,26 @@ def test_an_idea_shows_the_day_as_it_would_be_once_added(client, engine):
     after = client.get(f"/days/{day}").json()
     assert after["goals"] == idea["goals"]
     assert after["plate"]["fill"] == idea["plate"]["fill"]
+
+
+def test_trends_carry_both_ends_of_an_estimate(client, engine):
+    lentils, *_ = _table(engine)  # 8 g of fibre per 100 g
+    r = client.post(f"/meals/{_meal(client, '2026-10-12')}/items", headers={"Idempotency-Key": "range"}, json={
+        "product_id": lentils, "amount": "100", "lower": "50", "upper": "150", "unit": "g",
+        "quantity_source": "user_estimate"})
+    assert r.status_code == 201, r.text
+    _complete(client, "2026-10-12")
+    week = client.get("/trends", params={"day": "2026-10-14", "weeks": 1}).json()["weeks"][0]
+    assert week["averages"]["fibre"] == {"lower": "4", "upper": "12", "sure": False}
+
+
+def test_a_change_must_hold_at_both_ends_of_the_estimates(client, engine):
+    lentils, *_ = _table(engine)
+    for week, (low, high) in (("2026-10-05", (190, 210)), ("2026-10-12", (190, 600))):
+        for n in range(6):
+            day = (date.fromisoformat(week) + timedelta(days=n)).isoformat()
+            client.post(f"/meals/{_meal(client, day)}/items", headers={"Idempotency-Key": day}, json={
+                "product_id": lentils, "amount": "200", "lower": str(low + n), "upper": str(high + n), "unit": "g",
+                "quantity_source": "user_estimate"})
+            _complete(client, day)
+    assert client.get("/trends", params={"day": "2026-10-18", "weeks": 12}).json()["changes"]["fibre"] == "unclear"

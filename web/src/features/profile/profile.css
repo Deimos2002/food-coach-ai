@@ -5,5 +5,6 @@
 .profile-form .row > select { max-width: 76%; }
 .profile-form [role="status"] { margin-top: 12px; }
 .targets dl { margin: 10px 0 0; }
+.targets > p { margin-top: 12px; }
 .targets dd { margin: 0; font-weight: 640; white-space: nowrap; }
 @media (max-width: 959px) { .targets { padding-bottom: 20px; } }

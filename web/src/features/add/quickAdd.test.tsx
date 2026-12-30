@@ -25,6 +25,10 @@ beforeEach(() => {
   server.use(http.post('*/meals/7/items', async ({ request }) => {
     sent.push({ body: await request.json() as Record<string, unknown>, key: request.headers.get('Idempotency-Key') })
     return HttpResponse.json({ item_id: sent.length, nutrients: {} })
+  }), http.post('*/meals/7/foods', async ({ request }) => {
+    const { foods } = await request.json() as { foods: Record<string, unknown>[] }
+    sent.push(...foods.map((body) => ({ body, key: request.headers.get('Idempotency-Key') })))
+    return HttpResponse.json({ items: foods.map((_, n) => ({ item_id: n + 1, nutrients: {} })) })
   }))
 })
 
@@ -44,7 +48,6 @@ it('logs a typed meal in one go, with the corrections made', async () => {
   await waitFor(() => expect(sent).toHaveLength(2))
   expect(sent[0]!.body).toEqual({ product_id: 1, unit: 'g', amount: '100', lower: '80', upper: '120', quantity_source: 'user_estimate' })
   expect(sent[1]!.body).toEqual({ product_id: 3, unit: 'g', amount: '62.5', quantity_source: 'user_estimate' })
-  expect(sent[0]!.key).not.toBe(sent[1]!.key)
   await waitFor(() => expect(screen.getByRole('searchbox')).toHaveValue(''))
   expect(screen.getByRole('button', { name: 'Undo Turkey ham' })).toBeInTheDocument()
 })
@@ -99,22 +102,22 @@ it('says which meal the foods go to, and what they bring', async () => {
   expect(within(panel).getByRole('button', { name: 'Add all 2 to lunch' })).toBeEnabled()
 })
 
-it('sends only what is missing when one food failed', async () => {
+it('adds nothing when one food fails, and all of them on a retry', async () => {
   let fail = true
   server.use(
     http.post('*/parse', () => HttpResponse.json(FOODS)),
-    http.post('*/meals/7/items', async ({ request }) => {
-      const body = await request.json() as Record<string, unknown>
-      if (body.product_id === 2 && fail) return HttpResponse.json({ detail: 'try again' }, { status: 503 })
-      sent.push({ body, key: null })
-      return HttpResponse.json({ item_id: sent.length, nutrients: {} })
+    http.post('*/meals/7/foods', async ({ request }) => {
+      const { foods } = await request.json() as { foods: Record<string, unknown>[] }
+      if (fail) return HttpResponse.json({ detail: 'try again' }, { status: 503 })
+      sent.push(...foods.map((body) => ({ body, key: null })))
+      return HttpResponse.json({ items: foods.map((_, n) => ({ item_id: n + 1, nutrients: {} })) })
     }),
   )
   const user = userEvent.setup()
   renderWithProviders(<AddPage mealId={7} day="2026-12-29" onClose={vi.fn()} />)
   await user.type(screen.getByRole('searchbox'), '2 oeufs, jambon')
   await user.click(await screen.findByRole('button', { name: 'Add all 2' }))
-  expect(await screen.findByText('Added 1 of 2 ingredients: try again')).toBeInTheDocument()
+  expect(await screen.findByText('Nothing was added: try again')).toBeInTheDocument()
   fail = false
   await user.click(screen.getByRole('button', { name: 'Add all 2' }))
   await waitFor(() => expect(sent.map((s) => s.body.product_id)).toEqual([1, 2]))

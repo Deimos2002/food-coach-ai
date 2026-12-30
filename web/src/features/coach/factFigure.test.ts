@@ -12,6 +12,6 @@ it('says what each weekly number stands for', () => {
   expect(factFigure(fact('sugars_daily', 'exceeds', { recorded_lower: '74', threshold: '53.2', unit: 'g', days_exceeding: '7' })))
     .toEqual({ label: 'Sugars', figure: '≥ 74 g', note: 'on the highest day, limit 53,2 g. Over on 7 days' })
   expect(factFigure(fact('salt_daily', 'within', { recorded_upper: '3.3', threshold: '5', unit: 'g' })))
-    .toEqual({ label: 'Salt', figure: '≤ 3,3 g', note: 'on the highest day, limit 5 g' })
+    .toEqual({ label: 'Salt', figure: '≤ 3,3 g', note: 'on the highest day, limit under 5 g' })
   expect(factFigure(fact('salt_daily', 'cannot_tell', { unit: 'g' }))).toEqual({ label: 'Salt', figure: '?', note: "Can't tell yet" })
 })

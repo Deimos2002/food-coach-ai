@@ -121,7 +121,7 @@ describe('DayPage', () => {
   it('mark skipped calls setSkipped', async () => {
     let body: unknown = null
     server.use(
-      http.get('*/days/:day', () => HttpResponse.json(loggedDay())),
+      http.get('*/days/:day', () => HttpResponse.json({ ...loggedDay(), meals: [{ meal_id: 7, meal_type: 'breakfast', skipped: false, items: [] }] })),
       http.put('*/meals/7/skipped', async ({ request }) => {
         body = await request.json()
         return HttpResponse.json({ meal_id: 7, skipped: true })
@@ -129,8 +129,7 @@ describe('DayPage', () => {
     )
     renderDay()
     const user = userEvent.setup()
-    await screen.findByText('Oats')
-    await user.click(within(screen.getByTestId('meal-breakfast')).getByRole('button', { name: 'Meal options' }))
+    await user.click(within(await screen.findByTestId('meal-breakfast')).getByRole('button', { name: 'Meal options' }))
     await user.click(within(screen.getByTestId('meal-breakfast')).getByRole('button', { name: 'Mark skipped' }))
     await waitFor(() => expect(body).toEqual({ skipped: true }))
   })
@@ -140,8 +139,26 @@ describe('DayPage', () => {
     renderDay()
     const user = userEvent.setup()
     await screen.findByText('Oats')
-    await user.click(screen.getByRole('button', { name: /Oats/ }))
+    await user.click(within(screen.getByTestId('meal-breakfast')).getByRole('button', { name: /Oats/ }))
     expect(await screen.findByRole('dialog', { name: 'Edit item' })).toBeInTheDocument()
+  })
+
+  it('the last food added can be corrected from the top, and the meals are one tap away', async () => {
+    const day = loggedDay()
+    day.meals[0]!.items.push({ ...day.meals[0]!.items[0]!, item_id: 2, name: 'Pear, raw', logged_at: '2026-10-13T09:00:00Z' })
+    server.use(http.get('*/days/:day', () => HttpResponse.json(day)))
+    renderDay()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'All meals, finish the day' }))
+    expect(screen.getByRole('heading', { name: 'Meals' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Last added: Pear, 40 g. Edit' }))
+    expect(await screen.findByRole('heading', { name: 'Edit Pear, raw' })).toBeInTheDocument()
+  })
+
+  it('a day without food cannot be marked complete', async () => {
+    renderDay()
+    expect(await screen.findByRole('button', { name: 'Mark day complete' })).toBeDisabled()
+    expect(screen.getByText('Add what you ate first.')).toBeInTheDocument()
   })
 
   it('reopens the add-item sheet pre-selected on the new product after returning from create', async () => {
@@ -313,7 +330,7 @@ describe('Today on the plate', () => {
     expect(screen.getByRole('img', { name: 'Your plate by weight: Apple, 150 g' })).toBeInTheDocument()
   })
 
-  it('tries a dinner on the plate, the goals and the sentence, and takes it off again', async () => {
+  it('tries a dinner on the plate and the goals, beside what is logged, and takes it off again', async () => {
     serveIdea(34)
     renderToday()
     const user = userEvent.setup()
@@ -322,12 +339,31 @@ describe('Today on the plate', () => {
     const idea = await screen.findByRole('button', { name: /Salmon and lentils/ })
     await user.click(idea)
     expect(idea).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('This dinner would cover all that is left.')
+    // What is logged stays as it is; the preview speaks for itself, with its two ways out.
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('45 g of fruit or veg to go.')
+    expect(screen.getByRole('region', { name: 'Your day' })).toHaveTextContent(/About 1\s580 of 2\s170 kcal, 590 left/)
+    const preview = screen.getByRole('region', { name: 'Preview' })
+    expect(preview).toHaveTextContent('Preview Salmon and lentils, 590 kcal')
+    expect(preview).toHaveTextContent('This dinner would cover all that is left.')
     expect(screen.getByRole('img', { name: 'Your plate by weight: Apple, 150 g; Lentil, 150 g, being tried' })).toBeInTheDocument()
     expect(within(goals).getByText('Fruit, veg').closest('li')).toHaveTextContent('355 → 505 of 400 g')
     for (const text of ['Fish: makes 2 of 2 this week.', 'Its salt is not fully known.', 'Your food rules: choose halal meat.', '34 dishes left out by your food rules']) expect(screen.getByText(text)).toBeInTheDocument()
-    await user.click(idea)
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('45 g of fruit or veg to go.')
+    await user.click(within(preview).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('region', { name: 'Preview' })).not.toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Your plate by weight: Apple, 150 g' })).toBeInTheDocument()
+  })
+
+  it('a dish being tried does not come back after a look at another day', async () => {
+    serveIdea()
+    renderToday()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Salmon and lentils/ }))
+    expect(screen.getByRole('region', { name: 'Preview' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Previous day' }))
+    expect(screen.queryByRole('region', { name: 'Preview' })).not.toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Today' }))
+    expect(await screen.findByRole('button', { name: /Salmon and lentils/ })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('region', { name: 'Preview' })).not.toBeInTheDocument()
   })
 
   it('adds the dinner at its serving size, and undoes it', async () => {
@@ -336,7 +372,11 @@ describe('Today on the plate', () => {
     const removed: string[] = []
     server.use(
       http.post('*/meals', () => HttpResponse.json({ meal_id: 77 })),
-      http.post('*/meals/77/items', async ({ request }) => { sent.push(await request.json()); return HttpResponse.json({ item_id: 900 + sent.length, nutrients: {} }) }),
+      http.post('*/meals/77/foods', async ({ request }) => {
+        const { foods } = await request.json() as { foods: unknown[] }
+        sent.push(...foods)
+        return HttpResponse.json({ items: foods.map((_, n) => ({ item_id: 901 + n, nutrients: {} })) })
+      }),
       http.delete('*/meal-items/:id', ({ params }) => { removed.push(String(params.id)); return new HttpResponse(null, { status: 204 }) }),
     )
     renderToday()
@@ -353,26 +393,27 @@ describe('Today on the plate', () => {
     expect(screen.queryByText('Added to dinner')).not.toBeInTheDocument()
   })
 
-  it('a retry after a failure sends the same keys, so nothing is added twice', async () => {
+  it('a failure stays in sight, and a retry sends the same key, so nothing is added twice', async () => {
     serveIdea()
     const keys: (string | null)[] = []
     let fail = true
     server.use(
       http.post('*/meals', () => HttpResponse.json({ meal_id: 77 })),
-      http.post('*/meals/77/items', ({ request }) => {
+      http.post('*/meals/77/foods', ({ request }) => {
         keys.push(request.headers.get('Idempotency-Key'))
-        if (keys.length === 2 && fail) { fail = false; return HttpResponse.json({ detail: 'busy' }, { status: 503 }) }
-        return HttpResponse.json({ item_id: keys.length, nutrients: {} })
+        if (fail) { fail = false; return HttpResponse.json({ detail: 'busy' }, { status: 503 }) }
+        return HttpResponse.json({ items: [{ item_id: 1, nutrients: {} }, { item_id: 2, nutrients: {} }] })
       }),
     )
     renderToday()
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: /Salmon and lentils/ }))
     await user.click(screen.getByRole('button', { name: 'Add to dinner' }))
-    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was added: busy')
     await user.click(screen.getByRole('button', { name: 'Add to dinner' }))
     expect(await screen.findByText('Added to dinner')).toBeInTheDocument()
-    expect(keys.slice(2)).toEqual(keys.slice(0, 2))
+    expect(keys).toHaveLength(2)
+    expect(keys[1]).toBe(keys[0])
   })
 
   it('the amounts can be changed before adding', async () => {

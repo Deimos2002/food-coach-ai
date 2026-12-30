@@ -7,7 +7,7 @@ import { DayPlate, FoodMark } from '../day/Plate'
 import { FoodRow } from './FoodRow'
 
 /** A food that just went in. `name` is null when only the server knows it (a saved meal's foods). */
-export type AddedItem = ItemResult & { name: string | null }
+export type AddedItem = ItemResult & { name: string | null; amount?: string }
 
 /** What just went in, each with a way back, and the day it fills up. */
 export function AddedFoods({ items, view, tried, onUndo, undoing, error }: {
@@ -37,7 +37,7 @@ export function AddedFoods({ items, view, tried, onUndo, undoing, error }: {
       {error && <p role="alert">{error}</p>}
     </section>}
     {view && <>
-      <DayPlate plate={(tried ?? view).plate} />
+      <DayPlate plate={(tried ?? view).plate} meals={view.meals} />
       <EnergyLine energy={view.goals.energy} tried={tried?.goals.energy} today={view.day === localDay()} />
       <Goals title="The day against your goals" goals={view.goals} tried={tried?.goals} />
     </>}

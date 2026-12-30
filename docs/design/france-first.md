@@ -65,3 +65,20 @@ without the owner's approval.
 Each part has a measurement, not only tests: false sugar alarms, food-group accuracy on a
 hand-labelled sample, rule checks on known halal, pork and alcohol cases, target error in a
 simulation, swap reach, and sentences parsed correctly. Results go in `docs/evidence.md`.
+
+## Corrections after the review of 30 December 2026
+
+- **Allergies.** `domain/allergens.py` holds the words of the 14 allergens in French and English. A food of the
+  table passes only when its name rules the allergen out: a rusk is refused for gluten, corn flakes are "not sure".
+  `tests/domain/test_allergens.py` reads all 3,484 foods.
+- **Targets.** `domain/targets.py` withholds the calories, with the reason, for minors, for measurements that cannot
+  be right and for a weight loss that would be unsafe. Its cut-offs have not been reviewed by a professional.
+- **Sweet drinks** are judged by the day, as the French advice is: one glass, 200 ml. Light sodas count. Grams are
+  read as millilitres when the density is not known, and marked as approximate.
+- **Salt** is "less than 5 g" (WHO), so 5.0 g is not within it. The other limits stay "at most".
+- **Open ends.** A value without an upper bound stays open in the goals and in Trends; only a trace counts as tiny.
+  Milk powder and condensed milk hold an unknown share of milk sugar.
+- **Coach.** Advice is hidden as soon as a food rule is added or the goal changes. A step is followed up at its own
+  meal, over days that have that meal, and told by what the log shows ("fewer juices at dinner"), not by the water
+  that may have replaced it.
+- **Log.** One meal of each type a day, a dish is saved whole or not at all, a day without food cannot be complete.

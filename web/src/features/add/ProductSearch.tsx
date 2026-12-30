@@ -3,7 +3,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { recentItems, search, listSavedMeals, parseSentence } from '../../lib/api'
 import { formatDec, formatRange, scaledTotal } from '../../lib/format'
-import type { Dec, IsoDay, SavedMeal, SearchResult } from '../../lib/types'
+import type { Dec, IsoDay, RuleVerdict, SavedMeal, SearchHit, SearchResult } from '../../lib/types'
 import { Pill } from '../../ui/Pill'
 import { Tabs } from '../../ui/Tabs'
 import { FoodMark, SmallPlate } from '../day/Plate'
@@ -29,11 +29,21 @@ function helping({ basis_unit, portions }: SearchResult): QuantityValue {
   return usual ? quantity(basis_unit, String(usual.amount), 'label_portion') : quantity(basis_unit, '100')
 }
 
+/** The end of the barcode, when another packet in the list has the same name and brand. */
+function twinCode(food: SearchResult, all: SearchHit[]) {
+  const twin = all.some((x) => x.type !== 'meal' && x.product_id !== food.product_id && shownName(x) === shownName(food) && x.brand === food.brand)
+  return twin && food.barcode ? <span>barcode …{food.barcode.slice(-4)}</span> : null
+}
+
 const DEBOUNCE_MS = 200
 
 /** Worth reading as a sentence: several words, or an amount. */
 const MAY_BE_SENTENCE = /\d|\S\s+\S|,/
 const STARTS_WITH_AMOUNT = /^(\d|(une?|deux|trois|quatre|demie?|an?|one|two|three|four|half)\s)/i
+
+/** What a food's own page says about the rules, in one line, before it is added in one tap. */
+const ruleLine = (rules?: RuleVerdict | null) => rules && rules.status !== 'ok'
+  && <span className={`rule-line rule-line--${rules.status}`}>{rules.status === 'avoid' ? `Breaks your food rules: ${rules.reasons.join('; ')}` : 'Not sure it fits your food rules'}</span>
 
 /** The French name, shown small beside an English display name. */
 const frenchName = (r: { name: string; name_en?: string | null }) =>
@@ -124,7 +134,7 @@ export function ProductSearch({ onPick, onPickMeal, onPickSaved, onQuickAdd, onA
       {(recent.isPending && recents || results.isFetching && !short || saved.isPending && tab === 'Saved') && <p role="status">Loading food...</p>}
       {says && <p className="soft">{says}</p>}
       {tab === 'Saved' ? <ul className="food-list" aria-label="Saved meals">
-        {savedMeals.map((meal) => <FoodRow key={meal.id} name={meal.name} detail={meal.items.map((x) => x.name.split(',')[0]).join(', ')}
+        {savedMeals.map((meal) => <FoodRow key={meal.id} name={meal.name} detail={<><span>{meal.items.map((x) => x.name.split(',')[0]).join(', ')}</span>{ruleLine(meal.rules)}</>}
           mark={<SmallPlate plate={dishPlate(meal.plate?.slices ?? [])} />} disabled={busy} onOpen={() => onPickSaved?.(meal)}>
           <IconButton icon="add" label={`Add ${meal.name}`} disabled={busy} onClick={() => onPickSaved?.(meal)} />
         </FoodRow>)}
@@ -133,8 +143,8 @@ export function ProductSearch({ onPick, onPickMeal, onPickSaved, onQuickAdd, onA
           const food = { ...toPicked({ ...r, portions: [] }), last_amount: r.last_amount, last_unit: r.last_unit }
           return <FoodRow key={r.product_id} name={food.name} onOpen={() => onPick(food)}
             mark={<FoodMark family={r.family} group={r.group} name={r.name} />}
-            detail={<>{frenchName(r)}{r.brand && <span>{r.brand}</span>}<span>{formatDec(r.last_amount)} {r.last_unit}</span></>}>
-            {onQuickAdd && <IconButton icon="add" label={`Add ${food.name} again`} disabled={busy} onClick={() => void quick(food, quantity(r.last_unit, r.last_amount))} />}
+            detail={<>{frenchName(r)}{r.brand && <span>{r.brand}</span>}<span>{formatDec(r.last_amount)} {r.last_unit}</span>{ruleLine(r.rules)}</>}>
+            {onQuickAdd && <IconButton icon="add" label={`Add ${formatDec(r.last_amount)} ${r.last_unit} of ${food.name} again`} disabled={busy} onClick={() => void quick(food, quantity(r.last_unit, r.last_amount))} />}
           </FoodRow>
         })}
       </ul> : <ul className="food-list" aria-label="Search results">
@@ -149,8 +159,8 @@ export function ProductSearch({ onPick, onPickMeal, onPickSaved, onQuickAdd, onA
           const choose = (value: QuantityValue) => setChosen((all) => ({ ...all, [r.product_id]: value }))
           return <FoodRow key={r.product_id} name={food.name} onOpen={() => onPick(food)}
             mark={<FoodMark family={r.family} group={r.group} name={r.name} />}
-            detail={<>{frenchName(r)}{r.brand && <span>{r.brand}</span>}<span>{r.kcal_per_100 === null ? '?' : formatDec(r.kcal_per_100, 0)} kcal / 100 {r.basis_unit}</span></>}>
-            {onQuickAdd && <IconButton icon="add" label={`Add ${food.name}`} disabled={busy} onClick={() => void quick(food, amount)} />}
+            detail={<>{frenchName(r)}{r.brand && <span>{r.brand}</span>}<span>{r.kcal_per_100 === null ? '?' : formatDec(r.kcal_per_100, 0)} kcal / 100 {r.basis_unit}</span>{twinCode(r, hits)}{ruleLine(r.rules)}</>}>
+            {onQuickAdd && <IconButton icon="add" label={`Add ${formatDec(amount.amount)} ${amount.unit} of ${food.name}`} text={`${formatDec(amount.amount)} ${amount.unit}`} disabled={busy} onClick={() => void quick(food, amount)} />}
             {onQuickAdd && r.portions.length > 0 && <div className="food-amount">
               {r.portions.map((p) => <Pill key={p.label} selected={amount.source === 'label_portion' && amount.amount === String(p.amount)}
                 onClick={() => choose(quantity(r.basis_unit, String(p.amount), 'label_portion'))}>{portionName(p, r.basis_unit)}</Pill>)}

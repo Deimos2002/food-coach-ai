@@ -1,6 +1,9 @@
 .week-header { display: flex; align-items: center; min-height: 52px; padding-right: 44px; }
 .week-header nav { display: flex; align-items: center; margin-left: -14px; font-size: 18px; font-weight: 660; }
 .week-header .ui-button { min-width: 44px; padding-inline: 4px; color: var(--ink); font-size: 22px; }
+/* Phone only: the coach is under the guide. */
+.to-coach { padding: 0; border: 0; background: none; color: var(--ink); font-size: 15px; text-align: left; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+@media (min-width: 960px) { .to-coach { display: none; } }
 .week-sentence { margin-top: 8px; }
 .week-sentence:empty { min-height: 2.28em; }
 .coach-error { display: grid; justify-items: start; gap: 16px; margin-top: 18px; }

@@ -22,6 +22,25 @@
 .energy-bar i, .goal-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 8px; background: var(--c, var(--ink)); transition: width 550ms var(--ease); }
 .energy-bar .goal-new { opacity: .3; }
 
+/* Phone only: the last food added and the way to the meals, above the plate. */
+.last-added { display: grid; justify-items: start; margin-top: 8px; }
+.last-added button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font-size: 15px; text-align: left; cursor: pointer; }
+.last-added u { text-underline-offset: 4px; }
+.meals-title { scroll-margin-top: 16px; }
+.meals-title:focus { outline: none; }
+@media (max-width: 959px) {
+  .plate-fold:not(.open) .day-plate { width: 220px; }
+  .plate-fold:not(.open) .plate-key { display: none; }
+  .plate-fold > .ui-button { padding-inline: 0; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; }
+}
+@media (min-width: 960px) { .last-added, .plate-fold > .ui-button { display: none; } }
+
+/* What is being tried is not logged: it says so, with its two ways out, wherever the page is. */
+.preview-bar { position: fixed; z-index: 21; inset: auto 0 calc(var(--tabs) + var(--log) + 6px); display: grid; gap: 6px; padding: 12px var(--gut); border-top: 1px solid var(--weft2); background: var(--weft); animation: page-in 260ms var(--ease) backwards; }
+.preview-bar > div { display: flex; gap: 8px; }
+.preview-bar .ui-button--secondary { background: var(--weft2); }
+@media (min-width: 960px) { .preview-bar { inset: auto 32px 32px auto; width: 400px; padding: 16px; border: 0; border-radius: 14px; } }
+
 .next-meal { margin-top: 34px; }
 .next-meal h2 { margin: 0; }
 .next-meal > [role="group"] { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 10px 6px; }

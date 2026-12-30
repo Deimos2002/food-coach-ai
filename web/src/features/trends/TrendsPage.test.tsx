@@ -31,7 +31,10 @@ it('opens on one sentence, and asks for the twelve weeks up to today', async () 
 
 it('fills one plate a week by its share of the goal, and leaves a week without a log empty', async () => {
   show(trends({
-    10: (start) => trendsWeek(start, { fruit_veg: '100', processed_meat: '180' }),
+    10: (start) => {
+      const week = trendsWeek(start, { fruit_veg: '100', processed_meat: '180', sugary_drinks: '1000' })
+      return { ...week, guide: week.guide.map((x) => (x.key === 'processed_meat' ? { ...x, status: 'over' } : x.key === 'sugary_drinks' ? { ...x, status: 'over', days_over: 1 } : x)) }
+    },
     11: (start) => trendsWeek(start, { fruit_veg: '400', fish: '1' }),
   }))
   const plates = await screen.findByRole('group', { name: 'Fruit and veg' })
@@ -45,10 +48,15 @@ it('fills one plate a week by its share of the goal, and leaves a week without a
   expect(screen.queryByRole('group', { name: /oily/i })).not.toBeInTheDocument()
 
   fireEvent.pointerEnter(marks[10]!)
-  expect(screen.getByText('25% of the goal')).toBeInTheDocument()
+  expect(screen.getByText('Not known, 5 complete days of 7: 25% of the goal')).toBeInTheDocument()
   expect(screen.getByText('Fruit and veg, week of 4 Jan')).toBeInTheDocument()
   fireEvent.pointerEnter(marks[0]!)
   expect(screen.getByText('Nothing logged')).toBeInTheDocument()
+  // A litre in one day is over a glass a day, whatever its share of the week.
+  const drinks = screen.getByRole('group', { name: 'Sweet drinks' }).children[10]!
+  expect(drinks).toHaveClass('over')
+  fireEvent.pointerEnter(drinks)
+  expect(screen.getByText('Over a glass on 1 day: 71% of the limit')).toBeInTheDocument()
   // The running week is not over, so it must not pass for a drop.
   fireEvent.pointerEnter(marks[11]!)
   expect(screen.getByText('Fruit and veg, this week so far')).toBeInTheDocument()
@@ -60,7 +68,7 @@ it('says at least when a week could hold more', async () => {
     return { ...week, guide: week.guide.map((x) => ({ ...x, upper: null })) }
   } }))
   fireEvent.pointerEnter((await screen.findByRole('group', { name: 'Beans, lentils' })).children[11]!)
-  expect(screen.getByText('At least 50% of the goal')).toBeInTheDocument()
+  expect(screen.getByText('Not known, 0 complete days of 7: at least 50% of the goal')).toBeInTheDocument()
   fireEvent.pointerEnter(screen.getByRole('group', { name: 'Fish' }).children[11]!)
   expect(screen.getByText('None logged')).toBeInTheDocument()
   // Fruit and veg is a daily average, so without a complete day it is not known.
@@ -71,14 +79,15 @@ it('says at least when a week could hold more', async () => {
 it('has the food guide and the averages as tables', async () => {
   const user = userEvent.setup()
   show(trends({ 11: (start) => trendsWeek(start, { fruit_veg: '300' }, {
-    averages: { fibre: { lower: '24', sure: false }, sugars: { lower: '64', sure: true }, saturated_fat: { lower: '25', sure: true }, salt: { lower: '5.3', sure: true } },
+    averages: { fibre: { lower: '24', sure: false }, sugars: { lower: '46', upper: '52', sure: false }, saturated_fat: { lower: '25', sure: true }, salt: { lower: '5.3', sure: true } },
   }) }))
   await screen.findByRole('group', { name: 'Fruit and veg' })
   for (const summary of screen.getAllByText('Show as a table')) await user.click(summary)
   expect(row(screen.getByRole('table', { name: /food guide/i }), 'Fruit and veg').slice(-2)).toEqual(['–', '75%'])
   const averages = screen.getByRole('table', { name: /daily average/i })
-  expect(row(averages, '11 Jan')).toEqual(['≥ 24 g', '64 g', '25 g', '5,3 g'])
-  expect(row(averages, '4 Jan')).toEqual(['–', '–', '–', '–'])
+  expect(row(averages, '11 Jan')).toEqual(['5', '≥ 24 g', '46–52 g', '25 g', '5,3 g'])
+  expect(row(averages, '4 Jan')).toEqual(['0', '–', '–', '–', '–'])
+  expect(screen.getAllByText('This week: 5 complete days')).toHaveLength(4)
 })
 
 it('reads each week of a chart with the arrow keys', async () => {

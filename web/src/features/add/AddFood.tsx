@@ -54,7 +54,7 @@ export function AddFood({ food: first, start, adding, to, change, onTry, onBack 
 
   return <form className="add-food" onSubmit={(e) => {
     e.preventDefault()
-    if (qty.unit) void adding.add([{ id: String(food.product_id), name: food.name, payload }])
+    if (qty.unit) void adding.add([{ name: food.name, payload }])
   }}>
     <div className="food-head">
       <FoodMark family={info?.family ?? food.family} group={info?.group ?? food.group} name={food.name} />

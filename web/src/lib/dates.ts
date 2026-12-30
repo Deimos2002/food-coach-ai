@@ -51,6 +51,9 @@ export function addWeeks(isoWeek: IsoWeek, n: number): IsoWeek {
   return isoWeekOf(addDays(mondayOf(isoWeek), n * 7))
 }
 
+/** A week that exists: 2026 has a week 53, 2027 does not. */
+export const isIsoWeek = (value: string): boolean => WEEK_RE.test(value) && isoWeekOf(mondayOf(value)) === value
+
 /** Monday to Sunday of a "YYYY-Www" ISO week. */
 export function daysOfWeek(isoWeek: IsoWeek): IsoDay[] {
   const monday = mondayOf(isoWeek)

@@ -29,6 +29,16 @@ it('shows what the log proves, and a range only when the week is known', () => {
   expect(row('Red meat')).toHaveAccessibleName('Red meat 120–700 g limit 500')
 })
 
+it('sweet drinks are judged by the day, and grams are not passed off as millilitres', async () => {
+  const days = [{ day: '2026-10-12', amount: '1000', foods: ['Orange juice'] }, { day: '2026-10-13', amount: '0', foods: [] }]
+  renderWithProviders(<FoodGuide past guide={guide(
+    line('sugary_drinks', { kind: 'limit', unit: 'ml', target: '1400', lower: '1000', upper: '1000', status: 'over', days_over: 1, approx: true, days }),
+  )} />)
+  expect(row('Sweet drinks')).toHaveAccessibleName('Sweet drinks ≈ 1\u202f000 ml over a glass on 1 day')
+  await userEvent.setup().click(row('Sweet drinks'))
+  expect(screen.getByRole('listitem')).toHaveTextContent(/Monday: Orange juice, about 1\s000 ml/)
+})
+
 it('fish is one row that also asks for an oily one', () => {
   renderWithProviders(<FoodGuide guide={guide(line('fish', { lower: '2', status: 'met' }), line('oily_fish', { target: '1', lower: '0' }))} />)
   expect(screen.getAllByRole('button')).toHaveLength(1)

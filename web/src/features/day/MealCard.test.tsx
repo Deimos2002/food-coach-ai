@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../test/render'
 import type { ItemView } from '../../lib/types'
@@ -29,6 +30,17 @@ describe('MealCard', () => {
     expect(group.queryByText('Apple')).not.toBeInTheDocument()
     expect(screen.getByText('Apple')).toBeInTheDocument()
   })
+})
+
+it('offers to skip a meal only while nothing is in it', async () => {
+  const card = (items: ItemView[], skipped = false) => <MealCard mealType="lunch" meal={{ meal_id: 7, meal_type: 'lunch', skipped, items }} onAdd={() => {}} onSetSkipped={() => {}} />
+  const { rerender } = renderWithProviders(card([]))
+  await userEvent.click(screen.getByRole('button', { name: 'Meal options' }))
+  expect(screen.getByRole('button', { name: 'Mark skipped' })).toBeInTheDocument()
+  rerender(card([item(1, 'Oats')]))
+  expect(screen.queryByRole('button', { name: /skipped/ })).not.toBeInTheDocument()
+  rerender(card([], true))
+  expect(screen.getByRole('button', { name: 'Unmark skipped' })).toBeInTheDocument()
 })
 
 it('meal card plus links to add route', () => {

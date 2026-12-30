@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
-import { addItem, deleteItem, getMealIdeas, getMealTemplate } from '../../lib/api'
+import { addItems, deleteItem, getMealIdeas, getMealTemplate } from '../../lib/api'
 import { scaledGrams } from '../../lib/format'
 import { newKey } from '../../lib/idempotency'
 import type { DayView, IsoDay, MealIdea, MealType } from '../../lib/types'
@@ -16,25 +16,28 @@ export function useNextMeal(day: IsoDay, meals: DayView['meals'] | undefined, ho
   // Under 'day' so that logging a food refreshes the ideas too.
   const ideas = useQuery({ queryKey: ['day', day, 'ideas', meal], queryFn: () => getMealIdeas(day, meal!), enabled: meal !== undefined, retry: false })
   const [picked, setPicked] = useState<number | null>(null)
+  // A dish tried on one day is not tried on the next one shown, nor when coming back.
+  const [shown, setShown] = useState(day)
+  if (shown !== day) {
+    setShown(day)
+    setPicked(null)
+    setChosen(null)
+  }
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ['day', day] }), qc.invalidateQueries({ queryKey: ['recent'] })])
 
-  // One key per food until the whole dish is in: a retry re-sends them, so nothing is added twice.
+  // The dish goes in whole or not at all. One key until it is in: a retry adds nothing twice.
   const keys = useRef(new Map<string, string>())
   const add = useMutation({
     mutationFn: async ({ idea, meal }: { idea: MealIdea; meal: MealType }) => {
       const dish = await getMealTemplate(idea.template_id)
       const mealId = await mealFor(day, meal, meals ?? [])
-      const ids: number[] = []
-      for (const [n, food] of dish.items.entries()) {
-        const slot = `${idea.template_id}:${idea.scale}:${n}`
-        if (!keys.current.has(slot)) keys.current.set(slot, newKey())
-        const added = await addItem(mealId, {
-          product_id: food.product_id, amount: scaledGrams(food.grams, idea.scale), unit: 'g', quantity_source: 'user_estimate', dish: dish.name_en ?? dish.name,
-        }, keys.current.get(slot)!)
-        ids.push(added.item_id)
-      }
+      const slot = `${mealId}:${idea.template_id}:${idea.scale}`
+      if (!keys.current.has(slot)) keys.current.set(slot, newKey())
+      const added = await addItems(mealId, dish.items.map((food) => ({
+        product_id: food.product_id, amount: scaledGrams(food.grams, idea.scale), unit: 'g', quantity_source: 'user_estimate', dish: dish.name_en ?? dish.name,
+      })), keys.current.get(slot)!)
       keys.current.clear()
-      return { ids, meal }
+      return { ids: added.map((x) => x.item_id), meal }
     },
     onSuccess: () => setPicked(null),
     onSettled: refresh,
@@ -48,6 +51,7 @@ export function useNextMeal(day: IsoDay, meals: DayView['meals'] | undefined, ho
     open, meal, ideas, add, undo,
     choose: (type: MealType) => { setChosen(type); setPicked(null) },
     tried: ideas.data?.suggestions.find((x) => x.template_id === picked) ?? null,
-    tryOn: (idea: MealIdea) => setPicked(picked === idea.template_id ? null : idea.template_id),
+    tryOn: (idea: MealIdea) => { add.reset(); setPicked(picked === idea.template_id ? null : idea.template_id) },
+    cancel: () => { add.reset(); setPicked(null) },
   }
 }

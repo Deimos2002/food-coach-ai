@@ -25,7 +25,7 @@ it('shows the most important advice that was not turned down', async () => {
   show()
   expect(await screen.findByRole('heading', { name: second.title })).toBeInTheDocument()
   expect(screen.queryByText(first.title)).not.toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'See why' })).toHaveAttribute('href', '/week')
+  expect(screen.getByRole('link', { name: 'See why' })).toHaveAttribute('href', '/week/2026-W42')
 })
 
 it('keeps to the advice that is being tried', async () => {
@@ -62,13 +62,20 @@ it('offers to ask once a week has enough complete days', async () => {
   answers(3)
   show()
   expect(await screen.findByText(/can read last week/)).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Ask your coach' })).toHaveAttribute('href', '/week')
+  expect(screen.getByRole('link', { name: 'Ask your coach' })).toHaveAttribute('href', '/week/2026-W42')
 })
 
 it('says how many complete days it still needs', async () => {
   answers(1)
   show()
   expect(await screen.findByText(/needs 3 complete days in a week/)).toBeInTheDocument()
+  expect(screen.queryByRole('link')).not.toBeInTheDocument()
+})
+
+it('says why when it has no advice for this person', async () => {
+  server.use(http.get('*/coach/today', () => HttpResponse.json({ iso_week: '2026-W42', complete_days: 4, review: null, message: 'Targets are for adults.' })))
+  show()
+  expect(await screen.findByText('Targets are for adults.')).toBeInTheDocument()
   expect(screen.queryByRole('link')).not.toBeInTheDocument()
 })
 

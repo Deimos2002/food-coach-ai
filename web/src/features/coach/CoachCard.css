@@ -1,5 +1,6 @@
 .coach { display: grid; justify-items: start; gap: 14px; overflow-wrap: anywhere; }
-.coach > h2 { margin: 0; }
+.coach > h2 { margin: 0; scroll-margin-top: 16px; }
+.coach > h2:focus { outline: none; }
 .advice { display: grid; justify-items: start; gap: 12px; width: 100%; padding: 18px 0 8px; border-top: 1px solid var(--weft2); animation: page-in 420ms var(--ease) backwards; }
 .advice:nth-of-type(2) { animation-delay: 70ms; }
 .advice:nth-of-type(3) { animation-delay: 140ms; }

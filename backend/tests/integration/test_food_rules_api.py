@@ -127,3 +127,19 @@ def test_rules_are_exported_and_purged(client, engine, tmp_path):
     with engine.connect() as c:
         assert not any(verify_below(c, done["generation"]).values())
         assert food_rules.get(c)["halal"] is False
+
+
+def test_a_food_found_by_search_carries_what_its_page_says(client, engine):
+    with engine.begin() as c:
+        import_off_product(c, {
+            "code": "3000000000031", "product_name": "Lait demi", "quantity": "100 g", "ingredients_text_fr": "lait",
+            "nutriments": {"energy-kcal_100g": Decimal(46)}}, None, 1)
+    none = {"halal": False, "no_pork": False, "no_alcohol": False}
+    client.put("/food-rules", json={**none, "allergens": []})
+    (hit,) = client.get("/search", params={"q": "lait demi"}).json()
+    assert hit["rules"] is None and hit["barcode"] == "3000000000031"
+    client.put("/food-rules", json={**none, "allergens": ["milk"]})
+    (hit,) = client.get("/search", params={"q": "lait demi"}).json()
+    assert (hit["rules"]["status"], hit["rules"]["reasons"]) == ("avoid", ["contains milk"])
+    assert client.get(f"/products/{hit['product_id']}").json()["rules"]["status"] == "avoid"
+    client.put("/food-rules", json={**none, "allergens": []})

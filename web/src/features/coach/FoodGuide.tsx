@@ -20,6 +20,10 @@ function reading(line: GuideLine, oily: GuideLine | undefined, past: boolean): [
   const target = formatDec(line.target, 0)
   const short = Number(line.target) - Number(line.lower)
   if (line.unit === 'g_per_day') return [line.upper === null && line.lower === '0' ? '?' : `${amount(line)} g`, `goal ${target} a day`]
+  if (line.unit === 'ml') {
+    const days = line.days_over ?? 0
+    return [`${line.approx ? '≈ ' : ''}${amount(line)} ml`, days ? `over a glass on ${days} ${days === 1 ? 'day' : 'days'}` : 'limit a glass a day']
+  }
   if (line.kind === 'limit') return [`${amount(line)} ${line.unit}`, `${line.status === 'over' ? 'over the limit of' : 'limit'} ${target}`]
   if (line.unit === 'days') return [`${amount(line)} of ${target}`, past && line.status === 'open' ? 'days, maybe more' : 'days']
   const figure = short < 0 ? `${amount(line)} times` : `${amount(line)} of ${target}`
@@ -65,12 +69,12 @@ export function FoodGuide({ guide, past = false }: { guide: { source_url: string
             <span className={line.status === 'over' ? 'over' : undefined}><b>{figure}</b>{' '}<small>{note}</small></span>
           </button>
           {open === line.key && <div className="guide-foods">
-            {brought.length > 0 ? <ul>{brought.map((x) => <li key={x.day}><b>{weekday(x.day)}:</b> {x.foods.join(', ')}</li>)}</ul> : <p>None logged.</p>}
+            {brought.length > 0 ? <ul>{brought.map((x) => <li key={x.day}><b>{weekday(x.day)}:</b> {x.foods.join(', ')}{line.unit === 'ml' && `, ${line.approx ? 'about ' : ''}${formatDec(x.amount, 0)} ml`}</li>)}</ul> : <p>None logged.</p>}
             <p>{counts}</p>
           </div>}
         </div>
       })}
     </div>)}
-    <p className="soft">Goals from the <a href={guide.source_url} target="_blank" rel="noreferrer">French food guide</a></p>
+    <p className="soft">Goals from the <a href={guide.source_url} target="_blank" rel="noreferrer">French food guide</a> for adults</p>
   </section>
 }

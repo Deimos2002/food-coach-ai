@@ -120,6 +120,8 @@ export interface GoalLine {
 }
 
 export interface DayGoals {
+  /** Why there is no calorie goal, when the app gives none for this profile. */
+  withheld?: string | null
   energy: { eaten: Dec; target: Dec | null; left: Dec | null; sure: boolean }
   lines: GoalLine[]
 }
@@ -174,6 +176,10 @@ export interface SearchResult extends FoodKind {
   basis_unit: Unit
   portions: Portion[]
   kcal_per_100: Dec | null
+  /** Tells apart two packets of the same name. */
+  barcode?: string | null
+  /** Null when no food rule is set. */
+  rules?: RuleVerdict | null
 }
 
 export interface MealResult {
@@ -225,6 +231,7 @@ export interface RecentItem extends FoodKind {
   last_amount: Dec
   last_unit: Unit
   last_logged_at: IsoDateTime
+  rules?: RuleVerdict | null
 }
 
 /** Raw Open Food Facts search hit, passed through unchanged from OFF. */
@@ -329,9 +336,17 @@ export interface Profile {
 
 /** Whole numbers: the backend sends these as JSON integers, not decimal strings. */
 export interface Targets {
-  maintenance_kcal: number
-  kcal: number
-  protein_g: number
+  /** Null together with `kcal` and `protein_g` when the formula does not fit the person. */
+  maintenance_kcal: number | null
+  /** Null when no safe target can be given: `withheld` says why. */
+  kcal: number | null
+  protein_g: number | null
+  withheld?: string | null
+  /** The target was raised to the least the app suggests. */
+  floor?: boolean
+  protein_per_kg?: Dec
+  /** What the general reference for adults would be at this weight. */
+  protein_reference_g?: number
   /** Where the maintenance comes from: the user's own intake and weight, or the formula. */
   learned?: {
     used: boolean
@@ -417,6 +432,7 @@ export interface SavedMeal {
   name: string
   plate: PlateView
   items: SavedMealItem[]
+  rules?: RuleVerdict | null
 }
 
 export interface SavedMealIn {
@@ -539,6 +555,9 @@ export interface GuideLine {
   upper: Dec | null
   status: 'met' | 'not_met' | 'over' | 'within' | 'open'
   foods: string[]
+  /** Drinks only: days over one glass, and whether grams were read as ml. */
+  days_over?: number
+  approx?: boolean
   /** What each day is known to have brought: grams or ml, meals with a serving, or 1 for a day that counts. */
   days: { day: IsoDay; amount: Dec; foods: string[] }[]
 }
@@ -563,8 +582,8 @@ export interface TrendsWeek {
   logged: boolean
   complete_days: number
   guide: Omit<GuideLine, 'days'>[]
-  /** Grams a day over the complete days; null without one. `sure` false: a food's value is unknown. */
-  averages: Record<AverageKey, { lower: Dec; sure: boolean }> | null
+  /** Grams a day over the complete days; null without one. `upper` null: a food's value is unknown. `sure` false: it could be noticeably more. */
+  averages: Record<AverageKey, { lower: Dec; upper?: Dec | null; sure: boolean }> | null
 }
 
 export interface Trends {
@@ -623,6 +642,8 @@ export interface CoachToday {
   iso_week: IsoWeekStr
   complete_days: number
   review: CoachReview | null
+  /** Why the coach has nothing to offer this person. */
+  message?: string
 }
 
 export type CoachResponse =
@@ -631,6 +652,8 @@ export type CoachResponse =
   /** The model produced no review that passed the checker; there is no static fallback. */
   | { status: 'unavailable'; review: CoachReview; message: string }
   | { status: 'in_progress' }
+  /** The question was never answered; the advice no longer fits the rules or goal; no advice for this profile. */
+  | { status: 'expired' | 'outdated' | 'not_offered'; message: string }
   | { status: 'insufficient_data'; complete_days: number }
 
 export type CoachFeedbackValue = 'up' | 'down' | 'will_try'

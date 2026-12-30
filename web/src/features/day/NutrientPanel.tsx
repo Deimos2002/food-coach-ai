@@ -13,7 +13,7 @@ const ROWS: Row[] = [
   { key: 'energy_kcal', label: 'Energy', unit: 'kcal' },
   { key: 'protein', label: 'Protein', unit: 'g' },
   { key: 'carbohydrate', label: 'Carbohydrate', unit: 'g' },
-  { key: 'sugars', label: 'Sugars', unit: 'g' },
+  { key: 'sugars', label: 'Total sugars', unit: 'g' },
   { key: 'fat', label: 'Fat', unit: 'g' },
   { key: 'saturated_fat', label: 'Saturated fat', unit: 'g' },
   { key: 'fibre', label: 'Fibre', unit: 'g' },

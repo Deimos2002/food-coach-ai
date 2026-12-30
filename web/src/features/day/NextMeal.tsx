@@ -6,6 +6,7 @@ import { Button } from '../../ui/Button'
 import { Pill } from '../../ui/Pill'
 import { MealTemplateSheet } from '../add/MealTemplateSheet'
 import { gains } from './gains'
+import { headline } from './headline'
 import { MEAL_NAMES, mealFor } from './mealFor'
 import { SmallPlate } from './Plate'
 import { dishOf } from './plateGeometry'
@@ -42,12 +43,19 @@ export function NextMeal({ day, view, next }: { day: IsoDay; view: DayView; next
           <p className="soft">{gains(view.goals.lines, idea.goals.lines)}</p>
           {idea.cautions.length > 0 && <p className="soft">{idea.cautions.join(' ')}</p>}
           {idea.notes.length > 0 && <p>Your food rules: {idea.notes.join('; ')}.</p>}
-          {add.error && <p role="alert">{add.error.message}</p>}
           <div>
-            <Button disabled={add.isPending} onClick={() => add.mutate({ idea, meal })}>Add to {meal}</Button>
             <Button variant="secondary" disabled={add.isPending || change.isPending} onClick={() => change.mutate(idea)}>Change amounts</Button>
           </div>
         </div>}
+        {idea === tried && <section className="preview-bar" aria-label="Preview">
+          <p><b>Preview</b> {idea.name}, {formatDec(idea.kcal, 0)} kcal</p>
+          {add.error ? <p role="alert">Nothing was added: {add.error.message}</p>
+            : <p className="soft">{headline(idea.goals.lines, { logged: true, trying: meal })}</p>}
+          <div>
+            <Button disabled={add.isPending} onClick={() => add.mutate({ idea, meal })}>Add to {meal}</Button>
+            <Button variant="secondary" disabled={add.isPending} onClick={next.cancel}>Cancel</Button>
+          </div>
+        </section>}
       </li>)}
     </ul>
     {left > 0 && <small>{left} {left === 1 ? 'dish' : 'dishes'} left out by your food rules</small>}

@@ -283,54 +283,59 @@
         {
           "additions_undeclared": false,
           "id": "C13",
+          "name": "Soupe de potiron Jardinet",
+          "recorded": [
+            "18.9",
+            "18.9"
+          ],
+          "share": [
+            "0.43",
+            "0.43"
+          ]
+        },
+        {
+          "additions_undeclared": false,
+          "id": "C14",
           "name": "Pizza chèvre miel Bellaforno",
           "recorded": [
             "9.6",
             "9.6"
           ],
           "share": [
-            "0.51",
-            "0.51"
-          ]
-        },
-        {
-          "additions_undeclared": false,
-          "id": "C14",
-          "name": "Soupe de potiron Jardinet",
-          "recorded": [
-            "5.4",
-            "5.4"
-          ],
-          "share": [
-            "0.28",
-            "0.28"
+            "0.22",
+            "0.22"
           ]
         },
         {
           "additions_undeclared": false,
           "id": "C15",
-          "name": "Baguette Fournilou",
+          "name": "Riz au thon",
           "recorded": [
-            "3",
-            "3"
+            "6.5",
+            "6.5"
           ],
           "share": [
-            "0.16",
-            "0.16"
+            "0.15",
+            "0.15"
           ]
         }
       ],
       "days": [
+        "2027-01-25",
+        "2027-01-26",
+        "2027-01-27",
+        "2027-01-28",
+        "2027-01-29",
         "2027-01-30",
         "2027-01-31"
       ],
       "id": "F5",
-      "message": "Your recorded salt went over 5 g at the weekend; the highest day was Sat 30 Jan, with at least 9.5 g.",
+      "message": "Your recorded salt was at 5 g or more every day, with at least 9.5 g on the highest day.",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
       "values": {
-        "days_exceeding": "2",
+        "days_exceeding": "7",
         "recorded_lower": "9.5",
         "threshold": "5",
         "unit": "g"
@@ -341,7 +346,7 @@
     "pace_pct_per_week": "0.5",
     "type": "maintain"
   },
-  "hash": "61de9fcd6be258ad937a6bc02905d3bbfc9d01e4c35720d45edf9e1f944005d2",
+  "hash": "e8484958125bf1b43663431bd5927fadfe56740d5f63c1d1ae96e85f12eae171",
   "schema_version": 1,
   "trend": {
     "kg_end": "79.4",

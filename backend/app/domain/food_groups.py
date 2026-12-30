@@ -280,6 +280,20 @@ _PACKAGED: list[tuple[re.Pattern[str], FoodGroup]] = [
 ]
 
 
+_SWEETENED = re.compile(r"sweetener|edulcor|artificially sweetened")
+_LIGHT = re.compile(r"\b(?:zero|light|diet|max)\b|\bsans sucres?\b|sugar[ -]?free")
+_NOT_A_SODA = re.compile(
+    r"\b(?:teas?|thes?|coffees?|cafes?|infusions?|tisanes?|chicoree|eaux?|waters?|laits?|milk|soja|soy"
+    r"|amandes?|almond|avoine|oat|bieres?|beers?|alcool|alcohol)\b(?!.*\b(?:glacee?s?|iced?)\b)")
+
+
+def is_light_drink(name: str) -> bool:
+    """A soda or iced tea sweetened without sugar. The French food guide counts it with the sugary
+    drinks: it keeps the taste for sweet things."""
+    text = normalize(name)
+    return bool(_SWEETENED.search(text) or _LIGHT.search(text) and not _NOT_A_SODA.search(text))
+
+
 # The nut is only a flavour, a filling or a topping.
 _NUT_FLAVOUR = re.compile(
     r"\bgout\b|saveur|\baux (?:\w+ )?(?:noix|amandes|noisettes)|\bpains?\b|\bbreads?\b|cappuc"
@@ -344,10 +358,14 @@ _NO_MILK = frozenset({
     G.RED_MEAT, G.EGGS, G.JUICE, G.ALCOHOL,
 })
 # shortcut: the most lactose + galactose a food of the kind can hold, g per 100 g. Milk and
-# yogurt hold 3-6; milk chocolate and ice cream up to about 10. Milk powder and condensed milk
-# hold far more, and get exact values when they come from Ciqual.
+# yogurt hold 3-6; milk chocolate and ice cream up to about 10.
 _MAX_MILK_SUGAR = Decimal(6)
 _MAX_MILK_SUGAR_SWEET = Decimal(12)
+# Milk powder, condensed milk and whey hold up to 50 or 70: not measured, the share is unknown.
+_DRY = re.compile(
+    r"\bpoudre|\bpowder|\bdried\b|deshydrat|lyophilis|concentr|condens|confiture de lait|dulce de leche"
+    r"|lactoserum|\bwhey")
+_MILK_WORD = re.compile(r"\bmilk|\blaits?\b|\blacte|lactoserum|\bwhey|dulce de leche")
 
 
 def milk_sugar(group: FoodGroup | None, name: str = "") -> Range:
@@ -356,6 +374,9 @@ def milk_sugar(group: FoodGroup | None, name: str = "") -> Range:
         return Range.point(ZERO)
     if group in (G.DRINK, G.SUGARY_DRINK) and not _MILKY.search(normalize(name)):
         return Range.point(ZERO)
+    text = normalize(name)
+    if _DRY.search(text) and (group is G.DAIRY or _MILK_WORD.search(text)):
+        return Range(ZERO, None)
     return Range(ZERO, _MAX_MILK_SUGAR_SWEET if group is G.SWEET else _MAX_MILK_SUGAR)
 
 

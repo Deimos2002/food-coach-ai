@@ -76,9 +76,9 @@ export function MealCard({ mealType, meal, busy = false, onAdd, onSetSkipped, on
           </Button>
           {menuOpen && (
             <div className="meal-actions">
-              <Button variant="secondary" type="button" onClick={() => onSetSkipped(meal.meal_id, !meal.skipped)} disabled={busy}>
+              {(meal.skipped || meal.items.length === 0) && <Button variant="secondary" type="button" onClick={() => onSetSkipped(meal.meal_id, !meal.skipped)} disabled={busy}>
                 {meal.skipped ? 'Unmark skipped' : 'Mark skipped'}
-              </Button>
+              </Button>}
               <Button variant="secondary" type="button" onClick={() => setSaving(true)}>
                 Save as meal
               </Button>

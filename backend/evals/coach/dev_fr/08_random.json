@@ -244,47 +244,52 @@
           "id": "C10",
           "name": "Velouté de légumes Potagelle",
           "recorded": [
-            "6.4",
-            "6.4"
+            "22.4",
+            "22.4"
           ],
           "share": [
-            "0.63",
-            "0.63"
+            "0.64",
+            "0.64"
           ]
         },
         {
           "additions_undeclared": false,
           "id": "C11",
-          "name": "Croissant Beurrelin",
+          "name": "Pain de mie blanc Tendrelle",
           "recorded": [
-            "1.4",
-            "1.4"
+            "6",
+            "6"
           ],
           "share": [
-            "0.14",
-            "0.14"
+            "0.17",
+            "0.17"
           ]
         },
         {
           "additions_undeclared": false,
           "id": "C12",
-          "name": "Tomme Fruitelle",
+          "name": "Moelleux chocolat Doucelin",
           "recorded": [
-            "1.4",
-            "1.4"
+            "2.8",
+            "2.8"
           ],
           "share": [
-            "0.14",
-            "0.14"
+            "0.08",
+            "0.08"
           ]
         }
       ],
       "days": [
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
         "2026-11-28",
         "2026-11-29"
       ],
       "id": "F5",
-      "message": "Your recorded values exceed the WHO salt guideline of 5 g at the weekend; the highest day was Sat 28 Nov, with at least 5.1 g recorded.",
+      "message": "Your recorded salt was at 5 g or more every day, with at least 5.1 g on the highest day; the WHO guideline is less than 5 g.",
       "rule": "salt_daily",
       "swaps": [
         {
@@ -301,7 +306,7 @@
       ],
       "unknown_for": [],
       "values": {
-        "days_exceeding": "2",
+        "days_exceeding": "7",
         "recorded_lower": "5.1",
         "threshold": "5",
         "unit": "g"
@@ -312,7 +317,7 @@
     "pace_pct_per_week": "0.5",
     "type": "maintain"
   },
-  "hash": "dd6c9d518284c92fb4f1d984a933d26beaaa9622df7ca09bb4c7a15b0434d27f",
+  "hash": "bb7288f26557f61543567bdbba5e7c44e14019bfb3be80e95e9f41a48252cabc",
   "schema_version": 1,
   "trend": {
     "kg_end": "65.7",

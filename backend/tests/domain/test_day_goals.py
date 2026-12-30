@@ -88,3 +88,17 @@ def test_energy_is_the_middle_of_its_range_in_tens():
     unknown = goals([item(energy_kcal=500), item(energy_kcal=None)]).energy
     assert (unknown.eaten, unknown.sure) == (500, False)
     assert goals([item(energy_kcal=500)], kcal=None, protein=None).energy.left is None
+
+
+def test_a_value_without_an_upper_end_stays_open_unless_it_is_a_trace():
+    label = item()
+    label = DayItem("x", {**label.nutrients, N.SALT: ItemNutrient(True, Range(D(1), None), Qualifier.NONE)})
+    salt = line("salt", [label])
+    assert (salt.lower, salt.upper, salt.sure, salt.status) == (D("1.0"), None, False, "open")
+    assert line("salt", [item(salt="trace")]).sure
+
+
+def test_a_minor_sees_amounts_without_adult_goals():
+    lines = evaluate_day([item(sugars=120)], ZERO, None, None, adult=False).lines
+    assert all(x.target is None and x.status == "open" for x in lines)
+    assert next(x for x in lines if x.key == "sugars").lower == 120

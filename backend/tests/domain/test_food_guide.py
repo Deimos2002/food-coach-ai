@@ -78,3 +78,23 @@ def test_each_day_shows_what_it_brought():
     assert [m.amount for m in marks["wholegrain"]] == [0, 0, 1, 0, 0, 0, 0]  # a day counts once
     assert marks["fish"][3].amount == marks["oily_fish"][3].amount == 1
     assert marks["fish"][0].day == MON
+
+
+def test_drinks_are_judged_by_the_day_not_by_the_week():
+    litre = [item(0, "Orange juice", G.JUICE, 1000)]
+    spread = [item(n, "Orange juice", G.JUICE, 140) for n in range(7)]
+    one, seven = line(litre, "sugary_drinks"), line(spread, "sugary_drinks")
+    assert one.lower == seven.lower + 20 == 1000
+    assert (one.status, one.days_over, one.excess) == ("over", 1, 800)
+    assert (seven.status, seven.days_over, seven.excess) == ("within", 0, 0)
+    # A glass is allowed, a drop more is not; an open day or an unknown food can hide another.
+    assert line([item(0, "Cola", G.SUGARY_DRINK, 200)], "sugary_drinks").status == "within"
+    assert line([item(0, "Cola", G.SUGARY_DRINK, 201)], "sugary_drinks").status == "over"
+    assert line(spread, "sugary_drinks", ALL - {MON}).status == "open"
+    assert line([*spread, item(2, "Home-made drink", None, 300)], "sugary_drinks").status == "open"
+
+
+def test_grams_read_as_millilitres_are_marked():
+    exact = item(0, "Cola", G.SUGARY_DRINK, 150)
+    assert not line([exact], "sugary_drinks").approx
+    assert line([exact, GuideItem(MON, 1, "Juice", G.JUICE, Range.point(D(10)), approx=True)], "sugary_drinks").approx

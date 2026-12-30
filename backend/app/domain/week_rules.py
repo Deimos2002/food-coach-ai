@@ -40,10 +40,11 @@ SUGARS_CARD = "anses_sugars"
 SALT_CARD = "who_salt"
 FIBRE_CARD = "anses_fibre"
 SATURATED_CARD = "anses_saturated_fat"
-# How each limit is named in a sentence: who set it, and what is counted.
+# How each limit is named in a sentence: who set it, what is counted, and whether it is "less
+# than" (WHO: under 5 g of salt) rather than "at most" (ANSES: 100 g of sugars).
 _LIMITS = {
-    Nutrient.SUGARS: ("ANSES", "sugars (milk sugars not counted)", SUGARS_THRESHOLD_G),
-    Nutrient.SALT: ("WHO", "salt", SALT_THRESHOLD_G),
+    Nutrient.SUGARS: ("ANSES", "sugars (milk sugars not counted)", SUGARS_THRESHOLD_G, False),
+    Nutrient.SALT: ("WHO", "salt", SALT_THRESHOLD_G, True),
 }
 
 _WEEK_RE = re.compile(r"^(\d{4})-W(\d{2})$")
@@ -223,7 +224,7 @@ def _target_rule(
 
 def _limit_rule(days: Sequence[WeekDay], nutrient: Nutrient, card: Card | None) -> dict:
     verified = card is not None and card.verified
-    org, label, threshold = _LIMITS[nutrient]
+    org, label, threshold, strict = _LIMITS[nutrient]
     guideline = org if verified else "reference"
     evaluated: list[tuple[WeekDay, DayNutrientState, Decimal, Claim]] = []
     for d in days:
@@ -231,7 +232,7 @@ def _limit_rule(days: Sequence[WeekDay], nutrient: Nutrient, card: Card | None) 
             continue
         s = _state(d, nutrient)
         evaluated.append((d, s, threshold, evaluate_limit(s, threshold, LimitKind.UPPER_LIMIT,
-                                                          guideline)))
+                                                          guideline, strict=strict)))
 
     exceeding = [e for e in evaluated if e[3].verdict is Verdict.EXCEEDS]
     if exceeding:
@@ -248,7 +249,12 @@ def _limit_rule(days: Sequence[WeekDay], nutrient: Nutrient, card: Card | None) 
         else:
             where = None
         group = group_days(list(dates), [e[0].day for e in evaluated])
-        if verified and where:
+        if any(e[1].recorded.lower == e[2] for e in exceeding):  # exactly at a "less than" limit
+            message = (
+                f"Your recorded {label} was at {t_s} g or more {where or group}, with at least {lo_s} g "
+                f"on the highest day" + (f"; the {org} guideline is less than {t_s} g." if verified else ".")
+            )
+        elif verified and where:
             message = (
                 f"Your recorded values exceed the {org} {label} guideline of {t_s} g "
                 f"(at least {lo_s} g recorded {where})."

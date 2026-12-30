@@ -108,7 +108,7 @@ export function AddPage({ mealId, day, onClose, onMeal, scan, tab, initialProduc
     setOpen(next)
   }
   const quickAdd = async (food: PickedProduct, start: QuantityValue) => {
-    const ok = await adding.add([{ id: String(food.product_id), name: food.name, payload: payloadOf(food.product_id, start) }])
+    const ok = await adding.add([{ name: food.name, payload: payloadOf(food.product_id, start) }])
     // The form says what went wrong, and tries again with the same key.
     if (!ok) setOpen({ food, start })
     return ok
@@ -153,7 +153,7 @@ export function AddPage({ mealId, day, onClose, onMeal, scan, tab, initialProduc
       </div>
       <AddedFoods items={added} view={view} tried={tried ?? (kept?.at === dataUpdatedAt ? kept.picture : undefined)} onUndo={undo.mutate} undoing={undo.isPending} error={undo.error?.message} />
       {last.length > 0 && <Toast key={last[0]!.item_id} onEnd={forget}>
-        <span>Added {last.length === 1 && last[0]!.name ? last[0]!.name : `${last.length} foods`}</span>
+        <span>Added {last.length === 1 && last[0]!.name ? [last[0]!.name, last[0]!.amount].filter(Boolean).join(', ') : `${last.length} foods`}</span>
         <Button variant="ghost" disabled={undo.isPending} onClick={() => undo.mutate(last.map((x) => x.item_id))}>Undo</Button>
       </Toast>}
     </main>

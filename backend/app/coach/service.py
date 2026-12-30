@@ -19,8 +19,13 @@ C. *Finish*: the budget is settled (actual cost) or released in its own transact
 
 The placeholder is a normal ``coach_review`` row with ``prompt_version = 'pending'``
 (source ``template``, the template suggestions), because migration 0005 has no status
-column. A placeholder older than ``PENDING_TIMEOUT`` (a crashed worker) is finalised as
-the template with ``fallback_reason='llm_error'``.
+column. A placeholder older than ``PENDING_TIMEOUT`` (a crashed worker) is read as ``expired``;
+the next question removes it, returns its reservation once and asks again. A worker that comes
+back after that stores nothing: it adds only what it spent.
+
+Stored advice is shown only while it fits the food rules and the goal of today
+(``note.still_fits``): the rules it was written under are kept in its fact sheet, are part of the
+hash, and are never sent to the model.
 
 Catalogue names for the validator's name check (``catalogue_names_for``): every live
 shop product or brand whose normalised name has a token of 3+ characters that occurs in the output text
@@ -48,15 +53,22 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection, Engine
 
 from app.coach import budget, note
-from app.coach.factsheet import build_fact_sheet, complete_days, sheet_hash
+from app.coach.factsheet import build_fact_sheet, complete_days, current_goal, sheet_hash
 from app.coach.knowledge import corpus
 from app.coach.llm import LlmClient, LlmError, LlmResult, cost_eur
 from app.config import BACKEND_DIR, Settings
 from app.domain.coach_validator import KINDS, canon, spaceless, uses_passage
+from app.domain.targets import FOR_ADULTS
 from app.domain.week_rules import iso_week_of
 from app.services import food_rules
 from app.services.logging import snapshot_connection
-from app.services.privacy import StaleGeneration, jsonable, require_generation
+from app.services.privacy import (
+    StaleGeneration,
+    current_generation,
+    jsonable,
+    require_generation,
+)
+from app.services.profile import for_minor
 from app.services.search import normalize
 
 log = logging.getLogger(__name__)
@@ -84,6 +96,10 @@ NOTHING_MESSAGE = (
     "Nothing to suggest this week: none of the checks found something to change or to "
     "keep going with, based on your completed log."
 )
+OUTDATED = (
+    "Your food rules or your goal changed since this advice was written, so it is no longer shown."
+)
+EXPIRED = "Your coach stopped before it was done. Nothing was used up: you can ask again."
 _FENCE = re.compile(r"^\s*```(?:json)?\s*(.*?)\s*```\s*$", re.DOTALL)
 
 OUTPUT_SCHEMA: dict[str, Any] = {
@@ -335,17 +351,36 @@ def _insert_review(
 def _finish_review(
     conn: Connection, review_id: int, suggestions: list, source: str, fallback: str | None
 ) -> Any:
+    """None when the placeholder is gone: another question took over after the timeout."""
     return conn.execute(
         sa.text(
             "UPDATE coach_review SET suggestions = CAST(:s AS jsonb), source = :src, "
-            "fallback_reason = :fb, prompt_version = :pv WHERE id = :id "
+            "fallback_reason = :fb, prompt_version = :pv WHERE id = :id AND prompt_version = :pending "
             f"RETURNING {_REVIEW_COLS}"
         ),
         {
             "id": review_id, "s": json.dumps(suggestions, ensure_ascii=False),
-            "src": source, "fb": fallback, "pv": note.PROMPT_VERSION,
+            "src": source, "fb": fallback, "pv": note.PROMPT_VERSION, "pending": PENDING,
         },
     ).mappings().one_or_none()
+
+
+def _expired(row: Any, now: datetime) -> bool:
+    return row["prompt_version"] == PENDING and row["created_at"] < now - PENDING_TIMEOUT
+
+
+def _settle(
+    engine: Engine, oid: str, generation: int, review_id: int, reserved: Decimal, spent: Decimal,
+    today: date,
+) -> None:
+    """Record what was spent, and return the reservation unless a later question already did."""
+    with engine.begin() as conn:
+        ours = conn.execute(
+            sa.text("SELECT 1 FROM coach_review WHERE id = :id AND prompt_version = :p FOR UPDATE"),
+            {"id": review_id, "p": PENDING},
+        ).first()
+        deleted = current_generation(conn, oid) != generation
+        budget.settle(conn, reserved if ours or deleted else Decimal(0), spent, today)
 
 
 # --- generate ---------------------------------------------------------------------------------
@@ -426,10 +461,11 @@ def _call_llm(
         answer = note.parse(text, sent)
         with engine.connect() as conn:
             rules, _ = food_rules.load(conn)
-            errors = note.check_note(
-                answer, sent, shops=catalogue_names_for(conn, text),
-                ordinary=ordinary_words() | food_words(conn), rules=rules, logged=brief["logged"],
-            )
+            checks = {
+                "shops": catalogue_names_for(conn, text), "ordinary": ordinary_words() | food_words(conn),
+                "rules": rules, "logged": brief["logged"],
+            }
+            errors = note.check_note(answer, sent, **checks)
             cards = {r.id: {"title": r.title, "url": r.url, "locator": r.source_org}
                      for r in conn.execute(sa.text("SELECT id, title, url, source_org FROM guideline_card"))}
         err_json = [{"code": e.code, "detail": e.detail} for e in errors]
@@ -439,6 +475,10 @@ def _call_llm(
         # Only the wording is clumsy, twice: every fact in it was still checked.
         if not errors or (attempt == 2 and all(e.code == "style" for e in errors)):
             return note.as_suggestions(answer, brief, cards), None
+        if attempt == 2:
+            plain = note.in_plain_words(answer, sent)
+            if all(e.code == "style" for e in note.check_note(plain, sent, **checks)):
+                return note.as_suggestions(plain, brief, cards), None
         messages = [
             *messages,
             {"role": "assistant", "content": result.text or ""},
@@ -468,13 +508,17 @@ def generate_review(
     """POST /coach/weeks/{iso_week}. Raises ValueError (bad week), RegenerateLimit,
     StaleGeneration."""
     with snapshot_connection(engine) as conn:
+        if for_minor(conn, now.date()):
+            return {"status": "not_offered", "message": FOR_ADULTS}
         sheet = build_fact_sheet(conn, iso_week)
         n_complete = complete_days(conn, iso_week)
         if n_complete < MIN_COMPLETE_DAYS:
             return {"status": "insufficient_data", "complete_days": n_complete}
         brief = note.read_brief(conn, iso_week, sheet)
+        rules, _ = food_rules.load(conn)
     # What the model is sent is part of the sheet: another meal, another answer, another note.
     sheet["brief"] = note.view(brief)
+    sheet["rules"] = note.rules_of(rules)
     sheet["hash"] = sheet_hash(sheet)
 
     today = now.astimezone(UTC).date()
@@ -500,15 +544,14 @@ def generate_review(
             ),
             {"w": iso_week},
         ).mappings().all()
-        pending = [r for r in existing if r["prompt_version"] == PENDING]
-        for r in pending:
-            if r["created_at"] < now - PENDING_TIMEOUT:  # abandoned by a crashed worker
-                # Release its reservation, recomputed exactly as it was reserved.
-                budget.release(conn, _reservation(settings, r["fact_sheet"]),
-                               r["created_at"].astimezone(UTC).date())
-                _finish_review(conn, r["id"], [], "template", "llm_error")
-            else:
-                return {"status": "in_progress"}
+        if any(r["prompt_version"] == PENDING and not _expired(r, now) for r in existing):
+            return {"status": "in_progress"}
+        for r in [r for r in existing if _expired(r, now)]:  # abandoned by a crashed worker
+            # Release its reservation, recomputed exactly as it was reserved.
+            budget.release(conn, _reservation(settings, r["fact_sheet"]),
+                           r["created_at"].astimezone(UTC).date())
+            conn.execute(sa.text("DELETE FROM coach_review WHERE id = :id"), {"id": r["id"]})
+        existing = [r for r in existing if r["prompt_version"] != PENDING]
         same = [r for r in existing if r["fact_sheet_hash"] == sheet["hash"]]
         if same and not regenerate:
             row = conn.execute(
@@ -550,12 +593,11 @@ def generate_review(
     try:
         suggestions, fallback = _call_llm(engine, client, settings, brief, acc)
     except BaseException:
+        _settle(engine, oid, generation, review_id, reserved, acc.eur, today)
         _abandon(engine, oid, generation, review_id)
         raise
-    finally:
-        # Whatever happened, the real cost of every completed call is recorded.
-        with engine.begin() as conn:
-            budget.settle(conn, reserved, acc.eur, today)
+    # Whatever the answer, the real cost of every completed call is recorded.
+    _settle(engine, oid, generation, review_id, reserved, acc.eur, today)
     calls = acc.rows
 
     # --- Phase C: finish -------------------------------------------------------------------
@@ -565,8 +607,6 @@ def generate_review(
             row = _finish_review(conn, review_id, [], "template", fallback)
         else:
             row = _finish_review(conn, review_id, suggestions, "llm", None)
-        if row is None:  # deleted by a concurrent DELETE /me/data
-            raise StaleGeneration("review deleted while it was being generated")
         for call in calls:
             conn.execute(
                 sa.text(
@@ -577,16 +617,24 @@ def generate_review(
                     ":cost_eur, :latency_ms, :validation_ok, CAST(:validation_errors AS jsonb), "
                     ":attempt, :prompt_text, :response_text, :dg)"
                 ),
-                {**call, "rid": review_id, "pv": note.PROMPT_VERSION, "dg": generation},
+                {**call, "rid": row["id"] if row else None, "pv": note.PROMPT_VERSION, "dg": generation},
             )
-        return _shown(conn, row, settings)
+        if row is not None:
+            return _shown(conn, row, settings)
+    # Too late: the question was given up on. What is stored now is what counts.
+    return get_review(engine, settings, iso_week) or {"status": "expired", "message": EXPIRED}
 
 
 # --- read, feedback, ops ------------------------------------------------------------------
 
 
-def get_review(engine: Engine, settings: Settings, iso_week: str) -> dict[str, Any] | None:
+def get_review(
+    engine: Engine, settings: Settings, iso_week: str, now: datetime | None = None
+) -> dict[str, Any] | None:
+    now = now or datetime.now(UTC)
     with engine.connect() as conn:
+        if for_minor(conn, now.date()):
+            return {"status": "not_offered", "message": FOR_ADULTS}
         row = conn.execute(
             sa.text(
                 f"SELECT {_REVIEW_COLS} FROM coach_review WHERE iso_week = :w "
@@ -596,14 +644,25 @@ def get_review(engine: Engine, settings: Settings, iso_week: str) -> dict[str, A
         ).mappings().first()
         if row is None:
             return None
+        if _expired(row, now):
+            return {"status": "expired", "message": EXPIRED}
         if row["prompt_version"] == PENDING:
             return {"status": "in_progress"}
         return _shown(conn, row, settings)
 
 
+def _still_fits(conn: Connection, row: Any) -> bool:
+    rules, _ = food_rules.load(conn)
+    goal = (current_goal(conn, datetime.now(UTC).date()) or {}).get("type")
+    return note.still_fits(row["fact_sheet"], rules, goal)
+
+
 def _shown(conn: Connection, row: Any, settings: Settings) -> dict[str, Any]:
     """A review as the client sees it. A later question without an answer says why, and
-    leaves the week's earlier advice in place."""
+    leaves the week's earlier advice in place. Advice from before a new food rule or another goal
+    is not shown at all."""
+    if row["suggestions"] and not _still_fits(conn, row):
+        return {"status": "outdated", "message": OUTDATED}
     out = _review_json(row, settings)
     if out["status"] == "unavailable":
         earlier = conn.execute(
@@ -613,7 +672,7 @@ def _shown(conn: Connection, row: Any, settings: Settings) -> dict[str, Any]:
             ),
             {"w": row["iso_week"]},
         ).mappings().first()
-        if earlier is not None:
+        if earlier is not None and _still_fits(conn, earlier):
             out["review"] = _review_json(earlier, settings)["review"]
     return _with_feedback(conn, out)
 
@@ -637,13 +696,18 @@ def get_today(engine: Engine, settings: Settings, day: date) -> dict[str, Any]:
     ``iso_week`` is the week to ask about: the newest one with enough complete days."""
     weeks = [iso_week_of(d) for d in (day, day - timedelta(days=7))]
     with engine.connect() as conn:
-        row = conn.execute(
+        if for_minor(conn, day):
+            return {"iso_week": weeks[0], "complete_days": complete_days(conn, weeks[0]), "review": None,
+                    "message": FOR_ADULTS}
+        rows = conn.execute(
             sa.text(
                 f"SELECT {_REVIEW_COLS} FROM coach_review WHERE iso_week = ANY(:w) "
-                "AND suggestions <> '[]' ORDER BY iso_week DESC, id DESC LIMIT 1"
+                "AND suggestions <> '[]' ORDER BY iso_week DESC, id DESC"
             ),
             {"w": weeks},
-        ).mappings().first()
+        ).mappings().all()
+        # Newest first. Older advice does not come back for one that a new rule has hidden.
+        row = rows[0] if rows and _still_fits(conn, rows[0]) else None
         done = {w: complete_days(conn, w) for w in weeks}
         week = row["iso_week"] if row else next(
             (w for w in weeks if done[w] >= MIN_COMPLETE_DAYS), weeks[0])

@@ -7,7 +7,8 @@ What each kind of source can prove:
 - A packaged product is judged on its ingredients, allergen tags and labels. Without an
   ingredients list nothing is proven, so it is ``unsure``.
 - A plain food from the French food table ("Lentils, cooked") is its name. Meat from the table
-  is ``ok`` with a note to buy it halal, because the choice is made in the shop.
+  is ``ok`` with a note to buy it halal, because the choice is made in the shop. For an
+  allergy the name must exclude the allergen (``allergens.ruled_out``), not only not mention it.
 - A mixed food without ingredients (a table "lasagna", a dish typed by hand) is ``unsure``.
 
 This reads what the label says. It is not a certification and not medical advice: the app
@@ -23,41 +24,11 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from decimal import Decimal
 
+from app.domain.allergens import ALLERGENS, GLUTEN_FREE, is_fish, named, ruled_out
 from app.domain.food_groups import FoodGroup as G
 from app.services.search import normalize
 
 OK, AVOID, UNSURE = "ok", "avoid", "unsure"
-
-# EU 1169/2011 annex II, by Open Food Facts tag, with the words that reveal each one in a
-# name or ingredients list (matched on accent-free lowercase text).
-ALLERGENS: dict[str, tuple[str, str]] = {
-    "gluten": ("gluten (wheat, rye, barley, oats)",
-               (r"gluten|\bbles?\b|froment|wheat|seigle|\brye\b|\borge\b|barley|avoine|\boats?\b"
-               r"|epeautre|spelt|semoule|semolina|couscous|boulgour|bulgur|\bpains?\b|bread"
-               r"|baguette|\bpates?\b(?! d)|pasta|spaghetti|seitan|biscuit|brioche|croissant"
-               r"|flour(?! rice)|farine(?! de (?:riz|mais|pois|sarrasin))|chapelure")),
-    "crustaceans": ("crustaceans", (r"crustac|crevette|shrimp|prawn|crabe?\b|homard|lobster"
-                    r"|langoust|gambas|ecrevisse|crayfish")),
-    "eggs": ("eggs", r"\boeufs?\b|\beggs?\b|\bovo|albumen|mayonnaise|meringue|omelette"),
-    "fish": ("fish", (r"poisson|\bfish|saumon|salmon|\bthon\b|\btuna\b|sardine|maquereau|mackerel"
-             r"|cabillaud|\bcod\b|colin|merlu|\bhake\b|anchois|anchov|truite|trout|hareng|herring"
-             r"|surimi")),
-    "peanuts": ("peanuts", r"arachide|cacahuete|peanut|groundnut"),
-    "soybeans": ("soya", r"\bsoja\b|\bsoy|\btofu\b|edamame|\bmiso\b|tempeh"),
-    "milk": ("milk", (r"\blaits?\b|\bmilk|lactose|lactoserum|whey|casein|beurre(?! de (?:cacao|cac))"
-             r"|\bbutter(?! ?nut)|creme|\bcream|fromage|cheese|yaourt|yogh?urt|emmental|mozzarella"
-             r"|parmesan|babeurre|lactique?s? proteine|skyr|kefir")),
-    "nuts": ("tree nuts", (r"amande|almond|noisette|hazelnut|\bnoix\b|walnut|cajou|cashew|pecan"
-             r"|pistach|macadamia|fruits? a coque|\bnuts?\b|praline|\bpinons?\b")),
-    "celery": ("celery", r"celeri|celery|celeriac"),
-    "mustard": ("mustard", r"moutarde|mustard"),
-    "sesame-seeds": ("sesame", r"sesame|tahin|houmous|hummus"),
-    "sulphur-dioxide-and-sulphites": ("sulphites", r"sulfit|sulphit|e ?22[0-8]\b"),
-    "lupin": ("lupin", r"lupin"),
-    "molluscs": ("molluscs", (r"mollusq|mollusc|\bmoules?\b|mussel|huitre|oyster|calamar|squid"
-                 r"|poulpe|octopus|escargot|snail|saint[- ]jacques|scallop|seiche|palourde|clam")),
-}
-_ALLERGEN_RE = {k: re.compile(p) for k, (_, p) in ALLERGENS.items()}
 
 # "sans porc", "pork-free", "vinaigre de vin": said about something that is not there.
 _NEGATED = re.compile(
@@ -123,7 +94,7 @@ _BASICS = re.compile(
 _ALCOHOL_TRACE = Decimal("0.1")
 _MEAT_GROUPS = frozenset({G.POULTRY, G.RED_MEAT, G.PROCESSED_MEAT})
 _GROUP_ALLERGENS = {
-    G.DAIRY: {"milk"}, G.EGGS: {"eggs"}, G.FISH: {"fish"}, G.OILY_FISH: {"fish"},
+    G.DAIRY: {"milk"}, G.EGGS: {"eggs"}, G.OILY_FISH: {"fish"},
 }
 
 
@@ -211,14 +182,21 @@ def check(food: Food, rules: Rules) -> Verdict:
             avoid.append("made with alcohol")
 
     for tag in sorted(rules.allergens):
-        label, pattern = ALLERGENS[tag][0], _ALLERGEN_RE[tag]
-        off = f"en:{tag}"
-        if off in (food.allergens or ()) or pattern.search(text) or (
-            tag in _GROUP_ALLERGENS.get(food.group, ()) and not known
-        ):
+        label, off = ALLERGENS[tag][0], f"en:{tag}"
+        if off in (food.allergens or ()):
             avoid.append(f"contains {label}")
         elif off in (food.traces or ()):
             avoid.append(f"may contain traces of {label}")
+        elif tag == "gluten" and GLUTEN_FREE.search(normalize(f"{food.name} {food.ingredients or ''}")):
+            if not known:
+                unsure.append("called gluten free: check the label")
+        elif named(tag, text) or not known and (
+            tag in _GROUP_ALLERGENS.get(food.group, ())
+            or tag == "fish" and food.group is G.FISH and is_fish(name)
+        ):
+            avoid.append(f"contains {label}")
+        elif not known and not ruled_out(tag, name, food.group):
+            unsure.append(f"may contain {label}: no ingredients list")
 
     if not composed and not avoid:
         unsure.append("no ingredients list to check")

@@ -191,7 +191,9 @@ def _value_to_json(value: NutrientValue) -> dict[str, Any]:
 @router.get("/search")
 def search_endpoint(q: str = "", conn: ConnDep = None, _: UserDep = None) -> Response:
     results = run_search(conn, q)
-    food_info.mark(conn, [r for r in results if r["type"] == "product"])
+    foods = [r for r in results if r["type"] == "product"]
+    food_info.mark(conn, foods)
+    food_rules.mark(conn, foods)
     dishes = [r for r in results if r["type"] == "meal"]
     drawn = plates(conn, [d["template_id"] for d in dishes]) if dishes else {}
     for d in dishes:

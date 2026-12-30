@@ -129,12 +129,34 @@ def _guide_marks(w: WeekLog, key: str) -> list[int]:
     return [int(m.amount > 0) for m in days_brought(items, w.days)[key]]
 
 
+_AT_A_MEAL = ("drinks", "fruit_veg", "protein")
+
+
+def _meal_of(metric: str) -> str | None:
+    name, _, meal = metric.partition(":")
+    return meal if name in _AT_A_MEAL and meal else None
+
+
+def _can_show(metric: str, w: WeekLog) -> int:
+    """How many days can show the step. A drink left out of dinner needs a dinner in the log."""
+    if metric.startswith("drinks:"):
+        return len({i["day"] for i in w.items if i["day"] in w.complete and i["meal_type"] == _meal_of(metric)})
+    return len(w.complete)
+
+
 def measure(metric: str, w: WeekLog) -> Decimal:
-    """The number a step is followed up on."""
-    if metric == "drinks":
-        return D(len(_drinks(w)))
+    """The number a step is followed up on, at its own meal, over the days logged in full."""
+    if meal := _meal_of(metric):
+        mine = [i for i in w.items if i["day"] in w.complete and i["meal_type"] == meal]
+        if metric.startswith("drinks"):
+            return D(sum(i["group"] in _DRINKS and i["amount"].lower >= _GLASS_ML for i in mine))
+        if metric.startswith("protein"):
+            return _a_day(w, Nutrient.PROTEIN, meal)
+        grams = sum((i["amount"].lower for i in mine if i["group"] == G.FRUIT_VEG), D(0))
+        return grams / len(w.complete) if w.complete else D(0)
     if metric.startswith("food:"):
-        return sum((i["amount"].lower for i in w.items if i["name"] == metric[5:]), D(0))
+        return sum((i["amount"].lower for i in w.items
+                    if i["day"] in w.complete and i["name"] == metric[5:]), D(0))
     if metric in w.guide:
         return w.guide[metric].lower
     return _a_day(w, Nutrient(metric))
@@ -154,8 +176,12 @@ def _step(
     topic: str, size: int, *, metric: str, expect: Decimal, unit: str, down: bool,
     for_ai: dict[str, Any], why: str, figure: dict | None = None,
     fact: Mapping[str, Any] | None = None, source: str | None = None, food: str | None = None,
+    seen: str | None = None,
 ) -> dict[str, Any]:
+    """``seen``: what the log will be able to show of the step. It counts what is left out, not
+    what took its place, so next week speaks of "fewer juices", never of the water."""
     return {
+        "seen": seen or for_ai["step"],
         "topic": topic, "days": size, "metric": metric, "expect": _n(expect, "0.1"), "unit": unit,
         "down": down, "for_ai": for_ai, "why": why, "figure": figure,
         "fact_ids": [fact["id"]] if fact else [], "source": source, "food": food,
@@ -164,14 +190,14 @@ def _step(
 
 def _sweet_drinks(w: WeekLog) -> _Gap | None:
     line, drinks = w.guide["sugary_drinks"], _drinks(w)
-    if line.status != "over" or not drinks:
+    if line.days_over < 2 or not drinks:  # one day over is not a habit
         return None
     meals = Counter(i["meal_type"] for i in drinks)
     meal = max(_BY_HABIT, key=lambda m: (meals[m], -_BY_HABIT.index(m)))
     at_meal = [i for i in drinks if i["meal_type"] == meal]
     size_ml = line.lower / len(drinks)
     on_days = sum(_marks(w, at_meal))
-    full = min(on_days, _up((line.lower - line.target) / size_ml))
+    full = min(on_days, _up(line.excess / size_ml))
     if full > _SMALL_STEP:
         full = on_days  # "every dinner" is easier to keep than 6 dinners of 7
     groups = {i["group"] for i in drinks}
@@ -183,14 +209,15 @@ def _sweet_drinks(w: WeekLog) -> _Gap | None:
     where = (f"all at {_AT[meal]}" if len(meals) == 1 and not every else f"one at {_and([f'every {m}' for m in every])}" if every
              else _and([f"{n} at {_AT[m]}" for m, n in meals.most_common()]))
     sugar = sum((_known(i, Nutrient.SUGARS) for i in at_meal), D(0)) / len(at_meal)
-    litres = f"{_n(line.lower / 1000, '0.1')} litres"
+    litres = f"{'about ' if line.approx else ''}{_n(line.lower / 1000, '0.1')} litres"
 
     def make(size: int) -> dict[str, Any]:
         whole = size >= len(w.complete)
         when = f"at every {_AT[meal]}" if whole else f"on {_times(size, _DAYS[meal][:-1] if meal != 'lunch' else 'lunch', _DAYS[meal])}"
         other = [m for m in meals if m != meal]
         return _step(
-            "sugary_drinks", size, metric="drinks", expect=D(size), unit="drinks", down=True,
+            "sugary_drinks", size, metric=f"drinks:{meal}", expect=D(size), unit="drinks", down=True,
+            seen=f"fewer {many.replace(' and ', ' or ')} at {_AT[meal]}",
             for_ai={
                 "about": noun, "this_week": f"{counted}, {where}",
                 "step": f"water, still or sparkling with a slice of lemon, {when} in place of the {noun}"
@@ -209,7 +236,7 @@ def _sweet_drinks(w: WeekLog) -> _Gap | None:
             source="guide",
         )
 
-    return _Gap("sugary_drinks", min(line.lower / line.target - 1, _MOST), full, make)
+    return _Gap("sugary_drinks", min(line.excess / line.target, _MOST), full, make)
 
 
 _LESS_MEAT: dict[str, tuple[str, tuple[Option, ...]]] = {
@@ -236,7 +263,7 @@ def _less_meat(topic: str, w: WeekLog, allowed: Allowed) -> _Gap | None:
 
     def make(size: int) -> dict[str, Any]:
         return _step(
-            topic, size, metric=topic, expect=each * size, unit="g", down=True,
+            topic, size, metric=topic, expect=each * size, unit="g", down=True, seen=f"less {about}",
             for_ai={"about": about, "this_week": f"at {_times(meals, 'meal', 'meals')}, mostly {food}",
                     "step": f"{_and(fits[:2], 'or')} in place of the {food}, at {_times(size, 'meal', 'meals')}",
                     "moment": _SHOPPING},
@@ -336,7 +363,7 @@ def _fruit_veg(w: WeekLog, allowed: Allowed) -> _Gap | None:
 
     def make(size: int) -> dict[str, Any]:
         return _step(
-            "fruit_veg", size, metric="fruit_veg", expect=D(130) * size / 7, unit="g a day", down=False,
+            "fruit_veg", size, metric=f"fruit_veg:{meal}", expect=D(130) * size / 7, unit="g a day", down=False,
             for_ai={"about": "fruit and vegetables",
                     "this_week": f"{_n(line.lower)} g a day, the least at {meal}" if mine else "none in the log",
                     "step": f"a fruit ({_and(choice, 'or')}) to finish {meal}, on {_times(size, 'day', 'days')}",
@@ -392,9 +419,10 @@ def _protein(w: WeekLog, allowed: Allowed) -> _Gap | None:
             one = _DAYS[meal][:-1] if meal != "lunch" else "lunch"
             for_ai["already_logged"] = f"already on {_times(days, one, _DAYS[meal])} this week, so an easy one to repeat"
         return _step(
-            "protein", size, metric="protein", expect=D(grams) * size / 7, unit="g a day", down=False,
+            "protein", size, metric=f"protein:{meal}", expect=D(grams) * size / 7, unit="g a day", down=False,
             for_ai=for_ai,
-            why=f"Protein is at {_n(now)} g a day, and your target is {_n(target)} g. {meal.capitalize()} "
+            why=f"Protein is at {_n(now)} g a day, and your target is {_n(target)} g, a goal set above the "
+                f"usual reference for adults. {meal.capitalize()} "
                 f"brings {_n(meals[meal])} g of it.",
             figure={"kind": "meals", "family": "rest", "what": "protein", "unit": "g",
                     "rows": [{"label": m.capitalize(), "value": _n(meals[m])} for m in _PLATE],
@@ -489,7 +517,7 @@ def _less_of(rule: str, w: WeekLog, goal: str | None) -> _Gap | None:
         step = (f"{swap['name']} in place of the {food}" if swap
                 else f"half the usual amount of {food}") + f", {_times(size, 'time', 'times')}"
         return _step(
-            topic, size, metric=f"food:{name}", unit="g", down=True,
+            topic, size, metric=f"food:{name}", unit="g", down=True, seen=f"less {food}",
             expect=amount / uses * size * (D(1) if swap else D("0.5")),
             for_ai={"about": about, "this_week": f"{food} brings the most {about}, on {_times(uses, 'occasion', 'occasions')}",
                     "step": step, "moment": _MOMENT[meal]},
@@ -572,13 +600,16 @@ def _wins(weeks: Sequence[WeekLog], allowed: Allowed) -> list[dict[str, Any]]:
 
 def _follow_up(last: Mapping[str, Any] | None, before: WeekLog, now: WeekLog) -> dict[str, Any] | None:
     """What became of the step the client said they would try. None when it cannot be told."""
-    days = (len(before.complete), len(now.complete))
-    if not last or min(days) < _MIN_DAYS or abs(days[0] - days[1]) > 1:
+    if not last or last["metric"] == "drinks":  # from before steps kept their meal
+        return None
+    days = (_can_show(last["metric"], before), _can_show(last["metric"], now))
+    if min(days) < _MIN_DAYS or abs(days[0] - days[1]) > 1:
         return None
     was, is_ = measure(last["metric"], before), measure(last["metric"], now)
+    where = f" at {_AT[meal]}" if (meal := _meal_of(last["metric"])) else ""
     return {
         **last, "result": step_result(was, is_, D(last["expect"]), down=last["down"]),
-        "numbers": f"{_n(is_)} {last['unit']}, against {_n(was)} the week before",
+        "numbers": f"{_n(is_)} {last['unit']}{where}, against {_n(was)} the week before",
     }
 
 
