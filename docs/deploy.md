@@ -11,7 +11,7 @@ Two set-ups share the same app, jobs and image:
 ## Private app in a shared space
 
 Needs steps 2, 4 and 5 of the bootstrap below (sign-in registrations, vault and storage, ledger marker), a
-PostgreSQL database, version 18 or older (Neon's free plan is enough: about 140 MB used) and the repository variables
+PostgreSQL database, version 18 or older (Neon's free plan is enough: about 300 of its 500 MB used) and the repository variables
 `VITE_ENTRA_CLIENT_ID`, `VITE_ENTRA_TENANT_ID` and `VITE_API_SCOPE`, which go into the published image.
 
 1. Database. With the owner's address in the top-level `.env` (`neon init` writes it there), this gives the

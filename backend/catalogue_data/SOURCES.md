@@ -97,7 +97,7 @@ The new YAML `checked_on` values record this source review date. No halal attrib
 
 ## French supermarket brands
 
-The Open Food Facts supermarket export was downloaded on 2026-10-15. Its source, license,
+The Open Food Facts supermarket exports were downloaded on 2026-10-15 and 2026-12-30. Its source, license,
 coverage limits, hash, and refresh/import commands are documented in
 [SUPERMARKET.md](SUPERMARKET.md). It does not change the Ciqual portions, restaurant
 nutrition, or estimated dish datasets above.

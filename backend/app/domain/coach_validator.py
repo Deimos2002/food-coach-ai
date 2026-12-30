@@ -105,6 +105,8 @@ _CONFUSABLES = str.maketrans({
 
 def canon(text: str) -> str:
     """NFKC, drop format chars (Cf, e.g. zero-width), map Cyrillic/Greek confusables."""
+    if text.isascii():  # none of these are
+        return text
     text = unicodedata.normalize("NFKC", text)
     text = "".join(ch for ch in text if unicodedata.category(ch) != "Cf")
     return text.translate(_CONFUSABLES)

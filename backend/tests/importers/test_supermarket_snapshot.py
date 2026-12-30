@@ -25,31 +25,44 @@ def test_read_rejects_an_error_page_instead_of_treating_it_as_empty_data(tmp_pat
         list(read_snapshot(path))
 
 
+EXPORT = "https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz"
+HEADER = "code\tproduct_name\tbrands\tquantity\tcountries_tags\tstores\tmain_category_en\tenergy-kcal_100g\tunique_scans_n\tcreator"
+
+
+def _export(*rows: str) -> bytes:
+    return gzip.compress("\n".join([HEADER, *rows]).encode() + b"\n")
+
+
 @respx.mock
-def test_download_uses_french_bulk_export_and_writes_a_readable_snapshot(tmp_path):
-    route = respx.get("https://mirabelle.openfoodfacts.org/products.csv").respond(
-        200, text="code,product_name,quantity,countries_tags\n0001234567890,Juice,1 l,en:france\n",
-    )
+def test_download_keeps_what_french_shops_sell_most_scanned_first(tmp_path):
+    respx.get(EXPORT).respond(200, content=_export(
+        "0000000000001\tCroissants\tLidl\t\ten:france\t\tButter croissants\t400\t12\tme",
+        "0000000000002\tYaourt \"grec\"\tMilbona\t150 g\ten:belgium,en:france\t\tYogurts\t90\t40\tme",
+        "0000000000003\tJus\tJoker\t1 l\ten:france\t\t\t45\t3\tme",
+        "0000000000004\tYaourt\tLidl\t150 g\ten:spain\t\tYogurts\t90\t9\tme",
+        "0000000000005\tYaourt\tUnknown\t150 g\ten:france\t\tYogurts\t90\t9\tme",
+        "0000000000006\tYaourt\tLidl\t150 g\ten:france\t\tYogurts\t\t9\tme",
+        "0000000000007\tYaourt\tLidl\t150 g\ten:france\t\tYogurts\t90\t\tme",
+        "0000000000009\tYaourt\tLidl\t150 g\ten:france\t\tYogurts\t90\t1\tme",
+        "0000000000008\tLait\tLidl\t\ten:france\t\tMilks\t46\t9\tme",
+    ))
     path = tmp_path / "foods.csv.gz"
     with httpx.Client() as client:
-        assert download_snapshot(client, path) == 1
-    params = route.calls.last.request.url.params
-    assert "en:france" in params["sql"]
-    assert "Monster Energy" in params["sql"] and "McCain" in params["sql"]
-    assert "lower(stores) like '%leclerc%'" in params["sql"]
-    assert params["_stream"] == "on"
-    row, = read_snapshot(path)
-    assert row["code"] == "0001234567890"
+        assert download_snapshot(client, path) == 3
+    rows = list(read_snapshot(path))
+    assert [r["code"] for r in rows] == ["0000000000002", "0000000000001", "0000000000003"]
+    assert rows[0]["product_name"] == 'Yaourt "grec"' and "creator" not in rows[0]
 
 
 @pytest.mark.parametrize("status,body,error", [
-    (503, "Unavailable", httpx.HTTPStatusError),
-    (200, "<html>Unavailable</html>", ValueError),
-    (200, "code,product_name,quantity,countries_tags\n0001234567890,Juice\n", ValueError),
+    (503, b"Unavailable", httpx.HTTPStatusError),
+    (200, b"<html>Unavailable</html>", ValueError),
+    (200, _export("0000000000001\tYaourt\tLidl"), ValueError),
+    (200, _export("0000000000001\tYaourt\tLidl\t150 g\ten:france\t\tYogurts\t90\t9\tme")[:-12], ValueError),
 ])
 @respx.mock
 def test_failed_download_never_replaces_a_previous_snapshot(tmp_path, status, body, error):
-    respx.get("https://mirabelle.openfoodfacts.org/products.csv").respond(status, text=body)
+    respx.get(EXPORT).respond(status, content=body)
     path = tmp_path / "foods.csv.gz"
     path.write_bytes(b"previous snapshot")
     with httpx.Client() as client, pytest.raises(error):

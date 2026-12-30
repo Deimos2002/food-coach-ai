@@ -13,7 +13,7 @@ Rules (spec §4 and Addendum A):
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
@@ -26,6 +26,7 @@ from app.db.tables import (
     active_release,
     catalogue_release,
     nutrient_value,
+    portion,
     product,
     product_state,
     profile_revision,
@@ -176,6 +177,58 @@ def insert_product(
         )
         .returning(product.c.id)
     ).scalar_one()
+
+
+@dataclass(frozen=True)
+class NewProduct:
+    """A packet the catalogue does not have yet, as its source describes it."""
+
+    name: str
+    brand: str | None
+    basis_unit: Unit
+    barcode: str
+    search_text: str
+    raw: dict[str, Any]
+    values: Mapping[Nutrient, NutrientValue]
+    package: Decimal | None
+
+
+def add_products(
+    conn: Connection, release_id: int, source: Source, new: Sequence[NewProduct]
+) -> list[int]:
+    """Add many catalogue products in a few round trips, live in ``release_id``; their ids, in order.
+
+    A product with nothing live to compare to always adopts its first revision
+    (``decide_revision``), so none of the per-product reads of ``add_source_revision`` is needed.
+    """
+    def ids(table: sa.Table, rows: list[dict[str, Any]]) -> list[int]:
+        statement = sa.insert(table).returning(table.c.id, sort_by_parameter_order=True)
+        return list(conn.execute(statement, rows).scalars())
+
+    if not new:
+        return []
+    hashes = [nutrition_hash(n.values) for n in new]
+    products = ids(product, [
+        {"owner": "catalogue", "kind": "product", "name": n.name, "brand": n.brand,
+         "basis_unit": Unit(n.basis_unit).value, "state": "as_sold", "barcode": n.barcode,
+         "search_text": n.search_text} for n in new])
+    records = ids(source_record, [
+        {"product_id": p, "source": Source(source).value, "external_id": n.barcode, "raw": n.raw,
+         "nutrition_hash": h} for p, n, h in zip(products, new, hashes, strict=True)])
+    revisions = ids(profile_revision, [
+        {"product_id": p, "source_record_id": r, "nutrition_hash": h, "status": "adopted", "reasons": []}
+        for p, r, h in zip(products, records, hashes, strict=True)])
+    conn.execute(sa.insert(nutrient_value), [
+        {"revision_id": r, "nutrient": Nutrient(k).value, **value_to_row(v)}
+        for r, n in zip(revisions, new, strict=True) for k, v in n.values.items()])
+    conn.execute(sa.insert(product_state), [
+        {"release_id": release_id, "product_id": p, "status": Status.ACTIVE.value, "successors": [],
+         "active_revision_id": r} for p, r in zip(products, revisions, strict=True)])
+    packages = [{"product_id": p, "label": "package", "amount": n.package, "kind": "package"}
+                for p, n in zip(products, new, strict=True) if n.package]
+    if packages:
+        conn.execute(sa.insert(portion), packages)
+    return products
 
 
 # --- Revisions -----------------------------------------------------------------------------
