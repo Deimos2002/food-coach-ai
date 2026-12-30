@@ -45,9 +45,9 @@ describe('App shell', () => {
 })
 
 it.each([
-  ['/coach', '/week', 'Your coach'], ['/week/2026-W42', '/week', 'Your coach'],
+  ['/coach', '/week', 'Your coach'], ['/week/2026-W42', '/week/2026-W42', 'Your coach'],
   ['/progress', '/trends', 'Weight'], ['/weight', '/trends', 'Weight'], ['/settings', '/me', 'Food rules'],
-])('redirects the old address %s to %s', async (path, to, heading) => {
+])('the address %s leads to %s', async (path, to, heading) => {
   window.history.replaceState(null, '', path)
   render(<App />)
   expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
@@ -106,7 +106,7 @@ it.each(['Done', 'browser back'])('adding then leaving with %s returns to the sa
   render(<App />)
   const user = userEvent.setup()
   await user.type(screen.getByRole('searchbox'), 'pear')
-  await user.click(await screen.findByRole('button', { name: 'Add Pear' }))
+  await user.click(await screen.findByRole('button', { name: 'Add 100 g of Pear' }))
   await screen.findByRole('button', { name: 'Undo Pear' })
   if (leave === 'Done') await user.click(screen.getByRole('button', { name: 'Done' }))
   else window.history.back()

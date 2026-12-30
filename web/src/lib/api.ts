@@ -134,23 +134,27 @@ export const createMeal = (day: IsoDay, meal_type: MealType) =>
   apiFetch<{ meal_id: number }>('/meals', { method: 'POST', body: { day, meal_type } })
 
 /**
- * The only call that retries: up to twice, only when the network fails (fetch throws a
+ * The only calls that retry: up to twice, only when the network fails (fetch throws a
  * TypeError), always with the same Idempotency-Key. Never on an HTTP status.
  */
-export async function addItem(mealId: number, payload: AddItemPayload, key: string): Promise<ItemResult> {
+async function postWithRetry<T>(path: string, body: unknown, idempotencyKey: string): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     try {
-      return await apiFetch<ItemResult>(`/meals/${mealId}/items`, {
-        method: 'POST',
-        body: payload,
-        idempotencyKey: key,
-      })
+      return await apiFetch<T>(path, { method: 'POST', body, idempotencyKey })
     } catch (err) {
       if (!(err instanceof TypeError) || attempt >= RETRY_DELAYS_MS.length) throw err
       await sleep(RETRY_DELAYS_MS[attempt] ?? 0)
     }
   }
 }
+
+export const addItem = (mealId: number, payload: AddItemPayload, key: string) =>
+  postWithRetry<ItemResult>(`/meals/${mealId}/items`, payload, key)
+
+/** The foods of a dish or a sentence: the server logs all of them or none. */
+export const addItems = async (mealId: number, foods: AddItemPayload[], key: string): Promise<ItemResult[]> =>
+  foods.length === 1 ? [await addItem(mealId, foods[0]!, key)]
+    : (await postWithRetry<{ items: ItemResult[] }>(`/meals/${mealId}/foods`, { foods }, key)).items
 
 export const patchItem = (itemId: number, payload: PatchItemPayload) =>
   apiFetch<ItemResult>(`/meal-items/${itemId}`, { method: 'PATCH', body: payload })
@@ -251,7 +255,8 @@ export const weightTrend = () => apiFetch<WeightTrendPoint[]>('/weights/trend')
 /** 404 when no profile is set. */
 export const getProfile = () => apiFetch<Profile>('/profile')
 
-export const putProfile = (body: Profile) => apiFetch<Profile>('/profile', { method: 'PUT', body })
+/** `kg` with its `day` is today's weigh-in: saved with the profile, or neither is. */
+export const putProfile = (body: Profile & { kg?: Dec; day?: IsoDay }) => apiFetch<Profile>('/profile', { method: 'PUT', body })
 
 /** 404 when no profile or no weight was ever logged. */
 export const getTargets = (day: IsoDay) => apiFetch<Targets>('/targets', { query: { day } })

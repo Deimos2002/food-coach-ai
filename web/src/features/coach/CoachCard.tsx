@@ -78,14 +78,16 @@ function WeekCoach({ isoWeek, completeDays, onLastWeek }: CoachCardProps) {
     },
     retry: false,
     enabled: completeDays >= 3,
-    refetchInterval: (q) => q.state.data?.status === 'in_progress' ? 1000 : false,
-    refetchIntervalInBackground: true,
+    // The server says when a question was given up on, so this ends; a hidden tab does not ask.
+    refetchInterval: (q) => q.state.data?.status === 'in_progress' ? 2000 : false,
   })
   const generate = useMutation({
     mutationFn: (regenerate: boolean) => generateCoachReview(isoWeek, regenerate),
     onSuccess: (response) => cache.setQueryData<CoachResponse>(key, response),
     onError: (error) => {
       if (error instanceof ApiError && error.status === 409) setRegenerateBlocked(true)
+      // The answer may still be on its way, or in: ask the server, not the lost connection.
+      else void cache.invalidateQueries({ queryKey: key })
     },
   })
   const response = query.data
@@ -94,21 +96,24 @@ function WeekCoach({ isoWeek, completeDays, onLastWeek }: CoachCardProps) {
   const review = response && 'review' in response ? response.review : null
   const main = review?.suggestions[0]
   const busy = generate.isPending || response?.status === 'in_progress'
+  /** Nothing to show, but the question can be put afresh. */
+  const reask = response?.status === 'expired' || response?.status === 'outdated'
   const limited = regenerateBlocked || (review !== null && review.generation_no >= 2)
   const error = query.error ?? (regenerateBlocked ? null : generate.error)
   return (
     <section aria-label="Your coach" className="coach">
-      <h2>Your coach</h2>
-      {insufficient ? <>
+      <h2 id="coach" tabIndex={-1}>Your coach</h2>
+      {response?.status === 'not_offered' ? <p role="note">{response.message}</p> : insufficient ? <>
         <p>Your coach needs 3 complete days to say something useful. This week has {count}.</p>
         {onLastWeek && <Button variant="secondary" onClick={onLastWeek}>Go to last week</Button>}
       </> : <>
         {query.isLoading && <p role="status">Loading…</p>}
         {error && <p role="alert">{error.message}</p>}
         {query.isError && <Button variant="secondary" onClick={() => void query.refetch()}>Try again</Button>}
-        {(response?.status === 'nothing_to_suggest' || response?.status === 'unavailable') && !busy &&
+        {(response?.status === 'nothing_to_suggest' || response?.status === 'unavailable' || reask) && !busy &&
           <p role="note">{response.message}</p>}
         {busy && <p role="status" className="coach-busy">Reading your week. This takes up to a minute.</p>}
+        {!busy && reask && <Button onClick={() => generate.mutate(false)}>{response.status === 'expired' ? 'Ask again' : 'Ask your coach'}</Button>}
         {!busy && response === null && <>
           <p>Your coach picks what to change first, and an AI writes it up. The AI gets a few lines on this week's meals and on how the last step went. Your food rules and allergies are not sent.</p>
           <Button onClick={() => generate.mutate(false)}>Ask your coach</Button>
@@ -118,7 +123,7 @@ function WeekCoach({ isoWeek, completeDays, onLastWeek }: CoachCardProps) {
         {review?.suggestions.map((suggestion, index) => (
           <Advice key={`${review.id}:${index}`} suggestion={suggestion} review={review} index={index} />
         ))}
-        {review?.source === 'llm' && <p className="soft">Written by AI from your log on {new Date(review.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}. Its numbers were checked against your figures.</p>}
+        {review?.source === 'llm' && <p className="soft">Written by AI from your log on {new Date(review.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}. The app checked its numbers, foods and meals against your log. The line under each advice that gives the figures is the app's own.</p>}
         {!busy && (response?.status === 'ok' || response?.status === 'unavailable') && !limited &&
           <Button variant="secondary" onClick={() => generate.mutate(true)}>Ask again</Button>}
         {limited && <p className="soft">You have asked twice, the most for one week.</p>}

@@ -218,8 +218,8 @@
             "20"
           ],
           "share": [
-            "0.48",
-            "0.48"
+            "0.39",
+            "0.39"
           ]
         },
         {
@@ -231,21 +231,21 @@
             "10"
           ],
           "share": [
-            "0.24",
-            "0.24"
+            "0.19",
+            "0.19"
           ]
         },
         {
           "additions_undeclared": false,
           "id": "C12",
-          "name": "Dinde grillée maison",
+          "name": "Soupe de potiron Jardinet",
           "recorded": [
-            "3.5",
-            "3.5"
+            "5.8",
+            "5.8"
           ],
           "share": [
-            "0.08",
-            "0.08"
+            "0.11",
+            "0.11"
           ]
         }
       ],
@@ -254,15 +254,17 @@
         "2027-01-26",
         "2027-01-27",
         "2027-01-28",
-        "2027-01-29"
+        "2027-01-29",
+        "2027-01-30",
+        "2027-01-31"
       ],
       "id": "F4",
-      "message": "Your recorded salt went over 5 g on weekdays; the highest day was Mon 25 Jan, with at least 8.3 g.",
+      "message": "Your recorded salt was at 5 g or more every day, with at least 8.3 g on the highest day.",
       "rule": "salt_daily",
       "swaps": [],
       "unknown_for": [],
       "values": {
-        "days_exceeding": "5",
+        "days_exceeding": "7",
         "recorded_lower": "8.3",
         "threshold": "5",
         "unit": "g"
@@ -351,7 +353,7 @@
     "pace_pct_per_week": "0.5",
     "type": "lose"
   },
-  "hash": "3baa01f450f5ab6beb78c1273cc0955906a24f0ea60d87d27fe877c1f616e03d",
+  "hash": "bf1b3dc209b2ecaa867f463c798437d19986e67f32b9cb40cea574b22144ca1d",
   "schema_version": 1,
   "trend": {
     "kg_end": "73.5",

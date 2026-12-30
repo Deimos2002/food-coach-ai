@@ -94,7 +94,13 @@ python -m app.coach.eval --split test --source llm --replay
   are planned.
 - No photo logging and no vitamins or minerals.
 - The app reads labels, it does not certify them. For a serious allergy, always read the packaging.
-- The checker looks for patterns and prefers to refuse, so it sometimes rejects a correct answer.
+- An allergy check looks for words in names and ingredients lists. A food whose name does not rule the allergen
+  out is "not sure", never "fine".
+- Calorie and protein targets are for healthy adults. The app gives none under 18, none to lose weight when the
+  weight is already low, and never less than 1,200 kcal (women) or 1,500 kcal (men) to lose weight. These limits
+  are the app's own cautious choice: no nutrition professional has reviewed them.
+- The checker looks for patterns and prefers to refuse, so it sometimes rejects a correct answer. After two
+  refusals, the app says the same things in its own plain words.
 - The coach gives general food advice, not medical advice.
 
 ## More to read

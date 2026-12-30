@@ -394,7 +394,7 @@ it('portion chip then plus adds that amount; added tray totals and undo deletes 
   const user = userEvent.setup()
   await user.type(screen.getByRole('searchbox'), 'yog')
   await user.click(await screen.findByRole('button', { name: '1 pot (170 g)' }))
-  await user.click(screen.getByRole('button', { name: 'Add Greek yogurt' }))
+  await user.click(screen.getByRole('button', { name: 'Add 170 g of Greek yogurt' }))
   expect(await screen.findByLabelText('Added total')).toHaveTextContent('165 kcal')
   expect(calls[0]?.body).toMatchObject({ amount: '170', quantity_source: 'label_portion' })
   await user.click(screen.getByRole('button', { name: 'Undo Greek yogurt' }))
@@ -421,26 +421,51 @@ it('failed quick add keeps the same key and portion on retry', async () => {
   renderSheet(); const user = userEvent.setup()
   await user.type(screen.getByRole('searchbox'), 'yog')
   await user.click(await screen.findByRole('button', { name: '1 pot (170 g)' }))
-  await user.click(screen.getByRole('button', { name: 'Add Greek yogurt' }))
+  await user.click(screen.getByRole('button', { name: 'Add 170 g of Greek yogurt' }))
   expect(await screen.findByText('try again')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Add' }))
   await waitFor(() => expect(calls).toHaveLength(2))
   expect(calls[1]?.key).toBe(calls[0]?.key)
   expect(calls[1]?.body).toEqual(calls[0]?.body)
 })
-it('dish partial success appears in tray and retry adds only remaining ingredients', async () => {
+it('a dish goes in whole or not at all, and a retry sends the same key', async () => {
   server.use(http.get('*/search', () => HttpResponse.json([{ type: 'meal', template_id: 9, name: 'Soup', name_en: null, chain: null, estimate: true }])),
     http.get('*/meal-templates/9', () => HttpResponse.json({ id: 9, name: 'Soup', name_en: null, chain: null, estimate: true, totals: {}, items: [{ product_id: 1, name: 'Carrot', name_en: null, grams: '80', nutrients: {} }, { product_id: 2, name: 'Beans', name_en: null, grams: '90', nutrients: {} }] })))
-  const calls = captureAdds((n) => n === 2 ? HttpResponse.json({ detail: 'failed' }, { status: 422 }) : HttpResponse.json({ item_id: n, nutrients: {} }))
+  const keys: (string | null)[] = []
+  server.use(http.post(`*/meals/${MEAL}/foods`, ({ request }) => {
+    keys.push(request.headers.get('Idempotency-Key'))
+    return keys.length === 1 ? HttpResponse.json({ detail: 'failed' }, { status: 503 })
+      : HttpResponse.json({ items: [{ item_id: 1, nutrients: {} }, { item_id: 2, nutrients: {} }] }, { status: 201 })
+  }))
   renderSheet(); const user = userEvent.setup()
   await user.type(screen.getByRole('searchbox'), 'soup')
   await user.click(await screen.findByRole('button', { name: /Soup/ }))
   await user.click(await screen.findByRole('button', { name: 'Add' }))
-  expect(await screen.findByRole('button', { name: 'Undo Soup: Carrot' })).toBeInTheDocument()
-  expect(await screen.findByRole('alert')).toHaveTextContent('Added 1 of 2')
+  expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was added: failed')
+  expect(screen.queryByRole('button', { name: /^Undo/ })).not.toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Add' }))
   expect(await screen.findByRole('button', { name: 'Undo Soup: Beans' })).toBeInTheDocument()
-  expect(calls).toHaveLength(3); expect(calls[2]?.key).toBe(calls[1]?.key)
+  expect(screen.getByRole('button', { name: 'Undo Soup: Carrot' })).toBeInTheDocument()
+  expect(keys[1]).toBe(keys[0])
+})
+
+it('a food that breaks a rule says so before the plus, which says how much it adds', async () => {
+  const milk = { ...yogurt, product_id: 1, name: 'Lait demi-écrémé', brand: 'Lactel', portions: [], barcode: '3250391234567',
+    rules: { status: 'avoid' as const, reasons: ['contains milk'], notes: [] } }
+  serveSearch([milk, { ...milk, product_id: 2, barcode: '3250391230001' }, { ...yogurt, rules: { status: 'unsure', reasons: ['no ingredients list to check'], notes: [] } }])
+  const calls = captureAdds()
+  renderSheet(); const user = userEvent.setup()
+  await user.type(screen.getByRole('searchbox'), 'lait')
+  const [first, twin, other] = await within(await screen.findByRole('list', { name: 'Search results' })).findAllByRole('listitem')
+  expect(first).toHaveTextContent('Breaks your food rules: contains milk')
+  expect(first).toHaveTextContent('barcode …4567')
+  expect(twin).toHaveTextContent('barcode …0001')
+  expect(other).toHaveTextContent('Not sure it fits your food rules')
+  expect(other).not.toHaveTextContent('barcode')
+  // It stays possible to record what was eaten, with the amount in plain sight and a way back.
+  await user.click(within(first!).getByRole('button', { name: 'Add 100 g of Lait demi-écrémé' }))
+  expect(await screen.findByText('Added Lait demi-écrémé, 100 g')).toBeInTheDocument()
+  expect(calls[0]?.body.amount).toBe('100')
 })
 
 it('Saved shows saved meals and Recent returns to recent items', async () => {
@@ -527,13 +552,13 @@ it('a recent food goes in again with one tap, and the list stays where it was', 
   const row = (await screen.findByRole('button', { name: /^Oats/ })).closest('li')!
   expect(row).toHaveTextContent('40,5 g')
   expect(row.querySelector('.food-mark circle')?.getAttribute('fill')).toMatch(/^url\(#food-seed-/)
-  await user.click(within(row).getByRole('button', { name: 'Add Oats again' }))
+  await user.click(within(row).getByRole('button', { name: /^Add .* of Oats again$/ }))
   await isIn('Oats')
   expect(calls[0]?.body).toEqual({ product_id: 5, amount: '40.5', unit: 'g', quantity_source: 'user_estimate' })
   expect(row).toBeInTheDocument()
   expect(within(screen.getByRole('status')).getByRole('button', { name: 'Undo' })).toBeInTheDocument()
   // Tapping again is a second helping, not a retry.
-  await user.click(within(row).getByRole('button', { name: 'Add Oats again' }))
+  await user.click(within(row).getByRole('button', { name: /^Add .* of Oats again$/ }))
   await waitFor(() => expect(calls).toHaveLength(2))
   expect(calls[1]?.key).not.toBe(calls[0]?.key)
 })
@@ -558,7 +583,7 @@ it('shows the day filling up: its plate, its energy and its goals after each foo
   )
   renderSheet(); const user = userEvent.setup()
   expect(await screen.findByRole('img', { name: 'An empty plate' })).toBeInTheDocument()
-  await user.click(await screen.findByRole('button', { name: 'Add Oats again' }))
+  await user.click(await screen.findByRole('button', { name: /^Add .* of Oats again$/ }))
   expect(await screen.findByRole('img', { name: 'Your plate by weight: Oats, 40 g' })).toBeInTheDocument()
   expect(screen.getByText('About 150')).toBeInTheDocument()
   expect(within(screen.getByRole('region', { name: 'Goals' })).getByText(/of 30 g/)).toHaveTextContent('4 of 30 g')

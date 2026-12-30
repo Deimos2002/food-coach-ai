@@ -5,12 +5,15 @@ import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest'
 import { renderWithProviders } from '../../test/render'
 import { addWeeks, isoWeekOf, localDay, weekLabel } from '../../lib/dates'
-import { CoachPage } from './CoachPage'
+import { Route, Routes, useLocation } from 'react-router-dom'
+import { CoachPage as Page } from './CoachPage'
 import { handlers } from '../../test/handlers'
 import type { DayView } from '../../lib/types'
 import { emptyDay } from '../../test/handlers'
 import { guide, ready, sheet } from './fixtures'
 
+const Address = () => <output>{useLocation().pathname}</output>
+const CoachPage = () => <><Address /><Routes><Route path="/" element={<Page />} /><Route path="/week" element={<Page />} /><Route path="/week/:isoWeek" element={<Page />} /></Routes></>
 const week = isoWeekOf(localDay())
 const today = localDay()
 const item = { item_id: 1, name: 'Lentil, boiled' } as DayView['meals'][number]['items'][number]
@@ -89,7 +92,23 @@ it('offers last week while this one has too few complete days', async () => {
   expect(screen.getByText(weekLabel(previous))).toBeInTheDocument()
 })
 
-it('opens on the week it is sent to', async () => {
-  renderWithProviders(<CoachPage />, { route: { pathname: '/week', state: { isoWeek: '2026-W42' } } })
-  expect(await screen.findByText(weekLabel('2026-W42'))).toBeInTheDocument()
+it('the address says which week, also over the new year', async () => {
+  renderWithProviders(<CoachPage />, { route: '/week/2026-W52' })
+  expect(await screen.findByText('21 Dec – 27 Dec')).toBeInTheDocument()
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: 'Previous week' }))
+  expect(screen.getByText('14 Dec – 20 Dec')).toBeInTheDocument()
+  expect(screen.getByText('/week/2026-W51')).toBeInTheDocument()
+})
+
+it('a week that does not exist leads to this one', async () => {
+  renderWithProviders(<CoachPage />, { route: '/week/2027-W53' })
+  expect(await screen.findByText(weekLabel(week))).toBeInTheDocument()
+  expect(screen.getByText('/week')).toBeInTheDocument()
+})
+
+it('on a phone the coach, under the guide, has a way to it that says where it stands', async () => {
+  renderWithProviders(<CoachPage />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Go to your coach' }))
+  expect(screen.getByRole('heading', { name: 'Your coach' })).toHaveFocus()
 })

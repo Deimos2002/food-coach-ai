@@ -9,5 +9,5 @@ export const GUIDE_ROWS: Record<string, [name: string, family: Family, counts: s
   nuts: ['Unsalted nuts', 'seed', 'A small handful a day; a day counts from 10 g.'],
   processed_meat: ['Processed meat', 'limit', 'Ham, bacon, sausages, pâté.'],
   red_meat: ['Red meat', 'limit', 'Beef, veal, lamb and the like, without poultry.'],
-  sugary_drinks: ['Sugary drinks', 'limit', 'One 200 ml glass a day at most. Fruit juice counts here.'],
+  sugary_drinks: ['Sweet drinks', 'limit', 'One 200 ml glass a day at most. Fruit juice and light sodas count here. A drink logged in grams is read as millilitres.'],
 }

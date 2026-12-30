@@ -26,7 +26,7 @@ from app.domain.identity import SavedItemRef, Status, resolve
 from app.domain.plate import PlateFood, family, plate
 from app.domain.quantity import QuantitySource, Unit
 from app.domain.values import Range
-from app.services import food_info
+from app.services import food_info, food_rules
 from app.services import logging as logging_svc
 from app.services.day_picture import plate_json
 from app.services.search import refresh_search_text
@@ -146,7 +146,8 @@ def list_saved_meals(conn: Connection) -> list[dict[str, Any]]:
         )
     return [
         {"id": m.id, "name": m.name, "items": items_by_meal[m.id],
-         "plate": plate_json(plate(foods[m.id]))}
+         "plate": plate_json(plate(foods[m.id])),
+         "rules": food_rules.verdict(conn, [i["product_id"] for i in items_by_meal[m.id]])}
         for m in meals
     ]
 

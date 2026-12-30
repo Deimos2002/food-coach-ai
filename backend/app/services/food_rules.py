@@ -13,7 +13,7 @@ from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.engine import Connection
 
-from app.domain.food_rules import Rules, check_all
+from app.domain.food_rules import Rules, Verdict, check, check_all
 from app.services import food_info
 
 metadata = sa.MetaData()
@@ -54,10 +54,23 @@ def load(conn: Connection) -> tuple[Rules, str | None]:
     return Rules(r["halal"], r["no_pork"], r["no_alcohol"], frozenset(r["allergens"])), r["store"]
 
 
+def _json(result: Verdict) -> dict[str, Any]:
+    return {"status": result.status, "reasons": list(result.reasons), "notes": list(result.notes)}
+
+
 def verdict(conn: Connection, product_ids: Iterable[int]) -> dict[str, Any] | None:
     """Do these foods, eaten together, fit the user's rules? None when no rule is set."""
     rules, _ = load(conn)
-    if rules == Rules():
+    if not rules.any:
         return None
-    result = check_all([i.food for i in food_info.load(conn, product_ids).values()], rules)
-    return {"status": result.status, "reasons": list(result.reasons), "notes": list(result.notes)}
+    return _json(check_all([i.food for i in food_info.load(conn, product_ids).values()], rules))
+
+
+def mark(conn: Connection, foods: Iterable[dict[str, Any]]) -> None:
+    """Adds to each food of a list what its own page says about it (``rules``), so that adding it
+    in one tap hides nothing."""
+    foods = list(foods)
+    rules, _ = load(conn)
+    infos = food_info.load(conn, [f["product_id"] for f in foods]) if rules.any else {}
+    for f in foods:
+        f["rules"] = _json(check(infos[f["product_id"]].food, rules)) if rules.any else None

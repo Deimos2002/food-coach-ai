@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { deleteAllData, exportData } from '../../lib/api'
 import { localDay } from '../../lib/dates'
 import { Button } from '../../ui/Button'
+import { Modal } from '../../ui/Modal'
 import '../me/MePage.css'
 import '../rules/rules.css'
 
@@ -19,7 +20,7 @@ function DeleteDialog({ onClose }: { onClose: () => void }) {
   })
   if (done) return <p role="status">All your data was deleted</p>
   return (
-    <div className="fields" role="dialog" aria-label="Delete all my data" aria-modal="true">
+    <Modal className="modal-box fields" label="Delete all my data" busy={mutation.isPending} onClose={onClose}>
       <p>This permanently deletes everything you have logged. This cannot be undone.</p>
       <label>
         Type DELETE to confirm
@@ -40,7 +41,7 @@ function DeleteDialog({ onClose }: { onClose: () => void }) {
         Cancel
       </Button>
       {mutation.error && <p role="alert">{mutation.error.message}</p>}
-    </div>
+    </Modal>
   )
 }
 
@@ -69,8 +70,8 @@ export function YourData() {
       <div className="rows">
         <div className="row"><span>Download everything</span>
           <Button variant="secondary" aria-label="Export my data" disabled={exportMutation.isPending} onClick={() => exportMutation.mutate()}>Export</Button></div>
-        {!deleting && <div className="row"><span>Delete everything</span>
-          <Button variant="danger" aria-label="Delete all my data" onClick={() => setDeleting(true)}>Delete</Button></div>}
+        <div className="row"><span>Delete everything</span>
+          <Button variant="danger" aria-label="Delete all my data" onClick={() => setDeleting(true)}>Delete</Button></div>
       </div>
       {exportMutation.error && <p role="alert">{exportMutation.error.message}</p>}
       {deleting && <DeleteDialog onClose={() => setDeleting(false)} />}

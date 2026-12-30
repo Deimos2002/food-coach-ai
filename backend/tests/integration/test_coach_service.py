@@ -179,8 +179,8 @@ def _valid(_sheet=None) -> str:
     """A note that passes on the seeded week: a litre of an energy drink at 3 lunches."""
     return json.dumps({
         "opening": "There is a sweet drink at 3 lunches this week.",
-        "main": {"title": "Water at 2 lunches",
-                 "do": "On 2 lunches, pour water in place of the sweet drink.",
+        "main": {"title": "Water with lunch",
+                 "do": "At every lunch, pour water in place of the sweet drink.",
                  "when": "When you sit down to lunch, put the water jug on the table."},
         "second": {"title": "A fruit after dinner",
                    "do": "Finish dinner with an apple or a clementine on 4 days."},
@@ -188,7 +188,7 @@ def _valid(_sheet=None) -> str:
 
 
 def _invalid(_sheet=None) -> str:
-    return _valid().replace("On 2 lunches", "On 999 lunches")
+    return _valid().replace("Water with lunch", "Water at 999 lunches")
 
 
 def _rows(engine, table: str) -> list[dict]:
@@ -228,7 +228,7 @@ def test_valid_first_try_stored_with_llm_call_row(seeded, engine):
     assert review["prompt_version"] == note.PROMPT_VERSION
     advice, idea = review["suggestions"]
     assert idea["title"] == "A fruit after dinner" and "no fruit or vegetables" in idea["why"]
-    assert advice["title"] == "Water at 2 lunches" and advice["opening"] and advice["when"]
+    assert advice["title"] == "Water with lunch" and advice["opening"] and advice["when"]
     assert "3 sweet drinks" in advice["why"] and "3.0 litres" in advice["why"]  # the app's own words
     assert advice["figure"]["rows"] == [{"label": "Lunch", "days": [1, 1, 1, 0, 0, 0, 0]}]
     assert len(fake.calls) == 1
@@ -515,7 +515,7 @@ def test_the_next_note_follows_up_on_the_step_and_the_answer(seeded, engine):
     assert body["status"] == "ok", _rows(engine, "llm_call")[-1]["validation_errors"]
     sent = json.loads(fake.calls[1]["messages"][0]["content"])
     assert sent["last_step"]["result"] == "not in the log yet"
-    assert sent["last_step"]["numbers"] == "7 drinks, against 7 the week before"
+    assert sent["last_step"]["numbers"] == "7 drinks at lunch, against 7 the week before"
     assert sent["main"]["step"].startswith("water") and "3 lunches" in sent["main"]["step"]
 
     # "Not for me": asked again, the coach leaves the drinks alone and turns to the next subject.
@@ -541,7 +541,6 @@ def test_the_newest_note_is_the_one_shown(seeded, engine):
     _week_of(client, engine, "2026-10-15", days=1)
     third = json.loads(_valid())
     third["opening"] = "There is a sweet drink at 4 lunches."
-    third["main"] |= {"title": "Water at 3 lunches", "do": "On 3 lunches, pour water in place of the sweet drink."}
     client = _make_client(engine, _settings(), FakeLlmClient(responses=[json.dumps(third)]))
     newest = client.post(f"/coach/weeks/{WEEK}").json()["review"]
     assert client.get(f"/coach/weeks/{WEEK}").json()["review"]["id"] == newest["id"]
@@ -711,12 +710,114 @@ def test_stale_placeholder_releases_its_reservation(seeded, engine, monkeypatch)
     with engine.begin() as c:
         c.execute(sa.text("UPDATE coach_review SET created_at = created_at - interval '3 minutes'"))
 
+    # Reading says that it stopped, and changes nothing.
+    for _ in range(2):
+        assert service.get_review(engine, settings, WEEK)["status"] == "expired"
+    assert _budget(engine)["reserved_eur"] > prior
+    # Asking again is a first question: the crash used nothing up.
     fake = FakeLlmClient(responses=[_valid(seeded)])
     out = service.generate_review(engine, fake, settings, OID, WEEK, False, datetime.now(UTC))
-    assert out["review"]["source"] == "template"
-    assert out["review"]["fallback_reason"] == "llm_error"
+    assert out["review"]["source"] == "llm" and out["review"]["generation_no"] == 1
     assert _budget(engine)["reserved_eur"] == prior
-    assert fake.calls == []
+    assert len(_rows(engine, "coach_review")) == 1
+
+
+def test_an_answer_that_comes_too_late_changes_nothing_but_the_bill(seeded, engine):
+    """A slow worker is given up on, a second tab asks again, then the slow one finishes."""
+    settings, other = _settings(), {}
+
+    def meanwhile():
+        with engine.begin() as c:
+            c.execute(sa.text("UPDATE coach_review SET created_at = created_at - interval '3 minutes'"))
+        other.update(service.generate_review(
+            engine, _CostlyClient(_valid(seeded)), settings, OID, WEEK, False, datetime.now(UTC)))
+
+    late = service.generate_review(
+        engine, _CostlyClient(_valid(seeded), hook=meanwhile), settings, OID, WEEK, False, datetime.now(UTC))
+    assert other["status"] == late["status"] == "ok" and late["review"]["id"] == other["review"]["id"]
+    assert len(_rows(engine, "coach_review")) == 1
+    b = _budget(engine)
+    assert b["reserved_eur"] == 0 and b["spent_eur"] == 2 * (Decimal("0.001") + Decimal("0.001"))
+    assert sorted(r["review_id"] is None for r in _rows(engine, "llm_call")) == [False, True]
+
+
+# --- advice and what changed since ---------------------------------------------------------------
+
+
+def _rules(engine, **some):
+    with engine.begin() as c:
+        food_rules.put(c, {"halal": False, "no_pork": False, "no_alcohol": False, "allergens": [], "store": None}
+                       | some, 1)
+
+
+@pytest.fixture
+def no_rules_after(engine):
+    yield
+    with engine.begin() as c:
+        c.execute(sa.text("DELETE FROM food_rules"))
+
+
+def test_advice_from_before_an_allergy_is_not_shown_anywhere(seeded, engine, no_rules_after):
+    client = _make_client(engine, _settings(), FakeLlmClient(responses=[_valid(seeded)] * 2))
+    first = client.post(f"/coach/weeks/{WEEK}").json()["review"]
+    assert "rules" in first["fact_sheet"]
+    _rules(engine, allergens=["milk"])
+    for day in ("2026-10-18", "2026-10-21"):
+        assert client.get(f"/coach/today?day={day}").json()["review"] is None
+    shown = client.get(f"/coach/weeks/{WEEK}").json()
+    assert shown["status"] == "outdated" and "review" not in shown and "food rules" in shown["message"]
+    # The model being off does not bring the old advice back.
+    off = _make_client(engine, _settings(coach_llm_enabled=False), FakeLlmClient(responses=[]))
+    answer = off.post(f"/coach/weeks/{WEEK}").json()
+    assert answer["status"] == "unavailable" and answer["review"]["suggestions"] == []
+    # Asked again, the coach works under the new rules; the question before does not count.
+    again = client.post(f"/coach/weeks/{WEEK}").json()["review"]
+    assert again["generation_no"] == 1 and again["id"] != first["id"]
+    assert client.get("/coach/today?day=2026-10-18").json()["review"]["id"] == again["id"]
+    _rules(engine)  # an allergy taken away leaves the advice safe
+    assert client.get("/coach/today?day=2026-10-18").json()["review"]["id"] == again["id"]
+
+
+def test_advice_for_another_goal_is_not_shown(seeded, engine):
+    client = _make_client(engine, _settings(), FakeLlmClient(responses=[_valid(seeded)]))
+    client.post(f"/coach/weeks/{WEEK}")
+    client.put("/profile", json={"sex": "female", "birth_year": 1995, "height_cm": "165", "activity": "1.375",
+                                 "goal": "gain", "pace_pct_per_week": "0.5"})
+    assert client.get(f"/coach/weeks/{WEEK}").json()["status"] == "outdated"
+    assert client.get("/coach/today?day=2026-10-18").json()["review"] is None
+
+
+def test_a_step_with_a_food_now_avoided_is_not_followed_up(seeded, engine, no_rules_after):
+    for monday in ("2026-10-19", "2026-10-26"):
+        _week_of(_make_client(engine, _settings(), None), engine, monday)
+    first = json.loads(_valid())
+    first["opening"] = "There are 7 sweet drinks, one at every lunch."
+    fake = FakeLlmClient(responses=[json.dumps(first)] * 2)
+    client = _make_client(engine, _settings(), fake)
+    review = client.post("/coach/weeks/2026-W43").json()["review"]
+    client.post(f"/coach/reviews/{review['id']}/feedback", json={"suggestion_index": 0, "value": "will_try"})
+    _rules(engine, allergens=["nuts"])
+    client.post("/coach/weeks/2026-W44")
+    assert "last_step" not in json.loads(fake.calls[1]["messages"][0]["content"])
+
+
+def test_the_coach_is_not_offered_to_a_child(seeded, engine):
+    fake = FakeLlmClient(responses=[_valid(seeded)])
+    client = _make_client(engine, _settings(), fake)
+    client.put("/profile", json={"sex": "female", "birth_year": 2016, "height_cm": "135", "activity": "1.2",
+                                 "goal": "lose", "pace_pct_per_week": "1"})
+    for body in (client.post(f"/coach/weeks/{WEEK}").json(), client.get(f"/coach/weeks/{WEEK}").json()):
+        assert body["status"] == "not_offered" and "adults" in body["message"]
+    assert "adults" in client.get("/coach/today?day=2026-10-18").json()["message"] and fake.calls == []
+
+
+def test_a_fact_turned_round_twice_is_told_in_the_apps_words(seeded, engine):
+    wrong = _valid().replace("pour water in place of the sweet drink", "pour the sweet drink in place of water")
+    fake = FakeLlmClient(responses=[wrong, wrong])
+    body = _make_client(engine, _settings(), fake).post(f"/coach/weeks/{WEEK}").json()
+    assert "other way round" in fake.calls[1]["messages"][2]["content"]
+    assert body["review"]["suggestions"][0]["body"].startswith("Water, still or sparkling")
+    assert "in place of the sweet drink" in body["review"]["suggestions"][0]["body"]
 
 
 def test_partial_spend_recorded_when_later_step_raises(seeded, engine, monkeypatch):

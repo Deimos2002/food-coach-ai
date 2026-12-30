@@ -5,6 +5,7 @@ import { getMealTemplate } from '../../lib/api'
 import { formatRange, inputDec, scaledGrams, scaledTotal } from '../../lib/format'
 import type { Dec, IsoDay, MealTemplate, Nutrient } from '../../lib/types'
 import { Button } from '../../ui/Button'
+import { Modal } from '../../ui/Modal'
 import { FoodMark } from '../day/Plate'
 import { RuleNote } from '../rules/RuleNote'
 import type { AddedItem } from './AddedFoods'
@@ -37,7 +38,7 @@ interface DishProps {
 /** A dish to add: change the grams, drop ingredients, then add them all. On the Add page it is part of the page (`panel`); elsewhere it slides over it. */
 export function MealTemplateSheet({ templateId, panel = false, ...dish }: DishProps & { templateId: number; panel?: boolean }) {
   const q = useQuery({ queryKey: ['meal-template', templateId], queryFn: () => getMealTemplate(templateId) })
-  return <div className={panel ? 'dish-panel' : 'dish-panel side-panel'} role="dialog" aria-modal={!panel} aria-label="Add meal">
+  const content = <>
     <div className="food-head">
       <h2>{q.data ? shownName(q.data) : 'Dish'}</h2>
       <Button variant="secondary" onClick={dish.onClose}>{panel ? 'Change' : 'Close'}</Button>
@@ -45,23 +46,24 @@ export function MealTemplateSheet({ templateId, panel = false, ...dish }: DishPr
     {q.isPending && <p role="status">Loading food...</p>}
     {q.error && <p role="alert">{q.error.message}</p>}
     {q.data && <Ingredients t={q.data} {...dish} />}
-  </div>
+  </>
+  return panel ? <section className="dish-panel" aria-label="Add meal">{content}</section>
+    : <Modal className="dish-panel side-panel" label="Add meal" onClose={dish.onClose}>{content}</Modal>
 }
 
 function Ingredients({ t, scale = '1', mealId, day, to = '', onTry, onClose, onAdded }: DishProps & { t: MealTemplate }) {
   const [grams, setGrams] = useState<string[]>(() => t.items.map((i) => inputDec(scaledGrams(i.grams, scale))))
   const [removed, setRemoved] = useState<Set<number>>(new Set())
-  const { add, added, busy, error } = useAddAll({ mealId, day, onAdded, onDone: onClose })
+  const { add, busy, error } = useAddAll({ mealId, day, onAdded, onDone: onClose })
   const dish = shownName(t)
 
   const parts = t.items.map((item, i) => ({ item, i, name: shownName(item) })).filter(({ i }) => !removed.has(i))
   const rows: AddRow[] = parts.map(({ item, i, name }) => ({
-    id: String(i),
     name: `${dish}: ${name}`,
     payload: { product_id: item.product_id, amount: toDec(grams[i]!), unit: 'g', quantity_source: 'user_estimate', dish },
   }))
   const ok = rows.length > 0 && rows.every((row) => validAmount(row.payload.amount))
-  useTry(ok ? rows.filter((row) => !added.has(row.id)).map((row) => row.payload) : [], onTry)
+  useTry(ok ? rows.map((row) => row.payload) : [], onTry)
   const untouched = removed.size === 0 && t.items.every((item, i) => grams[i] === inputDec(item.grams))
 
   return <>
@@ -69,9 +71,9 @@ function Ingredients({ t, scale = '1', mealId, day, to = '', onTry, onClose, onA
     <RuleNote rules={t.rules} />
     <ul className="food-list" aria-label="Ingredients">
       {parts.map(({ item, i, name }) => <FoodRow key={i} name={name} mark={<FoodMark family={item.family} group={item.group} name={item.name} />}>
-        {added.has(String(i)) ? <small>Added</small> : <IconButton icon="remove" label={`Remove ${name}`} disabled={busy} onClick={() => setRemoved((r) => new Set(r).add(i))} />}
+        <IconButton icon="remove" label={`Remove ${name}`} disabled={busy} onClick={() => setRemoved((r) => new Set(r).add(i))} />
         <div className="food-amount">
-          <Stepper name={name} label={`Grams of ${name}`} unit="g" value={grams[i]!} disabled={added.has(String(i))}
+          <Stepper name={name} label={`Grams of ${name}`} unit="g" value={grams[i]!}
             onChange={(value) => setGrams((g) => g.map((v, j) => (j === i ? value : v)))} />
         </div>
       </FoodRow>)}

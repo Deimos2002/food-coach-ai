@@ -1,6 +1,7 @@
 """The note: what is asked of the model, and what its answer must pass before it is shown."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -15,8 +16,8 @@ JUICE = {
     "dinner": ["Salmon, cooked", "Carrot, raw", "Bread, wholemeal", "Orange juice"],
     "snack": ["Apple, raw"],
 }
-STEP = {"topic": "sugary_drinks", "metric": "drinks", "expect": "7", "days": 7, "unit": "drinks",
-        "down": True, "text": "water at every dinner in place of the juice"}
+STEP = {"topic": "sugary_drinks", "metric": "drinks:dinner", "expect": "7", "days": 7, "unit": "drinks",
+        "down": True, "text": "fewer juices at dinner"}
 GOOD = {
     "opening": "There is juice at every lunch and every dinner: 14 this week.",
     "main": {"title": "Water with dinner",
@@ -167,7 +168,7 @@ def test_shop_products_and_avoided_foods_are_refused():
     assert any("Zorvia" in e for e in _errors(main__when="When you set the table, open the Zorvia.", checks=checks))
     assert any("High Protein" in e for e in _errors(main__when="When you set the table, open the High Protein.", checks=checks))
     # One everyday word of a product's name is not the product.
-    assert _errors(main__when="When you set the table, fill the jug as in the morning.", checks=checks) == []
+    assert _errors(main__when="When you set the table, fill the jug high.", checks=checks) == []
     wine = "When you set the table for dinner, move the wine away."
     assert any(e.startswith("food_rules") for e in _errors(main__when=wine, checks={"rules": Rules(no_alcohol=True)}))
     # A food that was logged may be talked about, whatever the rules say.
@@ -186,6 +187,96 @@ def test_only_the_asked_fields_and_the_fitting_instructions():
     assert "nothing" in note.instructions(calm).lower() and "main" not in note.instructions(calm)
     # About 4 characters a token: the live model allows 10,000 tokens a minute.
     assert len(note.instructions(AGAIN)) + len(json.dumps(AGAIN)) < 5000
+
+
+@pytest.mark.parametrize("changes", [
+    {"main__do": "Pour juice at every dinner in place of water."},
+    {"main__do": "Swap the water for juice at every dinner."},
+    {"main__do": "At every dinner, replace water with juice."},
+    {"main__do": "At every dinner, juice takes over: have it instead of the water."},
+    {"main__do": "Pour water and juice at every dinner."},
+    {"main__do": "Do not pour water at every dinner in place of the juice."},
+    {"main__do": "Pour water at every lunch in place of the juice."},
+    {"main__do": "Pour water at every lunch in place of the juice; the one at dinner stays."},
+    {"main__do": "Pour water at every dinner in place of the juice. Keep the juice at dinner."},
+    {"main__do": "Pour water at dinner in place of the juice."},  # how often is part of the step
+    {"main__do": "Pour water at breakfast and at every dinner in place of the juice."},
+    {"main__title": "Juice with dinner"},
+    {"main__when": "When you set the table for dinner, pour the juice."},
+    {"main__when": "When you lay out breakfast, put the water jug on it."},
+    {"keep": "Fruit and vegetables are at 400 g a day, above the 490 g of the French advice."},
+    {"keep": "Fruit and vegetables are at 400 g a day, and the French advice is 490 g."},
+    {"keep": "Fruit and vegetables are at 490 kg a day, above the 400 g of the French advice."},
+    {"keep": "Fruit and vegetables are at 490 g a week, above the 400 g of the French advice."},
+    {"keep": "Fruit and vegetables are at 490 g a day, less than the 400 g of the French advice."},
+    {"opening": "There is juice at every breakfast and every dinner: 14 this week."},
+])
+def test_a_fact_turned_round_is_refused(changes):
+    assert _errors(**changes) != []
+
+
+def test_a_step_that_adds_or_halves_is_not_told_as_the_other():
+    sent = {"main": {"about": "fish", "this_week": "no meal with fish", "moment": "when you write the shopping list",
+                     "step": "salmon, sardines or mackerel, tinned is fine, at 1 more meal"}}
+    answer = {"opening": "No meal with fish this week.", "main": {
+        "title": "Fish once", "do": "Cut the salmon at 1 meal.", "when": "When you write the shopping list, add sardines."}}
+    assert any("adds a food" in e.detail for e in note.check_note(answer, sent))
+    sent["main"] |= {"about": "salt", "this_week": "soup brings the most salt, on 7 occasions",
+                     "step": "half the usual amount of soup, 4 times"}
+    answer = {"opening": "Soup brings the most salt, on 7 occasions.", "main": {
+        "title": "Soup 4 times", "do": "Have more soup than the usual amount, 4 times.",
+        "when": "When you write the shopping list, think of the soup."}}
+    assert any("half" in e.detail for e in note.check_note(answer, sent))
+
+
+def test_a_trend_and_last_week_keep_their_order():
+    up = {**SENT, "win": {"about": "protein", "trend": "up two weeks in a row: 76 g, then 83 g, now 94 g a day"}}
+    assert _errors(up, keep="Protein is up 2 weeks in a row: 76 g, then 83 g, now 94 g a day.") == []
+    assert _errors(up, keep="Protein is up: 94 g, then 83 g, now 76 g a day.") != []
+    fish = {**SENT, "win": {"about": "fish", "this_week": "3 meals", "last_week": "1 meal",
+                            "french_advice": "2 meals a week", "compared": "above the French advice"}}
+    assert _errors(fish, keep="Fish went from 1 to 3 meals, above the 2 of the French advice.") == []
+    assert _errors(fish, keep="Fish went from 3 to 1 meals this week.") != []
+
+
+RECORDED = json.loads((Path(__file__).parents[2] / "docs/evals/runs-2026-12-30/note-v10.json").read_text(encoding="utf-8"))
+
+
+def _recorded(case):
+    advice = [s for s in case["out"] if s["kind"] != "keep_going"]
+    answer = {"opening": case["out"][0]["opening"]}
+    for part, s in zip([p for p in ("main", "second") if p in case["sent"]], advice, strict=True):
+        answer[part] = {"title": s["title"], "do": s["body"], **({"when": s["when"]} if part == "main" else {})}
+    if "win" in case["sent"]:
+        answer["keep"] = case["out"][-1]["body"]
+    return answer
+
+
+@pytest.mark.parametrize("case", RECORDED, ids=lambda c: c["name"])
+def test_what_the_real_model_wrote_still_passes_and_so_do_the_apps_own_words(case):
+    answer, sent = _recorded(case), case["sent"]
+    assert note.check_note(answer, sent) == []
+    assert note.check_note(note.in_plain_words(answer, sent), sent) == []
+
+
+def test_the_apps_own_words_put_a_wrong_answer_right():
+    wrong = json.loads(json.dumps(GOOD))
+    wrong["main"]["do"] = "Pour juice at every dinner in place of water."
+    wrong["keep"] = "Fruit and vegetables are at 400 g a day, above the 490 g of the French advice."
+    said = note.in_plain_words(wrong, SENT)
+    assert note.check_note(said, SENT) == []
+    assert said["main"]["do"].startswith("Water, still or sparkling") and "in place of the juice" in said["main"]["do"]
+    assert said["keep"] == "Fruit and vegetables: 490 g a day. The French advice is 400 g a day."
+    assert note.in_plain_words(None, SENT) is None
+
+
+def test_advice_is_shown_only_under_the_rules_and_the_goal_it_was_written_for():
+    sheet = {"rules": note.rules_of(Rules(halal=True, allergens=frozenset({"nuts"}))), "goal": {"type": "maintain"}}
+    fits = lambda rules, goal="maintain": note.still_fits(sheet, rules, goal)
+    assert fits(Rules(halal=True, allergens=frozenset({"nuts"}))) and fits(Rules())  # a rule taken away is harmless
+    assert not fits(Rules(halal=True, allergens=frozenset({"nuts", "milk"}))) and not fits(Rules(no_pork=True))
+    assert not fits(Rules(), "lose")
+    assert note.still_fits({}, Rules(), None) and not note.still_fits({}, Rules(no_alcohol=True), None)
 
 
 def test_what_is_stored_can_be_followed_up():

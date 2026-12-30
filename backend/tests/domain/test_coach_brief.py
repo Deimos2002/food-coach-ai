@@ -46,8 +46,10 @@ def test_the_biggest_problem_comes_first_with_its_meal_and_its_count():
 
 def test_a_step_is_no_bigger_than_the_problem():
     week_ = {i: _with(dinner=["Orange juice x 2"] if i < 3 else []) for i in range(7)}
-    main = _brief(week_)["main"]  # 1,980 ml against 1,400: one evening is enough
-    assert main["topic"] == "sugary_drinks" and main["days"] == 1
+    main = _brief(week_)["main"]  # three evenings over a glass: those three, not the whole week
+    assert main["topic"] == "sugary_drinks" and main["days"] == 3
+    one = {i: _with(dinner=["Orange juice x 2"] if i < 1 else []) for i in range(7)}
+    assert (_brief(one)["main"] or {"topic": None})["topic"] != "sugary_drinks"  # one evening is no habit
 
 
 def test_nearly_every_dinner_becomes_every_dinner():
@@ -94,9 +96,9 @@ def test_the_second_idea_says_that_it_makes_up_for_the_juice():
     assert _brief(JUICE, kcal=3600, goal="lose")["second"] is None
 
 
-def _last(size=7, topic="sugary_drinks", metric="drinks", expect="7"):
+def _last(size=7, topic="sugary_drinks", metric="drinks:dinner", expect="7"):
     return {"topic": topic, "metric": metric, "expect": expect, "days": size, "unit": "drinks",
-            "down": True, "text": "water with dinner in place of the juice"}
+            "down": True, "text": "fewer juices at dinner"}
 
 
 def _after(this):
@@ -120,7 +122,35 @@ def test_the_smallest_step_that_did_not_happen_makes_room_for_another():
 def test_a_step_that_happened_is_told_with_its_numbers():
     brief = _after(_with(lunch=["Orange juice"]))
     assert brief["last"]["result"] == "done"
-    assert brief["last"]["for_ai"]["numbers"] == "7 drinks, against 14 the week before"
+    assert brief["last"]["for_ai"]["numbers"] == "0 drinks at dinner, against 7 the week before"
+
+
+def test_a_change_at_another_meal_is_not_credited():
+    """Juice gone from lunch, still there at every dinner: the dinner step has not happened."""
+    brief = _after(_with(dinner=["Orange juice"]))
+    assert brief["last"]["result"] == "not_yet"
+    assert brief["last"]["for_ai"]["numbers"] == "7 drinks at dinner, against 7 the week before"
+
+
+def test_a_step_is_told_by_what_the_log_shows():
+    """The log counts the juices left out. It does not show the water, so nothing says it does."""
+    main = _brief(JUICE)["main"]
+    assert main["metric"] == "drinks:dinner" and main["seen"] == "fewer juices at dinner"
+
+
+def test_dinners_that_are_not_in_the_log_prove_nothing():
+    dinners = {i: {m: f for m, f in GOOD.items() if m != "dinner" or i < 3} for i in range(7)}
+    assert _after(dinners)["last"] is None
+    # Steps stored before they kept their meal cannot be followed up either.
+    assert _brief(GOOD, last=_last(metric="drinks"))["last"] is None
+
+
+def test_protein_is_followed_up_at_its_own_meal():
+    step = {"topic": "protein", "metric": "protein:breakfast", "expect": "6", "days": 3, "unit": "g a day",
+            "down": False, "text": "2 eggs at breakfast"}
+    weeks = lambda this: choose([week(GOOD, weeks_ago=2), week(GOOD, weeks_ago=1), week(this)], last=step)["last"]
+    assert weeks(_with(breakfast=["Egg, hard-boiled"]))["result"] == "done"
+    assert weeks(_with(dinner=["Egg, hard-boiled"]))["result"] == "not_yet"
 
 
 def test_part_of_a_step_keeps_the_same_step():

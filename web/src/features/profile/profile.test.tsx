@@ -14,15 +14,16 @@ afterAll(() => server.close())
 
 const profile = { sex: 'male', birth_year: 1996, height_cm: '180', activity: '1.55', goal: 'lose', pace_pct_per_week: '0.5' }
 
-/** A server that keeps the weigh-ins it is sent. */
+/** A server that keeps the weigh-ins it is sent, which come with the profile or not at all. */
 function weighIns(kg?: string) {
-  const sent: { day: string; kg: string; replace: string | null }[] = []
+  const sent: { day: string; kg: string }[] = []
   server.use(
     http.get('*/weights/trend', () => HttpResponse.json(kg ? [{ day: '2026-11-02', kg, trend: kg, flagged: false, suggest_confirm: false }] : [])),
-    http.put('*/weights/:day', async ({ request, params }) => {
-      const body = await request.json() as { kg: string }
-      sent.push({ day: String(params.day), kg: body.kg, replace: new URL(request.url).searchParams.get('replace') })
-      return body.kg === '999' ? HttpResponse.json({ detail: [{ loc: ['body', 'kg'], msg: 'Too heavy', type: 'x' }] }, { status: 422 }) : HttpResponse.json({ day: params.day, kg: body.kg })
+    http.put('*/profile', async ({ request }) => {
+      const { kg: weight, day, ...rest } = await request.json() as { kg?: string; day?: string }
+      if (weight === '999') return HttpResponse.json({ detail: [{ loc: ['body', 'kg'], msg: 'Too heavy', type: 'x' }] }, { status: 422 })
+      if (weight && day) sent.push({ day, kg: weight })
+      return HttpResponse.json(rest)
     }),
   )
   return sent
@@ -30,7 +31,7 @@ function weighIns(kg?: string) {
 
 it('asks for the weight the targets need, and saves it as today\'s weigh-in', async () => {
   const sent = weighIns()
-  server.use(http.get('*/profile', () => HttpResponse.json(profile)), http.put('*/profile', () => HttpResponse.json(profile)),
+  server.use(http.get('*/profile', () => HttpResponse.json(profile)),
     http.get('*/targets', () => sent.length ? HttpResponse.json({ maintenance_kcal: 2759, kcal: 2319, protein_g: 144 }) : HttpResponse.json({ detail: 'no weight' }, { status: 404 })))
   renderWithProviders(<ProfilePage />)
   const user = userEvent.setup()
@@ -39,7 +40,7 @@ it('asks for the weight the targets need, and saves it as today\'s weigh-in', as
   await user.type(weight, '80,4')
   await user.click(screen.getByRole('button', { name: 'Save profile' }))
   expect(await screen.findByText(/2\s*319 kcal/)).toBeInTheDocument()
-  expect(sent).toEqual([{ day: localDay(), kg: '80.4', replace: 'true' }])
+  expect(sent).toEqual([{ day: localDay(), kg: '80.4' }])
 })
 
 it('shows the last weigh-in, and does not log it again when left alone', async () => {
@@ -76,6 +77,30 @@ it('profile_422_shown_on_field', async () => {
   await screen.findByDisplayValue('180')
   await user.click(screen.getByRole('button', { name: 'Save profile' }))
   await waitFor(() => expect(screen.getByLabelText('Height (cm)')).toHaveAccessibleDescription('Height is invalid'))
+})
+
+it('says why there is no calorie target, and that the log goes on', async () => {
+  server.use(http.get('*/targets', () => HttpResponse.json({ maintenance_kcal: 1052, kcal: null, protein_g: 81, withheld: 'Your weight is already low for your height.' })))
+  renderWithProviders(<TargetsCard />)
+  expect(await screen.findByRole('note')).toHaveTextContent('No calorie target: Your weight is already low for your height. You can go on logging as before.')
+  expect(screen.queryByText('To eat')).not.toBeInTheDocument()
+  expect(screen.getByText(/1\s*052 kcal/)).toBeInTheDocument()
+})
+
+it('shows no figure at all when the formula does not fit the person', async () => {
+  server.use(http.get('*/targets', () => HttpResponse.json({ maintenance_kcal: null, kcal: null, protein_g: null, withheld: 'For adults only.' })))
+  renderWithProviders(<TargetsCard />)
+  expect(await screen.findByText(/For adults only/)).toBeInTheDocument()
+  expect(screen.queryByText(/ kcal/)).not.toBeInTheDocument()
+})
+
+it('says how sure the targets are and where the protein goal comes from', async () => {
+  const learned = { used: false, logged_days: 0, weigh_ins: 1, plus_minus_kcal: 400, formula_kcal: 1900, formula_plus_minus_kcal: 400 }
+  server.use(http.get('*/targets', () => HttpResponse.json({ maintenance_kcal: 1568, kcal: 1200, protein_g: 108, floor: true, withheld: null, protein_per_kg: '1.8', protein_reference_g: 50, learned })))
+  renderWithProviders(<TargetsCard />)
+  expect(await screen.findByText(/give or take 400 kcal/)).toBeInTheDocument()
+  expect(screen.getByText(/the least the app suggests/)).toBeInTheDocument()
+  expect(screen.getByText(/1,8 g per kg of weight.*The reference for adults is 50 g a day.*not a lack of protein/)).toBeInTheDocument()
 })
 
 it('targets_missing_inputs_message', async () => {

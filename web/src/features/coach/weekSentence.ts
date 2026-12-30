@@ -1,16 +1,20 @@
 import type { GuideLine } from '../../lib/types'
 
 const LIMITS: Record<string, [name: string, is: string]> = {
-  processed_meat: ['processed meat', 'is'], red_meat: ['red meat', 'is'], sugary_drinks: ['sugary drinks', 'are'],
+  processed_meat: ['processed meat', 'is'], red_meat: ['red meat', 'is'], sugary_drinks: ['sweet drinks', 'are'],
 }
 const upper = (text: string) => text[0]!.toUpperCase() + text.slice(1)
 
 /** One sentence on the week: a passed limit first, then what to plan. It claims only what the log proves. */
 export function weekSentence(lines: GuideLine[], { logged, past }: { logged: boolean; past: boolean }): string {
   if (!logged) return past ? 'Nothing was logged that week.' : 'Nothing logged this week yet.'
-  const over = lines.filter((x) => x.status === 'over').map((x) => LIMITS[x.key] ?? [x.key, 'is'] as const)
-  const limit = over.length
+  // Drinks are judged by the day: a big glass on Monday is that, not a week over its limit.
+  const glasses = lines.find((x) => x.key === 'sugary_drinks' && x.status === 'over')?.days_over ?? 0
+  const over = lines.filter((x) => x.status === 'over' && !(x.key === 'sugary_drinks' && glasses)).map((x) => LIMITS[x.key] ?? [x.key, 'is'] as const)
+  const drinks = glasses ? `More than a glass of sweet drinks on ${glasses} ${glasses === 1 ? 'day' : 'days'}.` : ''
+  const others = over.length
     ? upper(`${over.map(([name]) => name).join(' and ')} ${past ? 'went' : over.length > 1 ? 'are' : over[0]![1]} over the limit.`) : ''
+  const limit = [others, drinks].filter(Boolean).join(' ')
 
   if (past) {
     // Oily fish is part of the fish goal, not a goal of its own.

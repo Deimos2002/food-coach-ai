@@ -29,7 +29,7 @@ from app.db.tables import product
 from app.domain.contributors import ItemContribution, top_contributors
 from app.domain.day_state import DayItem
 from app.domain.day_status import DayStatus
-from app.domain.food_groups import countable_sugars
+from app.domain.food_groups import FoodGroup, countable_sugars
 from app.domain.food_guide import GuideItem, GuideLine, days_brought, evaluate_guide
 from app.domain.item_calc import ItemNutrient
 from app.domain.plate import short_name
@@ -82,6 +82,7 @@ def load_items(conn: Connection, days: list[date]) -> list[dict[str, Any]]:
             product.c.kind,
             product.c.owner,
             product.c.includes_cooking_additions,
+            product.c.density_g_per_ml,
         )
         .join(meal, meal.c.id == meal_item.c.meal_id)
         .join(product, product.c.id == meal_item.c.resolved_product_id)
@@ -114,6 +115,7 @@ def load_items(conn: Connection, days: list[date]) -> list[dict[str, Any]]:
             "nutrients": nutrients,
             "amount": amount,
             "unit": r["unit"],
+            "density": r["density_g_per_ml"],
             "group": info.group,
             "unresolved_for": COOKING_ADDITION_NUTRIENTS if undeclared else frozenset(),
         })
@@ -135,7 +137,14 @@ def _cards(conn: Connection) -> list[Card]:
     return [Card(r["id"], r["threshold"], r["verified_by_user_at"] is not None) for r in rows]
 
 
-def _goal(conn: Connection) -> dict[str, str] | None:
+def current_goal(conn: Connection, day: date) -> dict[str, str] | None:
+    """The user's goal. None without a profile, and when no calorie target can be given for it:
+    the coach then has no goal to work towards."""
+    try:
+        if get_targets(conn, day)["withheld"]:
+            return None
+    except ProfileError:
+        pass
     row = conn.execute(
         sa.select(profile_table.c.goal, profile_table.c.pace_pct_per_week)
     ).first()
@@ -326,7 +335,7 @@ def build_fact_sheet(
         days_included=[w.day.isoformat() for w in logged],
         days_missing=[w.day.isoformat() for w in week_days if w not in logged],
         facts=[_fact_json(f, items, counters, finder) for f in facts],
-        goal=_goal(conn),
+        goal=current_goal(conn, days[-1]),
         trend=_trend(conn, days),
     )
 
@@ -351,8 +360,18 @@ def build_guide(conn: Connection, iso_week: str) -> list[dict[str, Any]]:
     ]
 
 
+def _guide_item(i: Mapping[str, Any]) -> GuideItem:
+    amount, approx = i["amount"], False
+    if i["group"] in (FoodGroup.JUICE, FoodGroup.SUGARY_DRINK) and i["unit"] == "g":
+        if density := i.get("density"):
+            amount = amount.scale(1 / density, 1 / density)
+        else:
+            approx = True
+    return GuideItem(i["day"], i["meal_id"], i["name"], i["group"], amount, approx)
+
+
 def guide_items(items: list[dict[str, Any]]) -> list[GuideItem]:
-    return [GuideItem(i["day"], i["meal_id"], i["name"], i["group"], i["amount"]) for i in items]
+    return [_guide_item(i) for i in items]
 
 
 def guide_json(x: GuideLine) -> dict[str, Any]:
@@ -360,7 +379,7 @@ def guide_json(x: GuideLine) -> dict[str, Any]:
         "key": x.key, "kind": x.kind, "unit": x.unit, "target": dec(x.target),
         "lower": dec(x.lower.quantize(Decimal(1))),
         "upper": None if x.upper is None else dec(x.upper.quantize(Decimal(1))),
-        "status": x.status, "foods": list(x.foods),
+        "status": x.status, "foods": list(x.foods), "days_over": x.days_over, "approx": x.approx,
     }
 
 

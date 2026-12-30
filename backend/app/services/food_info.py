@@ -18,7 +18,7 @@ from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.engine import Connection
 
-from app.domain.food_groups import FoodGroup, classify_packaged, milk_sugar
+from app.domain.food_groups import FoodGroup, classify_packaged, is_light_drink, milk_sugar
 from app.domain.food_rules import Food
 from app.domain.plate import family
 from app.domain.values import Nutrient, Range
@@ -150,6 +150,8 @@ def load(conn: Connection, product_ids: Iterable[int]) -> dict[int, FoodInfo]:
             group = None  # a dish typed by hand: its content is not known
         else:
             group = classify_packaged(None, r["name"], r["sugars"])
+        if group is FoodGroup.DRINK and is_light_drink(f"{r['name']} {r['name_en'] or ''}"):
+            group = FoodGroup.SUGARY_DRINK
         measured = r["milk_sugar_lower"] is not None
         out[r["id"]] = FoodInfo(
             product_id=r["id"],

@@ -31,6 +31,10 @@ button.food-name:hover strong { text-decoration: underline; text-underline-offse
 .food-row small, .food-amount > span { color: var(--soft); font-size: 14px; }
 .food-name small { display: block; }
 .food-name small > span:not(:last-child)::after { content: ' · '; }
+.food-name .rule-line { display: block; }
+.food-name small > span:has(+ .rule-line)::after { content: none; }
+.rule-line--avoid { color: var(--danger); font-weight: 600; }
+.rule-line--unsure { color: var(--why); }
 .food-name select { width: 100%; font-weight: 560; }
 .food-amount { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding-block: 4px 6px; }
 .food-amount > small { margin-left: auto; }
@@ -40,6 +44,8 @@ button.food-name:hover strong { text-decoration: underline; text-underline-offse
 
 .icon-button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; transition: background-color 160ms; }
 .icon-button svg { width: 32px; height: 32px; padding: 6px; border-radius: 50%; background: var(--weft); transition: background-color 160ms; }
+.icon-button:has(span) { height: auto; min-width: 52px; border-radius: 12px; }
+.icon-button span { margin-top: -4px; color: var(--soft); font-size: 13px; line-height: 1.2; white-space: nowrap; }
 .icon-button.remove { color: var(--soft); }
 .icon-button.remove svg { background: none; }
 .icon-button:not(:disabled):hover svg { background: var(--weft2); }

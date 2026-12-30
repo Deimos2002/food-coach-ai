@@ -39,7 +39,7 @@ function AppRoutes() {
       <Route path="/day/:day" element={<DayPage />} />
       <Route path="/add/:day/:meal" element={<AddRoute />} />
       <Route path="/week" element={<CoachPage />} />
-      <Route path="/week/:isoWeek" element={<Navigate to="/week" replace />} />
+      <Route path="/week/:isoWeek" element={<CoachPage />} />
       <Route path="/coach" element={<Navigate to="/week" replace />} />
       <Route path="/trends" element={<TrendsPage />} />
       <Route path="/progress" element={<Navigate to="/trends" replace />} />

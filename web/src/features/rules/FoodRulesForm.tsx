@@ -21,7 +21,7 @@ export function FoodRulesForm() {
           const on = rules.allergens.includes(id)
           return <button key={id} type="button" aria-pressed={on} onClick={() => change({ allergens: on ? rules.allergens.filter((a) => a !== id) : [...rules.allergens, id] })}>{label}</button>
         })}</div>
-        {rules.allergens.length > 0 && <p>With an allergy, always read the label too: recipes change and the product data can be wrong.</p>}
+        {rules.allergens.length > 0 && <p>With an allergy, always read the label too: the app looks for words in names and ingredients lists, recipes change, and the product data can be wrong.</p>}
       </div>
       {save.error && <p role="alert">Not saved. {save.error.message}</p>}
     </>}

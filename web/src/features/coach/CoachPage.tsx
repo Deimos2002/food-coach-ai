@@ -1,8 +1,7 @@
-import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useLocation } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { getWeek } from '../../lib/api'
-import { addWeeks, isoWeekOf, localDay, weekLabel } from '../../lib/dates'
+import { addWeeks, isIsoWeek, isoWeekOf, localDay, weekLabel } from '../../lib/dates'
 import { Button } from '../../ui/Button'
 import { useWeekDays } from '../day/useWeekDays'
 import { CoachCard } from './CoachCard'
@@ -13,10 +12,16 @@ import { WeekFigures } from './WeekFigures'
 import { WeekPlates } from './WeekPlates'
 import { weekSentence } from './weekSentence'
 
+/** The address says which week: "/week" is this one, "/week/2026-W52" stays that one when copied or reloaded. */
 export function CoachPage() {
+  const { isoWeek = isoWeekOf(localDay()) } = useParams<{ isoWeek: string }>()
+  return isIsoWeek(isoWeek) ? <WeekPage isoWeek={isoWeek} /> : <Navigate to="/week" replace />
+}
+
+function WeekPage({ isoWeek }: { isoWeek: string }) {
   const thisWeek = isoWeekOf(localDay())
-  const { isoWeek: asked } = (useLocation().state ?? {}) as { isoWeek?: string }
-  const [isoWeek, setIsoWeek] = useState(asked ?? thisWeek)
+  const navigate = useNavigate()
+  const setIsoWeek = (week: string) => navigate(week === thisWeek ? '/week' : `/week/${week}`)
   const query = useQuery({ queryKey: ['week', isoWeek], queryFn: () => getWeek(isoWeek), retry: false })
   const days = useWeekDays(isoWeek)
   const past = isoWeek < thisWeek
@@ -35,6 +40,11 @@ export function CoachPage() {
         <Button variant="secondary" onClick={() => void query.refetch()}>Retry loading week</Button>
       </div>}
       {data && <>
+        <button type="button" className="to-coach" onClick={() => {
+          const coach = document.getElementById('coach')
+          coach?.scrollIntoView({ behavior: 'smooth' })
+          coach?.focus({ preventScroll: true })
+        }}>{data.complete_days < 3 ? `Your coach needs 3 complete days, ${data.complete_days} so far` : 'Go to your coach'}</button>
         <h1 className="week-sentence">{!days.some((x) => x.loading) && weekSentence(data.guide.lines, { logged, past })}</h1>
         <FoodGuide guide={data.guide} past={past} />
       </>}

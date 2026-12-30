@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { handlers, emptyDay } from '../../test/handlers'
@@ -74,6 +74,16 @@ describe('your data and usage stats', () => {
 
     await waitFor(() => expect(deleteCalled).toBe(true))
     expect(await screen.findByText('All your data was deleted')).toBeInTheDocument()
+  })
+
+  it('Escape leaves the dialog and changes nothing, and focus starts in it', async () => {
+    renderWithProviders(<YourData />)
+    await userEvent.click(screen.getByRole('button', { name: 'Delete all my data' }))
+    const dialog = screen.getByRole('dialog', { name: 'Delete all my data' })
+    expect(within(dialog).getByLabelText(/type DELETE/i)).toHaveFocus()
+    fireEvent(dialog, new Event('cancel', { cancelable: true })) // what the browser sends on Escape
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete all my data' })).toBeInTheDocument()
   })
 
   it('trial_stats_show_medians_and_target', async () => {

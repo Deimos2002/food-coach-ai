@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { createMeal, getDay, getProduct, setDayStatus, setSkipped } from '../../lib/api'
 import { localDay } from '../../lib/dates'
+import { formatQuantity } from '../../lib/format'
 import type { DayStatus, ItemView, MealType } from '../../lib/types'
 import { TodayCoach } from '../coach/TodayCoach'
 import { EditItemDialog } from './EditItemDialog'
@@ -143,9 +144,12 @@ export function DayPage({ onAdd: onAddProp, hour = new Date().getHours() }: DayP
   const now = localDay()
   const next = useNextMeal(day, data && data.status !== 'complete' && day === now ? data.meals : undefined, hour)
   const { tried, add, undo } = next
+  const [bigPlate, setBigPlate] = useState(false)
   // The offer to undo goes away by itself; the foods stay under Meals.
   const { data: added, reset: forget } = add
-  const logged = data?.meals.some((m) => m.items.length > 0) ?? false
+  const items = data?.meals.flatMap((m) => m.items) ?? []
+  const logged = items.length > 0
+  const last = items.reduce<ItemView | undefined>((a, b) => (!a || b.logged_at > a.logged_at || (b.logged_at === a.logged_at && b.item_id > a.item_id) ? b : a), undefined)
   // Nothing logged on a day that is over is unknown, not zero: no figures then.
   const unknown = !logged && day < now
   const weekday = new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long' })
@@ -164,12 +168,22 @@ export function DayPage({ onAdd: onAddProp, hour = new Date().getHours() }: DayP
         {error && <p role="alert">{error.message}</p>}
         {query.isPending && <p role="status">Loading...</p>}
         {data && <section className="lede" aria-label="Your day">
-          <h1>{headline((tried ?? data).goals.lines, {
-            logged, past: day < now ? weekday : undefined, trying: tried ? next.meal : undefined,
-          })}</h1>
-          {!unknown && <EnergyLine energy={data.goals.energy} tried={tried?.goals.energy} today={day === now} />}
-          <DayPlate plate={(tried ?? data).plate} />
-          <PlateKey />
+          <h1>{headline(data.goals.lines, { logged, past: day < now ? weekday : undefined })}</h1>
+          {!unknown && <EnergyLine energy={data.goals.energy} today={day === now} />}
+          {/* On a phone the meals are far below: what was added last, and the way to them, stay here. */}
+          {last && <div className="last-added">
+            <button type="button" onClick={() => setEditingItem(last)}>{`Last added: ${last.name.split(',')[0]}, ${formatQuantity(last.quantity)}. `}<u>Edit</u></button>
+            <button type="button" onClick={() => {
+              const meals = document.getElementById('meals')
+              meals?.scrollIntoView({ behavior: 'smooth' })
+              meals?.focus({ preventScroll: true })
+            }}><u>{data.status === 'complete' ? 'All meals. Day complete' : 'All meals, finish the day'}</u></button>
+          </div>}
+          <div className={bigPlate ? 'plate-fold open' : 'plate-fold'}>
+            <DayPlate plate={(tried ?? data).plate} meals={data.meals} />
+            <PlateKey />
+            <Button variant="ghost" aria-expanded={bigPlate} onClick={() => setBigPlate(!bigPlate)}>{bigPlate ? 'Smaller plate' : 'Larger plate and colours'}</Button>
+          </div>
         </section>}
         {data && <NextMeal day={day} view={data} next={next} />}
         {data && day === now && <TodayCoach day={day} />}
@@ -177,7 +191,7 @@ export function DayPage({ onAdd: onAddProp, hour = new Date().getHours() }: DayP
       <aside className="side" aria-label="Goals and meals">
         {data && <>
           {!unknown && <Goals title={`${day === now ? 'Today' : weekday} against your goals`} goals={data.goals} tried={tried?.goals} />}
-          <h2 className="meals-title">Meals</h2>
+          <h2 className="meals-title" id="meals" tabIndex={-1}>Meals</h2>
           {MEAL_TYPES.map((mt) => {
             const meal = data.meals.find((m) => m.meal_type === mt)
             return (
@@ -200,11 +214,11 @@ export function DayPage({ onAdd: onAddProp, hour = new Date().getHours() }: DayP
                 Reopen
               </Button>
             ) : (
-              <Button variant="secondary" type="button" disabled={status.isPending} onClick={() => status.mutate('complete')}>
+              <Button variant="secondary" type="button" disabled={status.isPending || !logged} onClick={() => status.mutate('complete')}>
                 Mark day complete
               </Button>
             )}
-            <span>{STATUS_LABEL[data.status]}</span>
+            <span>{logged ? STATUS_LABEL[data.status] : 'Add what you ate first.'}</span>
           </p>
           <NutrientPanel nutrients={data.nutrients} />
         </>}

@@ -144,6 +144,35 @@ it('existing_in_progress_review_polls_on_mount', async () => {
   await waitFor(() => expect(screen.getByText(ready.review.suggestions[0].body)).toBeInTheDocument(), { timeout: 3500 })
 })
 
+it.each([
+  ['expired', 'Your coach stopped before it was done.', 'Ask again'],
+  ['outdated', 'Your food rules changed since this advice was written.', 'Ask your coach'],
+])('%s: says so, stops asking the server, and can be asked afresh', async (status, message, button) => {
+  let reads = 0
+  server.use(
+    http.get('*/coach/weeks/:week', () => { reads++; return HttpResponse.json({ status, message }) }),
+    http.post('*/coach/weeks/2026-W42', ({ request }) => {
+      expect(new URL(request.url).searchParams.get('regenerate')).toBe('false')
+      return HttpResponse.json(ready)
+    }),
+  )
+  renderWithProviders(<CoachCard isoWeek="2026-W42" completeDays={3} />)
+  expect(await screen.findByText(message)).toBeInTheDocument()
+  expect(screen.queryByText(/Reading your week/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('article')).not.toBeInTheDocument()
+  await new Promise((done) => setTimeout(done, 2300))
+  expect(reads).toBe(1)
+  await userEvent.click(screen.getByRole('button', { name: button }))
+  expect(await screen.findByRole('heading', { name: ready.review.suggestions[0].title })).toBeInTheDocument()
+})
+
+it('offers nothing to someone it has no advice for', async () => {
+  server.use(http.get('*/coach/weeks/:week', () => HttpResponse.json({ status: 'not_offered', message: 'For adults.' })))
+  renderWithProviders(<CoachCard isoWeek="2026-W42" completeDays={3} />)
+  expect(await screen.findByText('For adults.')).toBeInTheDocument()
+  expect(screen.queryByRole('button')).not.toBeInTheDocument()
+})
+
 it('cannot_be_asked_twice_while_it_answers', async () => {
   let finish = () => {}
   server.use(http.post('*/coach/weeks/:week', async () => {

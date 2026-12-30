@@ -12,7 +12,9 @@ Rules (spec §5.2, §7.1, §7.2 and Addendum A):
 - Add-item is idempotent: the key row and the item are written in one transaction; a
   concurrent duplicate waits on the key's unique index and then returns the stored
   response; the same key with a different payload is 409. Keys expire after 7 days.
-- Day status follows ``next_status``. Every user row carries ``data_generation``.
+- Day status follows ``next_status``; a day without food cannot be complete, it is unknown.
+  Every user row carries ``data_generation``.
+- A day has one meal of each type (unique index), and a meal with food in it is not skipped.
 - The meal's day is the client's local date, as sent; the server never derives it.
 """
 
@@ -20,7 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -346,7 +348,11 @@ def set_day_status(
         event = DayEvent.MARK_PARTIAL
     else:
         raise _err(422, "status must be 'complete' or 'partial'")
-    new = _apply_day_event(conn, day, event, generation, now)
+    new = _apply_day_event(conn, day, event, generation, now)  # locks the day
+    if new is DayStatus.COMPLETE and not conn.execute(sa.select(sa.exists().where(
+        meal_item.c.meal_id == meal.c.id, meal.c.day == day
+    ))).scalar_one():
+        raise _err(422, "Nothing is logged for this day. Add what you ate, then mark it complete.")
     return {"day": day.isoformat(), "status": new.value}
 
 
@@ -354,9 +360,13 @@ def set_day_status(
 
 
 def create_meal(conn: Connection, day: date, meal_type: str, generation: int) -> int:
+    """The day's one meal of this type: made now, or the one another screen already made."""
     return conn.execute(
-        sa.insert(meal)
+        pg_insert(meal)
         .values(day=day, meal_type=meal_type, skipped=False, data_generation=generation)
+        .on_conflict_do_update(
+            index_elements=[meal.c.day, meal.c.meal_type], set_={"data_generation": generation}
+        )
         .returning(meal.c.id)
     ).scalar_one()
 
@@ -372,15 +382,23 @@ def _meal_day(conn: Connection, meal_id: int, lock: bool = False) -> date:
 
 
 def set_skipped(conn: Connection, meal_id: int, skipped: bool, generation: int) -> dict:
-    updated = conn.execute(
+    _meal_day(conn, meal_id, lock=True)
+    if skipped and conn.execute(
+        sa.select(sa.exists().where(meal_item.c.meal_id == meal_id))
+    ).scalar_one():
+        raise _err(409, "This meal has food in it. Remove the food first, then mark it skipped.")
+    conn.execute(
         sa.update(meal)
         .where(meal.c.id == meal_id)
         .values(skipped=skipped, data_generation=generation)
-        .returning(meal.c.id)
-    ).scalar_one_or_none()
-    if updated is None:
-        raise _err(404, "meal not found")
+    )
     return {"meal_id": meal_id, "skipped": skipped}
+
+
+def _not_skipped(conn: Connection, meal_id: int) -> None:
+    """Food in a meal says that it was eaten. Runs after the food is in, so that a "skipped"
+    set at the same moment is seen here, or sees the food."""
+    conn.execute(sa.update(meal).where(meal.c.id == meal_id, meal.c.skipped).values(skipped=False))
 
 
 # --- Items ---------------------------------------------------------------------------------
@@ -492,8 +510,20 @@ def add_item(
     conn.execute(
         sa.update(idempotency_key).where(idempotency_key.c.key == key).values(response=response)
     )
+    _not_skipped(conn, meal_id)
     _apply_day_event(conn, day, DayEvent.ITEM_ADDED, generation, now)
     return response
+
+
+def add_items(
+    conn: Connection, meal_id: int, key: str, foods: Sequence[AddItemIn], generation: int,
+    now: datetime,
+) -> dict[str, Any]:
+    """Log several foods, such as a dish, under one key: the caller's single transaction keeps
+    all of them or none, and a retry with the same key gives the same foods back."""
+    return {"items": [
+        add_item(conn, meal_id, f"{key}:{n}", food, generation, now) for n, food in enumerate(foods)
+    ]}
 
 
 def _item(conn: Connection, item_id: int) -> Mapping[str, Any]:
@@ -566,6 +596,7 @@ def move_item(
         .where(meal_item.c.id == item_id)
         .values(meal_id=target_meal_id, data_generation=generation)
     )
+    _not_skipped(conn, target_meal_id)
     if source_day != target_day:
         # Lock days in a fixed order to avoid deadlocks between opposite moves.
         events = {source_day: DayEvent.ITEM_MOVED_OUT, target_day: DayEvent.ITEM_MOVED_IN}

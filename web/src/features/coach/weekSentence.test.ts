@@ -18,7 +18,15 @@ it.each([
 it('says a passed limit first', () => {
   const lines = [line('pulses', { lower: '1' }), line('fish', { lower: '2' }), line('oily_fish', { lower: '1', target: '1' }),
     line('sugary_drinks', { kind: 'limit', status: 'over' }), line('red_meat', { kind: 'limit', status: 'within' })]
-  expect(weekSentence(lines, now)).toBe('Sugary drinks are over the limit. Still to plan: one dish of beans.')
+  expect(weekSentence(lines, now)).toBe('Sweet drinks are over the limit. Still to plan: one dish of beans.')
+})
+
+it('drinks are told by the day', () => {
+  const drinks = (days_over: number) => line('sugary_drinks', { kind: 'limit', status: 'over', days_over })
+  const done = [line('pulses', { lower: '2' }), line('fish', { lower: '2' }), line('oily_fish', { lower: '1', target: '1' })]
+  expect(weekSentence([...done, drinks(1)], now)).toBe('More than a glass of sweet drinks on 1 day. Fish and beans are done for the week.')
+  expect(weekSentence([...done, drinks(3), line('red_meat', { kind: 'limit', status: 'over' })], now))
+    .toBe('Red meat is over the limit. More than a glass of sweet drinks on 3 days. Fish and beans are done for the week.')
 })
 
 it('a past week says what was reached, and only what the log proves', () => {

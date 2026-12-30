@@ -31,6 +31,11 @@ function setup() {
       posts.push((await request.json()) as Record<string, unknown>)
       return HttpResponse.json({ item_id: 100 + posts.length, nutrients: {} })
     }),
+    http.post('*/meals/7/foods', async ({ request }) => {
+      const { foods } = (await request.json()) as { foods: Record<string, unknown>[] }
+      posts.push(...foods)
+      return HttpResponse.json({ items: foods.map((_, n) => ({ item_id: 101 + n, nutrients: {} })) })
+    }),
   )
   const onClose = vi.fn()
   renderWithProviders(<MealTemplateSheet templateId={9} mealId={7} day="2026-10-13" onClose={onClose} />)
@@ -88,16 +93,16 @@ describe('MealTemplateSheet', () => {
     ])
   })
 
-  it('a failing second post invalidates the day, locks the first row and retries only the rest', async () => {
+  it('a failure adds nothing, says so, and leaves the amounts free to change', async () => {
     server.use(http.get('*/meal-templates/9', () => HttpResponse.json(template)))
     const posts: number[] = []
     let fail = true
     server.use(
-      http.post('*/meals/7/items', async ({ request }) => {
-        const b = (await request.json()) as { product_id: number }
-        if (b.product_id === 2 && fail) return HttpResponse.json({ detail: 'boom' }, { status: 400 })
-        posts.push(b.product_id)
-        return HttpResponse.json({ item_id: 1, nutrients: {} })
+      http.post('*/meals/7/foods', async ({ request }) => {
+        const { foods } = (await request.json()) as { foods: { product_id: number }[] }
+        if (fail) return HttpResponse.json({ detail: 'boom' }, { status: 400 })
+        posts.push(...foods.map((x) => x.product_id))
+        return HttpResponse.json({ items: foods.map((_, n) => ({ item_id: n, nutrients: {} })) })
       }),
     )
     const onClose = vi.fn()
@@ -108,11 +113,10 @@ describe('MealTemplateSheet', () => {
     const user = userEvent.setup()
     await screen.findByText('Chicken')
     await user.click(screen.getByRole('button', { name: 'Add' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('1 of 2')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was added: boom')
     expect(inv).toHaveBeenCalledWith({ queryKey: ['day', '2026-10-13'] })
     expect(onClose).not.toHaveBeenCalled()
-    expect(screen.getByRole('textbox', { name: 'Grams of Chicken' })).toBeDisabled()
-    expect(screen.queryByRole('button', { name: 'Remove Chicken' })).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Grams of Chicken' })).toBeEnabled()
     fail = false
     await user.click(screen.getByRole('button', { name: 'Add' }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
@@ -143,10 +147,10 @@ describe('MealTemplateSheet', () => {
 
 it('legacy template opens a fixed modal while full-page context uses a panel', async () => {
   const view = renderWithProviders(<MealTemplateSheet templateId={9} mealId={7} day="2026-10-13" onClose={vi.fn()} />)
-  expect(screen.getByRole('dialog', { name: 'Add meal' })).toHaveAttribute('aria-modal', 'true')
+  expect(screen.getByRole('dialog', { name: 'Add meal' }).tagName).toBe('DIALOG') // modal by itself
   expect(screen.getByRole('dialog', { name: 'Add meal' })).toHaveClass('side-panel')
   view.unmount()
   renderWithProviders(<MealTemplateSheet panel templateId={9} mealId={7} day="2026-10-13" onClose={vi.fn()} />)
-  expect(screen.getByRole('dialog', { name: 'Add meal' })).toHaveAttribute('aria-modal', 'false')
-  expect(screen.getByRole('dialog', { name: 'Add meal' })).not.toHaveClass('side-panel')
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Add meal' })).toBeInTheDocument()
 })

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { ApiError, getProfile, putProfile, putWeight, weightTrend } from '../../lib/api'
+import { ApiError, getProfile, putProfile, weightTrend } from '../../lib/api'
 import { localDay } from '../../lib/dates'
 import { inputDec } from '../../lib/format'
 import type { Profile } from '../../lib/types'
@@ -20,10 +20,9 @@ function ProfileForm({ initial, kg }: { initial: Profile; kg?: string }) {
   const [form, setForm] = useState({ ...initial, birth_year: String(initial.birth_year), kg: inputDec(kg ?? ''), height_cm: inputDec(initial.height_cm), pace_pct_per_week: inputDec(initial.pace_pct_per_week) })
   const [saved, setSaved] = useState(false)
   const mutation = useMutation({
-    mutationFn: async ({ kg: weight, ...profile }: Profile & { kg: string }) => {
-      if (weight !== dec(inputDec(kg ?? ''))) await putWeight(localDay(), weight, true)
-      return putProfile(profile)
-    },
+    // One request: a height that is refused does not leave a new weight behind.
+    mutationFn: ({ kg: weight, ...profile }: Profile & { kg: string }) =>
+      putProfile(weight === dec(inputDec(kg ?? '')) ? profile : { ...profile, kg: weight, day: localDay() }),
     onSuccess: async (data) => {
       cache.setQueryData(['profile'], data)
       setSaved(true)

@@ -118,7 +118,8 @@ def _log_meal_item(conn, product_id: int, revision_id: int) -> None:
     meal_id = conn.execute(
         sa.text(
             "INSERT INTO meal (day, meal_type, data_generation) "
-            "VALUES (CURRENT_DATE, 'lunch', 1) RETURNING id"
+            "VALUES (CURRENT_DATE, 'lunch', 1) "
+            "ON CONFLICT (day, meal_type) DO UPDATE SET data_generation = 1 RETURNING id"
         )
     ).scalar_one()
     conn.execute(

@@ -8,7 +8,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy.engine import Engine
 
 from app.api.auth import CurrentUser, get_current_user
@@ -46,7 +46,7 @@ class WeightIn(BaseModel):
 class ProfileIn(BaseModel):
     sex: Literal["male", "female"]
     # No one using this app today was born before 1900, and the minimum age (10) rules
-    # out typos that land in the present.
+    # out typos that land in the present. Under 18 there are no targets (domain/targets.py).
     birth_year: int = Field(ge=1900, le=datetime.now(UTC).year - 10)
     height_cm: Decimal = Field(gt=100, lt=250)
     # Spec 11.2/A: one of the four Mifflin-St Jeor activity factors, no others.
@@ -54,6 +54,15 @@ class ProfileIn(BaseModel):
     goal: Literal["lose", "maintain", "gain"]
     # Global safety cap (spec: deficit <= 25%, planned loss <= 1% of body weight/week).
     pace_pct_per_week: Decimal = Field(gt=0, le=1)
+    # Today's weigh-in, from the same form: saved together with the profile, or not at all.
+    kg: Decimal | None = Field(default=None, gt=0, lt=400)
+    day: date | None = None
+
+    @model_validator(mode="after")
+    def _a_weight_has_a_day(self) -> ProfileIn:
+        if self.kg is not None and self.day is None:
+            raise ValueError("a weight needs the day it was taken")
+        return self
 
     @field_validator("activity")
     @classmethod
@@ -124,6 +133,7 @@ def put_profile(body: ProfileIn, user: CurrentUser = _user, engine: Engine = _en
             body.goal,
             body.pace_pct_per_week,
             generation,
+            None if body.kg is None or body.day is None else (body.day, body.kg),
         )
 
 

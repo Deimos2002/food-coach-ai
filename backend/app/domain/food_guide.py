@@ -20,6 +20,7 @@ from app.domain.values import Range
 
 SOURCE_URL = "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite"
 FRUIT_VEG_G = Decimal(400)  # a day
+GLASS_ML = Decimal(200)  # a day, the app's reading of "one glass"
 _UNKNOWN = (None, G.DISH)
 # A serving that counts once: about a third of a usual portion, so a garnish does not count.
 _SERVING = {
@@ -34,7 +35,8 @@ class GuideItem:
     meal_id: int
     name: str
     group: G | None
-    grams: Range
+    grams: Range  # ml for a drink
+    approx: bool = False  # a drink logged in grams, read as ml without its density
 
 
 @dataclass(frozen=True)
@@ -47,6 +49,10 @@ class GuideLine:
     upper: Decimal | None
     status: str  # reach: met | not_met | open; limit: over | within | open
     foods: tuple[str, ...]
+    # Drinks only: the advice is a glass a day, so the week's volume alone cannot clear it.
+    days_over: int = 0
+    excess: Decimal = Decimal(0)  # what went over a glass, day by day
+    approx: bool = False
 
 
 @dataclass(frozen=True)
@@ -68,8 +74,8 @@ _LINES: tuple[tuple[str, str, str, Decimal, frozenset[G]], ...] = (
     ("nuts", "reach", "days", Decimal(7), frozenset({G.NUTS})),
     ("processed_meat", "limit", "g", Decimal(150), frozenset({G.PROCESSED_MEAT})),
     ("red_meat", "limit", "g", Decimal(500), frozenset({G.RED_MEAT})),
-    # One 200 ml glass a day, fruit juice included.
-    ("sugary_drinks", "limit", "ml", Decimal(1400), frozenset({G.SUGARY_DRINK, G.JUICE})),
+    # One 200 ml glass a day, fruit juice and light drinks included.
+    ("sugary_drinks", "limit", "ml", 7 * GLASS_ML, frozenset({G.SUGARY_DRINK, G.JUICE})),
 )
 
 
@@ -125,6 +131,9 @@ def evaluate_guide(items: Sequence[GuideItem], complete: set[date]) -> list[Guid
         maybe = [i for i in items if i.group in _UNKNOWN]
         lower: Decimal
         upper: Decimal | None
+        if unit == "ml":
+            out.append(_drinks_line(key, target, mine, [i for i in maybe if i.group is None], whole_week))
+            continue
         if unit == "g_per_day":
             # An average only means something over days logged in full.
             n = len(complete)
@@ -145,6 +154,25 @@ def evaluate_guide(items: Sequence[GuideItem], complete: set[date]) -> list[Guid
         out.append(GuideLine(key, kind, unit, target, lower, upper,
                              _status(kind, target, lower, upper), _foods(mine)))
     return out
+
+
+def _drinks_line(
+    key: str, target: Decimal, mine: list[GuideItem], maybe: list[GuideItem], whole_week: bool
+) -> GuideLine:
+    """A glass a day at most: a litre on Monday is over it, whatever the rest of the week."""
+    lows: dict[date, Decimal] = {}
+    for i in mine:
+        lows[i.day] = lows.get(i.day, Decimal(0)) + i.grams.lower
+    over = [low - GLASS_ML for low in lows.values() if low > GLASS_ML]
+    highs = [_sum_upper([i for i in (*mine, *maybe) if i.day == d])
+             for d in {i.day for i in (*mine, *maybe)}]
+    clear = whole_week and all(high is not None and high <= GLASS_ML for high in highs)
+    return GuideLine(
+        key, "limit", "ml", target, sum(lows.values(), Decimal(0)),
+        _sum_upper([*mine, *maybe]) if whole_week else None,
+        "over" if over else "within" if clear else "open", _foods(mine),
+        len(over), sum(over, Decimal(0)), any(i.approx for i in mine),
+    )
 
 
 def _sum_upper(items: Iterable[GuideItem]) -> Decimal | None:

@@ -11,6 +11,7 @@ from app.domain.food_groups import (
     classify_ciqual,
     classify_packaged,
     countable_sugars,
+    is_light_drink,
     milk_sugar,
 )
 from app.domain.values import Range
@@ -103,3 +104,25 @@ def test_a_nut_or_fruit_in_the_name_is_not_always_one_to_eat(category, name, sug
 @pytest.mark.parametrize("name", ["Tahini (sesame paste)", "Coconut, pulp, fresh", "Chestnut, raw"])
 def test_seeds_coconut_and_chestnuts_do_not_fill_the_daily_nuts(name):
     assert classify_ciqual("02", "0205", "000000", name) is G.OTHER
+
+
+@pytest.mark.parametrize(("name", "group", "unknown"), [
+    ("Lait écrémé en poudre", G.DAIRY, True), ("Lait concentré sucré", G.SWEET, True),
+    ("Whey protein vanille", None, True), ("Milk, skimmed, powder", G.DAIRY, True),
+    ("Lait demi-écrémé", G.DAIRY, False), ("Sucre en poudre", G.SWEET, False), ("Raisin, dried", G.FRUIT_VEG, False),
+])
+def test_dry_and_condensed_milk_hold_an_unknown_share_of_milk_sugar(name, group, unknown):
+    share = milk_sugar(group, name)
+    assert (share.upper is None) is unknown
+    if unknown:  # 52 g of sugars: none, some or all of them count
+        assert countable_sugars(rng("52"), rng("100"), share) == rng("0", "52")
+
+
+@pytest.mark.parametrize(("name", "light"), [
+    ("Coca-Cola Zero", True), ("Pepsi Max", True), ("Thé glacé pêche zéro", True), ("Limonade sans sucres", True),
+    ("Cola, without added sugars and with sweetener(s)", True), ("Red Bull Sugarfree", True),
+    ("Eau minérale", False), ("Thé vert sans sucre", False), ("Café sans sucres ajoutés", False),
+    ("Boisson soja sans sucres", False), ("Bière zéro alcool", False), ("Tea, brewed, no added sugars", False),
+])
+def test_light_sodas_are_told_from_water_tea_and_coffee(name, light):
+    assert is_light_drink(name) is light

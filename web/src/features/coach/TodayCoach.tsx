@@ -25,7 +25,7 @@ function TopAdvice({ review }: { review: CoachReview }) {
     {answer.error && <p role="alert">{answer.error.message}</p>}
     <div>
       {trying < 0 && <><Pill onClick={() => say('will_try')}>I'll try this</Pill><Pill onClick={() => say('down')}>Not for me</Pill></>}
-      <Link className="ui-button ui-button--ghost" to="/week" state={{ isoWeek: review.iso_week }}>See why</Link>
+      <Link className="ui-button ui-button--ghost" to={`/week/${review.iso_week}`}>See why</Link>
     </div>
   </section>
 }
@@ -37,9 +37,9 @@ export function TodayCoach({ day }: { day: IsoDay }) {
   if (data.review) return <TopAdvice review={data.review} />
   return <section className="today-coach" aria-label="Your coach">
     <h2>Your coach</h2>
-    {data.complete_days < 3
+    {data.message ? <p className="soft">{data.message}</p> : data.complete_days < 3
       ? <p className="soft">Your coach needs 3 complete days in a week to say something useful. This week has {data.complete_days}.</p>
       : <><p>Your coach can read {data.iso_week === isoWeekOf(day) ? 'this' : 'last'} week and say what to change first.</p>
-        <Link className="ui-button ui-button--secondary" to="/week" state={{ isoWeek: data.iso_week }}>Ask your coach</Link></>}
+        <Link className="ui-button ui-button--secondary" to={`/week/${data.iso_week}`}>Ask your coach</Link></>}
   </section>
 }

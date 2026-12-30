@@ -16,10 +16,18 @@ from sqlalchemy.engine import Connection
 from app.domain.day_state import DayItem, day_nutrient_state
 from app.domain.day_status import DayStatus
 from app.domain.energy_learned import FORMULA_SD, Learned, learn, window
-from app.domain.targets import Profile, Targets, compute_targets, resting_kcal
+from app.domain.targets import (
+    PROTEIN_PER_KG,
+    PROTEIN_REFERENCE_PER_KG,
+    Profile,
+    Targets,
+    compute_targets,
+    is_minor,
+    resting_kcal,
+)
 from app.domain.values import Nutrient
 from app.services.logging import day_table, meal, meal_item, nutrients_from_json
-from app.services.weights import trend_on, usable_between
+from app.services.weights import put_weight, trend_on, usable_between
 
 metadata = sa.MetaData()
 
@@ -80,7 +88,11 @@ def put_profile(
     goal: str,
     pace_pct_per_week: Decimal,
     generation: int,
+    weight: tuple[date, Decimal] | None = None,
 ) -> dict[str, Any]:
+    """``weight`` is today's weigh-in, saved with the profile or not at all."""
+    if weight is not None:
+        put_weight(conn, *weight, True, generation)
     values = {
         "singleton": True,
         "sex": sex,
@@ -130,7 +142,14 @@ def _learned(conn: Connection, profile: Profile, trend_kg: Decimal, day: date) -
     )
 
 
+def for_minor(conn: Connection, day: date) -> bool:
+    """Is the saved profile that of someone the adult references do not fit?"""
+    birth_year = conn.execute(sa.select(profile_table.c.birth_year)).scalar_one_or_none()
+    return birth_year is not None and is_minor(birth_year, day)
+
+
 def get_targets(conn: Connection, day: date) -> dict[str, Any]:
+    """``kcal`` is None when it is withheld, and ``withheld`` says why."""
     row = conn.execute(sa.select(profile_table)).mappings().first()
     if row is None:
         raise ProfileError(404, "no profile set")
@@ -142,10 +161,19 @@ def get_targets(conn: Connection, day: date) -> dict[str, Any]:
     targets: Targets = compute_targets(
         profile, trend_kg, day, learned.maintenance if learned.used else None
     )
-    return {
+    out: dict[str, Any] = {
         "maintenance_kcal": targets.maintenance_kcal,
         "kcal": targets.kcal,
         "protein_g": targets.protein_g,
+        "withheld": targets.withheld,
+        "floor": targets.floor,
+    }
+    if targets.maintenance_kcal is None:
+        return out
+    return {
+        **out,
+        "protein_per_kg": str(PROTEIN_PER_KG),
+        "protein_reference_g": round(PROTEIN_REFERENCE_PER_KG * trend_kg),
         "learned": {
             "used": learned.used,
             "logged_days": learned.logged_days,

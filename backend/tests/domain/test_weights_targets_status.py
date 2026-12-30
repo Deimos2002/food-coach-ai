@@ -43,6 +43,47 @@ def test_pace_capped_at_1pct():
     )
 
 
+TODAY = date(2026, 12, 30)
+
+
+def _targets(birth_year, height, kg, *, sex="female", goal="lose", pace="1", activity="1.2", learned=None):
+    return compute_targets(Profile(sex, birth_year, D(height), D(activity), goal, D(pace)), D(kg), TODAY, learned)
+
+
+def test_no_target_for_a_child():
+    for goal in ("lose", "maintain", "gain"):
+        t = _targets(2016, "135", "30", goal=goal)
+        assert (t.kcal, t.maintenance_kcal, t.protein_g) == (None, None, None) and "adults" in t.withheld
+
+
+def test_the_year_of_the_18th_birthday_is_not_yet_adult():
+    assert _targets(2008, "165", "60", goal="maintain").kcal is None
+    assert _targets(2007, "165", "60", goal="maintain").kcal is not None
+
+
+def test_no_weight_loss_for_someone_light_or_when_it_would_take_too_little_food():
+    older = _targets(1956, "150", "45")  # was 789 kcal
+    assert older.kcal is None and older.maintenance_kcal == 1052 and "already low" in older.withheld
+    assert "less than 1200 kcal" in _targets(1950, "148", "52").withheld
+    assert _targets(1990, "170", "57").kcal is None  # a body mass index of 19.7
+    assert _targets(1990, "170", "57", goal="maintain").kcal is not None
+
+
+def test_a_target_never_goes_under_the_least_the_app_suggests():
+    slow = _targets(1996, "165", "60")  # 25% under 1,568 would be 1,176
+    assert (slow.kcal, slow.floor, slow.withheld) == (1200, True, None)
+    assert _targets(1985, "175", "70", sex="male").kcal == 1500
+    # The user's own learned figure is held to the same limits.
+    assert _targets(1996, "165", "60", learned=D(1150)).kcal is None
+    assert _targets(1996, "165", "60", learned=D(980), goal="maintain").kcal is None
+
+
+def test_a_weight_typed_wrong_gives_no_target():
+    for kg in ("7.5", "390"):
+        t = _targets(1996, "172", kg, goal="maintain")
+        assert t.kcal is None and "do not fit together" in t.withheld
+
+
 def test_a17_delete_from_complete_becomes_partial():
     assert next_status(DayStatus.COMPLETE, DayEvent.ITEM_DELETED) == DayStatus.PARTIAL
 

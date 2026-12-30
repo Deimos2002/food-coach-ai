@@ -4,6 +4,7 @@ import { createSavedMeal } from '../../lib/api'
 import { formatQuantity } from '../../lib/format'
 import type { ItemView } from '../../lib/types'
 import { Button } from '../../ui'
+import { Modal } from '../../ui/Modal'
 import '../add/AddPage.css'
 import { FoodRow } from '../add/FoodRow'
 import { FoodMark } from '../day/Plate'
@@ -22,7 +23,7 @@ export function SaveMealDialog({ items, onClose }: { items: ItemView[]; onClose:
       onClose()
     },
   })
-  return <div className="side-panel" role="dialog" aria-modal="true" aria-label="Save as meal">
+  return <Modal className="side-panel" label="Save as meal" busy={save.isPending} onClose={onClose}>
     <h2>Save this meal</h2>
     <form className="fields" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
       <label>Name <input autoFocus value={name} onChange={(e) => setName(e.target.value)} /></label>
@@ -33,5 +34,5 @@ export function SaveMealDialog({ items, onClose }: { items: ItemView[]; onClose:
       <Button type="submit" disabled={save.isPending || !name.trim()}>Save</Button>
       <Button variant="secondary" onClick={onClose}>Cancel</Button>
     </form>
-  </div>
+  </Modal>
 }

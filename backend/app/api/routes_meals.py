@@ -12,7 +12,7 @@ from sqlalchemy.engine import Engine
 
 from app.api.auth import CurrentUser, get_current_user
 from app.db.engine import get_engine
-from app.services import day_picture, food_info
+from app.services import day_picture, food_info, food_rules
 from app.services import logging as svc
 from app.services.day_picture import day_view
 from app.services.privacy import require_generation
@@ -47,7 +47,7 @@ class MoveIn(BaseModel):
     meal_id: int
 
 
-class TryIn(BaseModel):
+class FoodsIn(BaseModel):
     foods: list[svc.AddItemIn] = Field(min_length=1, max_length=40)
 
 
@@ -79,6 +79,24 @@ def add_item(
         with engine.begin() as conn:
             generation = require_generation(conn, user.oid)
             return svc.add_item(conn, meal_id, idempotency_key, body, generation, now)
+    except svc.LoggingError as exc:
+        return _error(exc)
+
+
+@router.post("/meals/{meal_id}/foods", status_code=201)
+def add_foods(
+    meal_id: int,
+    body: FoodsIn,
+    idempotency_key: str = Header(min_length=1, max_length=200),
+    user: CurrentUser = _user,
+    engine: Engine = _engine,
+    now: datetime = _now,
+):
+    """The foods of a dish: all of them are logged, or none."""
+    try:
+        with engine.begin() as conn:
+            generation = require_generation(conn, user.oid)
+            return svc.add_items(conn, meal_id, idempotency_key, body.foods, generation, now)
     except svc.LoggingError as exc:
         return _error(exc)
 
@@ -145,6 +163,7 @@ def recent_items(
     with engine.connect() as conn:
         foods = svc.recent_items(conn, limit)
         food_info.mark(conn, foods)
+        food_rules.mark(conn, foods)
         return foods
 
 
@@ -159,7 +178,7 @@ def get_day(day: date, engine: Engine = _engine):
 
 @router.post("/days/{day}/try")
 def try_foods(
-    day: date, body: TryIn, user: CurrentUser = _user, engine: Engine = _engine, now: datetime = _now
+    day: date, body: FoodsIn, user: CurrentUser = _user, engine: Engine = _engine, now: datetime = _now
 ):
     """The plate and the goals of the day with these foods added. Logs nothing."""
     try:

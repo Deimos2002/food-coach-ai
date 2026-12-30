@@ -363,7 +363,7 @@ def _hits(conn: Connection, rows: Sequence[Any]) -> list[dict[str, Any]]:
     return [
         {"type": "product",
          **{k: r[k] for k in (
-             "product_id", "name", "name_en", "brand", "is_fast_food", "basis_unit", "kcal_per_100")},
+             "product_id", "name", "name_en", "brand", "barcode", "is_fast_food", "basis_unit", "kcal_per_100")},
          "portions": portions.get(r["product_id"], [])}
         for r in rows
     ]

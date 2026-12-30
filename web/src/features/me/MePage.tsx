@@ -22,7 +22,8 @@ export function MePage() {
     <main className="lead">
       <TabName>Me</TabName>
       <h1>{!profile.isPending && GOALS[profile.data?.goal ?? 'maintain']}</h1>
-      {targets.data && <p>{formatDec(String(targets.data.kcal), 0)} kcal and {targets.data.protein_g} g of protein a day.</p>}
+      {targets.data && <p>{targets.data.kcal === null ? targets.data.withheld
+        : `${formatDec(String(targets.data.kcal), 0)} kcal and ${targets.data.protein_g} g of protein a day.`}</p>}
       {failed && <p role="alert">{failed.message}</p>}
       {missing(profile.error) && <><p>Your calories and protein for a day come from your height, age and weight.</p>
         <Link className="ui-button ui-button--primary" to="/profile">Set your targets</Link></>}

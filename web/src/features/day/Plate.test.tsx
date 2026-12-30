@@ -31,6 +31,16 @@ it('an empty day is an empty plate', () => {
   expect(screen.getByRole('img', { name: 'An empty plate' })).toHaveTextContent('Nothing yet')
 })
 
+it('a day of drinks is not a day without a log', () => {
+  const drink = { item_id: 1, name: 'Orange juice, pure juice', group: 'juice', quantity: { kind: 'recorded', value: '250', lower: null, upper: null, unit: 'ml', source: 'weighed' } }
+  const meal = (items: object[]) => [{ meal_id: 1, meal_type: 'breakfast', skipped: false, items }] as never
+  const { rerender } = render(<DayPlate plate={{ fill: '0', slices: [] }} meals={meal([drink])} />)
+  expect(screen.getByRole('img')).toHaveTextContent('Only drinks logged')
+  expect(screen.getByText('Solid food by weight. Drinks: Orange juice, 250 ml.')).toBeInTheDocument()
+  rerender(<DayPlate plate={{ fill: '0', slices: [] }} meals={meal([drink, { ...drink, name: 'Broth', group: 'dish' }])} />)
+  expect(screen.getByRole('img')).toHaveTextContent('No solid food yet')
+})
+
 it('an idea alone is its own small plate', () => {
   const dish = dishOf({ fill: '1', slices: [slice('Rice', '0.5'), slice('Salmon', '0.3', { fresh: true, lower: '130' }), slice('Lentil', '0.2', { fresh: true, lower: '390' })] })
   expect(dish.slices.map((s) => [s.name, s.fresh])).toEqual([['Salmon', false], ['Lentil', false]])
