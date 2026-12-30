@@ -268,6 +268,10 @@ export const listSavedMeals = () => apiFetch<SavedMeal[]>('/saved-meals')
 export const createSavedMeal = (body: SavedMealIn) =>
   apiFetch<{ saved_meal_id: number }>('/saved-meals', { method: 'POST', body })
 
+/** All the foods it should have from now on, in order; at least one. */
+export const putSavedMealItems = (id: number, items: SavedMealIn['items']) =>
+  apiFetch<{ saved_meal_id: number }>(`/saved-meals/${id}/items`, { method: 'PUT', body: { items } })
+
 export const useSavedMeal = (id: number, mealId: number, key: string) =>
   apiFetch<UseSavedMealResult>(`/saved-meals/${id}/use`, {
     method: 'POST',

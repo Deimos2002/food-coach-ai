@@ -317,6 +317,28 @@ def test_saved_meals_come_with_their_plate(client, engine):
         ("veg", "0.25"), ("seed", "0.75")]
 
 
+def test_a_food_is_taken_out_of_a_saved_meal_and_put_back_in_its_place(client, engine):
+    ids = [_catalogue_product(engine, n, Unit.G, {}) for n in ("Riz", "Poulet", "Carotte")]
+    items = [{"product_id": p, "amount": "100.5", "unit": "g"} for p in ids]
+    saved = client.post("/saved-meals", json={"name": "Midi", "items": items}).json()["saved_meal_id"]
+    other = client.post("/saved-meals", json={"name": "Soir", "items": items}).json()["saved_meal_id"]
+    client.post(f"/saved-meals/{saved}/use", json={"meal_id": _meal(client)})
+
+    def foods(meal_id):
+        return [i["product_id"] for m in client.get("/saved-meals").json() if m["id"] == meal_id for i in m["items"]]
+
+    assert client.put(f"/saved-meals/{saved}/items", json={"items": [items[0], items[2]]}).status_code == 200
+    assert foods(saved) == [ids[0], ids[2]] and foods(other) == ids
+    with engine.connect() as c:  # what was eaten stays in the log
+        assert c.execute(sa.text("SELECT count(*) FROM meal_item")).scalar_one() == 3
+    client.put(f"/saved-meals/{saved}/items", json={"items": items})
+    assert foods(saved) == ids
+    # A saved meal keeps at least one food.
+    assert client.put(f"/saved-meals/{saved}/items", json={"items": []}).status_code == 422
+    assert client.put("/saved-meals/999/items", json={"items": items}).status_code == 404
+    assert foods(saved) == ids
+
+
 def test_a12_saved_meal_use_blocks_retired_adds_others(client, engine):
     kept = _catalogue_product(engine, "Pomme", Unit.G, {})
     retired = _catalogue_product(engine, "Vieux Produit", Unit.G, {})

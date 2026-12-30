@@ -86,6 +86,11 @@ def create_saved_meal(
             saved_meal.c.id
         )
     ).scalar_one()
+    _insert_items(conn, meal_id, items)
+    return meal_id
+
+
+def _insert_items(conn: Connection, meal_id: int, items: list[SavedItemIn]) -> None:
     if items:
         conn.execute(
             sa.insert(saved_meal_item),
@@ -99,7 +104,20 @@ def create_saved_meal(
                 for it in items
             ],
         )
-    return meal_id
+
+
+def replace_items(
+    conn: Connection, saved_meal_id: int, items: list[SavedItemIn], generation: int
+) -> None:
+    """The foods of a saved meal, all of them, in order. What was logged from it stays."""
+    found = conn.execute(
+        sa.update(saved_meal).where(saved_meal.c.id == saved_meal_id)
+        .values(data_generation=generation).returning(saved_meal.c.id)
+    ).scalar_one_or_none()
+    if found is None:
+        raise SavedError(404, "saved meal not found")
+    conn.execute(sa.delete(saved_meal_item).where(saved_meal_item.c.saved_meal_id == saved_meal_id))
+    _insert_items(conn, saved_meal_id, items)
 
 
 def dec(d: Decimal) -> str:

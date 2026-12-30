@@ -91,6 +91,9 @@
 .item-row > button:hover > span:nth-of-type(1) { text-decoration: underline; text-underline-offset: 4px; }
 .item-row > :is(button, div) > span { overflow-wrap: anywhere; }
 .item-row > :is(button, div) > span:last-child { flex: none; margin-left: auto; color: var(--soft); white-space: nowrap; }
+.item-row small { display: block; color: var(--why); font-size: 14px; }
+.edit-end { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+.edit-end p { flex-basis: 100%; }
 .item-row > [role="status"] { display: block; padding-left: 40px; color: var(--why); font-size: 14px; }
 
 .day-status { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 6px 0 32px; color: var(--muted); }

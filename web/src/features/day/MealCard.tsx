@@ -37,15 +37,14 @@ export function MealCard({ mealType, meal, busy = false, onAdd, onSetSkipped, on
   const [menuOpen, setMenuOpen] = useState(false)
   const [saving, setSaving] = useState(false)
 
-  const energy = meal && meal.items.length ? scaledTotal(meal.items.map((item) => ({
-    lower: item.nutrients.energy_kcal?.known ? item.nutrients.energy_kcal.lower : null,
-    upper: item.nutrients.energy_kcal?.known ? item.nutrients.energy_kcal.upper : null,
-    grams: '1', baseGrams: '1',
-  }))) : null
+  // A food without calories does not hide the others: the total is then "at least", and its row says why.
+  const known = (meal?.items ?? []).flatMap((item) => (item.nutrients.energy_kcal?.known ? [item.nutrients.energy_kcal] : []))
+  const total = scaledTotal(known.map(({ lower, upper }) => ({ lower, upper, grams: '1', baseGrams: '1' })))
+  const energy = !known.length ? 'kcal not known' : formatRange(total.lower, known.length === meal!.items.length ? total.upper : null, 'kcal')
   return (
     <Card as="section" className="meal-card"><div data-testid={`meal-${mealType}`}>
       <h3>{LABELS[mealType]}</h3>
-      {meal && meal.items.length > 0 && <p className="meal-energy" role="group" aria-label="Meal energy">{energy ? formatRange(energy.lower, energy.upper, 'kcal') : '?'}</p>}
+      {meal && meal.items.length > 0 && <p className="meal-energy" role="group" aria-label="Meal energy">{energy}</p>}
       {meal?.skipped && <p>Skipped</p>}
       {meal && meal.items.length > 0 && (
         <ul>
