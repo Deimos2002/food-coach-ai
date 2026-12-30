@@ -28,19 +28,21 @@ pg_ctl -D C:\path\to\pg16\data -l logfile start
 Either way, end up with a running server on `localhost:5432`, user `postgres`, password
 `dev`, reachable with `psql -h localhost -U postgres`.
 
-## 2. Migrate and import Ciqual
+## 2. Migrate and import the food data
 
-From `backend/`, with the venv active:
+Save the [Ciqual 2025 table](https://ciqual.anses.fr/assets/cms-files/aa2f9d380409ae5a/Table_Ciqual_2025_FR_2025_11_03.xlsx)
+(1.5 MB) as `backend/data/ciqual_2025.xlsx`. Then, from `backend/`, with the venv active:
 
 ```
 cd backend
 python -m alembic upgrade head
 python -m app.importers.ciqual data/ciqual_2025.xlsx
 python -m app.importers.curated catalogue_data
+python -m app.importers.supermarket catalogue_data/supermarket-france.csv.gz
 ```
 
-This creates the schema and imports the Ciqual catalogue (3,484 products as of the
-2025 release). `DATABASE_URL` defaults to `foodcoach`; override it (see step 5) to point
+This creates the schema and imports 3,484 plain foods, the dishes and fast food, and 67,893 products from
+French shops, in about 3 minutes. `DATABASE_URL` defaults to `foodcoach`; override it (see step 5) to point
 at a different database, including a disposable one for end-to-end testing — see
 "End-to-end testing" below.
 

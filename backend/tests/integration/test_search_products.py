@@ -409,6 +409,31 @@ def test_a_name_that_starts_with_the_food_comes_first(conn):
     assert _found(conn, "lait aldi") == [milk, bread]
 
 
+def _in_group(conn, product_id, group):
+    conn.execute(sa.text("INSERT INTO product_info (product_id, food_group) VALUES (:p, :g)"),
+                 {"p": product_id, "g": group})
+
+
+def test_a_packet_of_another_kind_than_the_everyday_food_comes_later(conn):
+    plain, chocolate, milk = _foods(
+        conn, ("Lait demi-écrémé", None), ("Lait alpin", "Aldi, Isaura"), ("Lait entier", "Aldi, Milsani"))
+    for food, group in ((plain, "dairy"), (chocolate, "sweet"), (milk, "dairy")):
+        _in_group(conn, food, group)
+    _everyday_name(conn, plain, "lait")
+    assert _found(conn, "lait aldi") == [milk, chocolate, plain]
+
+
+def test_a_packet_of_an_unknown_kind_keeps_its_place(conn):
+    plain, florets, puree = _foods(
+        conn, ("Brocoli cuit", None), ("Fleurettes de brocolis", "Picard"), ("Purée de brocoli", "Picard"))
+    for food in (plain, puree):
+        _in_group(conn, food, "fruit_veg")
+    _everyday_name(conn, plain, "brocoli")
+    before = _found(conn, "brocolis picard")
+    _in_group(conn, florets, None)
+    assert before == _found(conn, "brocolis picard") == [florets, puree, plain]
+
+
 def test_a_packet_without_calories_comes_after_those_that_have_them(conn):
     unknown, known = _foods(conn, ("Pain", "Leclerc"), ("Pain de campagne", "Leclerc"))
     conn.execute(sa.text("UPDATE nutrient_value SET known = false, lower = NULL, upper = NULL WHERE revision_id = "

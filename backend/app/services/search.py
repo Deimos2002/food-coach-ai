@@ -315,6 +315,7 @@ _HITS_SQL = """
         LEFT JOIN nutrient_value nv
             ON nv.revision_id = live.active_revision_id AND nv.nutrient = 'energy_kcal' AND nv.known
         LEFT JOIN hist ON hist.product_id = p.id
+        LEFT JOIN product_info info ON info.product_id = p.id
         ORDER BY {order}
         LIMIT :limit
 """
@@ -323,7 +324,8 @@ _HITS_SQL = """
 # (a plain food's name is what stands before the first comma; a packet's comma lists what is in
 # it), whether its name starts with them ("lait" is milk before it is "pain au lait"), and
 # whether it is a plain food. A packet without calories comes last, and of a shop's products
-# those that carry its name come first.
+# those that carry its name come first. A packet known to be of another food group than the
+# everyday food called this loses: "lait" is dairy, so the chocolate "Lait alpin" waits.
 # An everyday food called exactly this comes first, unless you often eat a packet of that name.
 _SCORE_SQL = """(
         ({whole})::numeric / {words}
@@ -339,6 +341,9 @@ _SCORE_SQL = """(
         + CASE WHEN lower(unaccent(p.name)) ~ :head OR lower(unaccent(p.name_en)) ~ :head
                  OR p.id = ANY(CAST(:exact AS int[]) || CAST(:starting AS int[])) THEN 0.5 ELSE 0 END
         + CASE WHEN lower(unaccent(p.brand)) ~ :shop THEN 0.2 ELSE 0 END
+        - CASE WHEN p.barcode IS NOT NULL AND NOT info.food_group = ANY(NULLIF(ARRAY(
+                 SELECT food_group FROM product_info WHERE product_id = ANY(CAST(:exact AS int[]))), '{{}}'))
+               THEN 0.3 ELSE 0 END
         + CASE WHEN p.barcode IS NULL THEN 0.3 ELSE 0 END
         - CASE WHEN nv.lower IS NULL AND p.barcode IS NOT NULL THEN 1 ELSE 0 END
         + CASE WHEN p.id = ANY(CAST(:exact AS int[])) THEN 0.2
