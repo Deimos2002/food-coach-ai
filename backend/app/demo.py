@@ -1,8 +1,8 @@
 """Public coach playground: pick a sample week, get a live, checked review.
 
 No database and no login: the weeks are the synthetic dev fact sheets from ``evals/coach``
-and the review runs the same retrieval, prompt, two-attempt retry, validator and ordering
-as the product (``app.coach.eval.run_retrying``). Live calls are capped per day; past the
+and the review is the coach's earlier one, prompt v9 (``app.coach.eval.run_retrying``); the
+app itself writes the weekly note (``app.coach.note``). Live calls are capped per day; past the
 cap, or with no model configured, the last stored review for that week is returned and
 labelled as such.
 

@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ApiError, generateCoachReview, getCoachReview } from '../../lib/api'
+import { unbroken } from '../../lib/format'
 import type { CoachFeedbackValue, CoachResponse, CoachReview, CoachSuggestion } from '../../lib/types'
 import { Button } from '../../ui/Button'
 import { Pill } from '../../ui/Pill'
 import { AdviceFigure } from './AdviceFigure'
 import './CoachCard.css'
+import { NoteFigure } from './NoteFigure'
 import { useAnswer } from './useAnswer'
 
 const ANSWERS: [CoachFeedbackValue, string][] = [['will_try', "I'll try this"], ['up', 'Helpful'], ['down', 'Not for me']]
@@ -18,19 +20,23 @@ function Advice({ suggestion, review, index }: { suggestion: CoachSuggestion; re
   const answer = useAnswer(review)
   const said = answer.variables && answer.isSuccess ? answer.variables.value : review.feedback?.[index]
   const facts = review.fact_sheet.facts.filter((fact) => suggestion.fact_ids.includes(fact.id))
+  const { why, when, sources = [] } = suggestion
+  if (suggestion.kind === 'keep_going') return <article className="advice"><h3>{suggestion.title}</h3><p>{unbroken(suggestion.body)}</p></article>
   return (
     <article className="advice">
       <h3>{suggestion.title}</h3>
-      <p>{suggestion.body}</p>
-      <AdviceFigure suggestion={suggestion} sheet={review.fact_sheet} />
+      <p>{unbroken(suggestion.body)}</p>
+      {when && <p className="advice-when">{when}</p>}
+      {why === undefined ? <AdviceFigure suggestion={suggestion} sheet={review.fact_sheet} />
+        : <p className="advice-why">{unbroken(why)}{sources.map((x) => <span key={x.url}> <a href={x.url} target="_blank" rel="noreferrer">{x.title}</a></span>)}</p>}
       <div role="group" aria-label={`Your answer: ${suggestion.title}`} className="advice-answers">
         {ANSWERS.map(([value, label]) => <Pill key={value} selected={said === value}
           onClick={() => { if (!answer.isPending) answer.mutate({ index, value }) }}>{label}</Pill>)}
       </div>
       {answer.isSuccess && said && <p role="status" className="soft">{NOTED[said]}</p>}
       {answer.error && <p role="alert">{answer.error.message}</p>}
-      <details>
-        <summary>Why this?</summary>
+      {(why === undefined || facts.length > 0) && <details>
+        <summary>{why === undefined ? 'Why this?' : 'The figures behind it'}</summary>
         <ul aria-label="Figures behind it">
           {facts.map((fact) => <li key={fact.id}>
             <p>{fact.message}</p>
@@ -40,12 +46,12 @@ function Advice({ suggestion, review, index }: { suggestion: CoachSuggestion; re
               <p>Logged without the salt or fat used in cooking: {fact.additions_undeclared.join(', ')}</p>}
           </li>)}
         </ul>
-        {suggestion.sources && suggestion.sources.length > 0 && <ul aria-label="Sources">
-          {suggestion.sources.map((source) => <li key={`${source.url}:${source.locator}`}>
+        {why === undefined && sources.length > 0 && <ul aria-label="Sources">
+          {sources.map((source) => <li key={`${source.url}:${source.locator}`}>
             <a href={source.url} target="_blank" rel="noreferrer">{source.title}</a> ({source.locator})
           </li>)}
         </ul>}
-      </details>
+      </details>}
     </article>
   )
 }
@@ -86,6 +92,7 @@ function WeekCoach({ isoWeek, completeDays, onLastWeek }: CoachCardProps) {
   const insufficient = completeDays < 3 || response?.status === 'insufficient_data'
   const count = response?.status === 'insufficient_data' ? response.complete_days : completeDays
   const review = response && 'review' in response ? response.review : null
+  const main = review?.suggestions[0]
   const busy = generate.isPending || response?.status === 'in_progress'
   const limited = regenerateBlocked || (review !== null && review.generation_no >= 2)
   const error = query.error ?? (regenerateBlocked ? null : generate.error)
@@ -103,9 +110,11 @@ function WeekCoach({ isoWeek, completeDays, onLastWeek }: CoachCardProps) {
           <p role="note">{response.message}</p>}
         {busy && <p role="status" className="coach-busy">Reading your week. This takes up to a minute.</p>}
         {!busy && response === null && <>
-          <p>An AI reads this week's foods and figures and says what to change first. Your food rules and allergies are not sent.</p>
+          <p>Your coach picks what to change first, and an AI writes it up. The AI gets a few lines on this week's meals and on how the last step went. Your food rules and allergies are not sent.</p>
           <Button onClick={() => generate.mutate(false)}>Ask your coach</Button>
         </>}
+        {main?.opening && <p className="coach-opening">{unbroken(main.opening)}</p>}
+        {main?.figure ? <NoteFigure figure={main.figure} /> : main?.why && review && <AdviceFigure suggestion={main} sheet={review.fact_sheet} />}
         {review?.suggestions.map((suggestion, index) => (
           <Advice key={`${review.id}:${index}`} suggestion={suggestion} review={review} index={index} />
         ))}

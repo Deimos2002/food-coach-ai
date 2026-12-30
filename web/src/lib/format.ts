@@ -125,3 +125,6 @@ export function trendChange(first: Dec | undefined, last: Dec | undefined): Dec 
 export function formatAverage(lower: Dec, upper: Dec | null, unit: string): string {
   return upper !== null && Number(upper) - Number(lower) === 1 ? `≈ ${formatDec(upper, 0)} ${unit}` : formatRange(lower, upper, unit)
 }
+
+/** "14 g" stays on one line. */
+export const unbroken = (text: string) => text.replace(/(\d) (?=(?:g|kcal|ml)\b)/g, '$1\u00a0')

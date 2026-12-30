@@ -1,10 +1,9 @@
 # Food Coach
 
 A food journal with a weekly AI coach that is not allowed to make things up. The backend computes every
-number; the model words suggestions about facts it is handed, grounds its advice in passages retrieved
-from WHO guidance, and a deterministic validator rejects any output that cites a number, product, source
-or claim it was not given. There is no canned fallback text: a week gets AI suggestions that passed the
-checker, or none.
+number and picks what to change; the model words it, and a deterministic checker rejects any output with a
+number, food or claim it was not given. There is no canned fallback text: a week gets AI advice that passed
+the checker, or none.
 
 FastAPI · PostgreSQL · React PWA · Azure OpenAI · Azure Container Apps (Bicep)
 
@@ -23,8 +22,8 @@ The full web app, running locally on synthetic data. [Today](docs/img/today.png)
 > infrastructure code and the deploy pipeline are complete and run locally. The private app deploys next to
 > other projects with [`infra/shared.bicep`](infra/shared.bicep); the larger private-network set-up in
 > [docs/deploy.md](docs/deploy.md) has not been executed. The public instance is the coach playground above
-> ([`backend/app/demo.py`](backend/app/demo.py)), which runs the product's own retrieval, prompt, validator
-> and ordering on synthetic weeks, with no database or login.
+> ([`backend/app/demo.py`](backend/app/demo.py)), which runs the coach's earlier review (prompt v9) on
+> synthetic weeks, with no database or login.
 
 ## Built for eating in France
 
@@ -50,6 +49,29 @@ data a claim rests on.** Unknown is never 0. A limit comparison is shown only wh
 not reverse it. The same rule is applied to the model.
 
 ## How the weekly coach works
+
+The app writes a **weekly note** (prompt v10). The public playground still runs the **earlier review**
+(prompt v9): its sample weeks and recorded answers belong to that one. Both start from the same fact
+sheet, pass the same gates and store their calls the same way.
+
+### The weekly note, in the app
+
+1. **Code picks the change.** [`domain/coach_brief.py`](backend/app/domain/coach_brief.py) compares three
+   weeks of meals with the French food guide and the user's targets, and turns the largest gap into one
+   small step at one meal. It adds at most one second idea, about another food, and one thing that goes
+   well. Food rules and "Not for me" answers are applied here, before any model sees anything.
+2. **It follows up.** After "I'll try this", the next note says what became of the step, counted in both
+   weeks' logs. A step that did not happen comes back smaller, then makes room for another subject.
+3. **The model words it.** [`coach/note.py`](backend/app/coach/note.py) sends that choice and nothing else,
+   and asks for a sentence on the week, what to do, and the moment to do it ("When you set the table for
+   dinner..."). The sentences that compare the log with a target are written by the app.
+4. **The checker** refuses a number that was not given, a food from elsewhere or against the food rules, a
+   health claim, blame, a step that lost its size, or a follow-up told the wrong way round. One retry with
+   the errors. If only the style is clumsy the second time, the note is still shown.
+
+Measured on 30 December 2026: see [the note's results](backend/evals/coach/README.md#the-weekly-note-prompt-v10).
+
+### The earlier review, in the playground
 
 ```mermaid
 flowchart LR
@@ -109,11 +131,14 @@ flowchart LR
 
 ## Evaluation
 
+The app's weekly note (prompt v10) has [its own results](backend/evals/coach/README.md#the-weekly-note-prompt-v10).
+Everything below is about the earlier review, which the playground runs.
+
 ### Prompt v8, measured 10 Dec 2026
 
-The code now uses prompt v9: v8 plus fibre, saturated fat and the French limits. **v9 has not had a live
-model run yet.** Offline, its 40 new weeks (`dev_fr`, `test_fr`) pass the checker with the fixed-sentence
-baseline, and the recorded v8 answers still pass. The figures below are for v8.
+The playground's code now uses prompt v9: v8 plus fibre, saturated fat and the French limits. A live run on
+30 December 2026 over the 20 `dev_fr` weeks gave 20 reviews, 0.70 at the first try, €0.0047 each. The
+figures below are for v8.
 
 Live runs of prompt v8 on the `gpt-4.1-mini` deployment the public playground uses. Each figure comes
 from a summary file in [`docs/evals/runs-2026-12-10/`](docs/evals/runs-2026-12-10/), next to the per-week

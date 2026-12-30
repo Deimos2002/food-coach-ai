@@ -20,6 +20,7 @@ ahead for one person eating in France, and what would settle the rest.
 | Does the calorie target learn? | Yes, from weight and meals | [MacroFactor](https://macrofactor.com/algorithm-accuracy/) does this too, and has the better proof: 748 real users over 100 days. It [says](https://macrofactor.com/macrofactor-vs-cronometer/) Cronometer does not |
 | Can it name a better product at the shop? | 22% of sugary and 28.5% of salty products have one; 17% and 19.5% at one large chain. Same brand and name only, as before: 2% | [Yuka](https://yuka.io/application/) also recommends better similar products. Its reach is not published, so this is not compared |
 | Can the AI invent a number? | Code computes every number and rejects any other; 20 of 20 planted errors were caught | No app checked publishes such a test |
+| Does the coach follow up? | One small step at one meal, then next week: did it happen, counted in the log. If not, a smaller step | Not checked in the other apps |
 | Who gets the data? | One user, own database, no ads | [Foodvisor](https://apps.apple.com/fr/app/foodvisor-calorie-et-r%C3%A9gime/id1064020872) lists identifiers used for tracking, and health data linked to identity |
 
 ## Where others are ahead
@@ -59,7 +60,8 @@ The simulated weeks were planned with restrictive food rules switched on. The fo
   little fibre today should get there slowly.
 - The sentences and food labels were written or checked by the author of the parser.
 - The barcode reader has only seen drawn codes and a simulated camera, not a phone in a shop.
-- The French coach prompt (v9) passes its offline checks but has had no live model run.
+- The coach's weekly note was tried on 26 made-up weeks, the same ones its checker was tuned on. In a blind
+  comparison with the earlier coach it won 6 of 6 times, but on only 3 weeks, and the judge was another AI.
 - Other apps were judged from their public pages, not by using them side by side. The two
   MacroFactor pages are written by that company about itself and a rival.
 

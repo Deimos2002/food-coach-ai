@@ -82,8 +82,8 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
           ]
           probes: [
             {
-              // The app opens its port once it can answer. Checked every second because a sleeping
-              // app gets its first request only after this passes; TCP keeps it out of the log.
+              // The app opens its port once it can answer, and a request waits until this passes.
+              // It does not shorten waking up, which is mostly Azure starting the container.
               type: 'Readiness'
               tcpSocket: {
                 port: 8000

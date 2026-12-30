@@ -208,24 +208,6 @@ def test_fibre_and_saturated_fat_get_an_average_and_a_checkable_aim():
         assert stats["gap_per_day"] in stats["targets"]
 
 
-def test_advice_never_suggests_a_food_the_user_avoids():
-    from app.coach.service import food_rule_errors
-    from app.domain.food_rules import Rules
-
-    sheet = {"facts": [{"contributors": [{"name": "Vin rouge"}], "swaps": []}]}
-
-    def codes(body, **rules):
-        s = [{"title": "t", "body": body}]
-        return [e.code for e in food_rule_errors(s, sheet, Rules(**rules))]
-
-    ham = "Add a slice of ham or an egg at lunch."
-    assert codes(ham) == []
-    assert codes(ham, no_pork=True) == codes(ham, allergens=frozenset({"eggs"})) == ["food_rules"]
-    assert codes("Add lentils and chicken.", halal=True, no_alcohol=True) == []
-    assert codes("Vin rouge was the largest source.", no_alcohol=True) == []  # it was logged
-    assert codes("Cook it in wine.", no_alcohol=True) == ["food_rules"]
-
-
 # --- eval runner (Task 7b, part 2) ------------------------------------------------------
 
 

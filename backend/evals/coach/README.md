@@ -86,3 +86,31 @@ English/French number words, ranges and Unicode numerals; uncited and homoglyph 
 "you ate", disease/alarm words, homoglyph wording, unverified guideline claims;
 and reversed claim direction/false keep-going. Together they cover all six validator
 codes: schema, unknown_ref, number, name, wording and direction.
+
+## The weekly note, prompt v10
+
+The app's own coach ([`app/coach/note.py`](../../app/coach/note.py)); everything above is the earlier review,
+which the playground runs. `note_weeks.py` builds its made-up weeks from about twenty plain foods, for the
+tests and for the live runs.
+
+Live run on 30 December 2026, `gpt-4.1-mini` in the EU data zone, one note for each of 26 made-up weeks
+(juice at every meal, no fish, too little protein, a calm week, a step done, half done or not done, and
+six weeks of several foods a day):
+
+| | |
+|---|---:|
+| Notes shown | 26 of 26 |
+| At the first try | 24 of 26 |
+| Median time per note | 1.4 s |
+| Cost per note | €0.0005 |
+
+The answers, next to exactly what the model was sent: [`note-v10.json`](../../../docs/evals/runs-2026-12-30/note-v10.json).
+
+Another model (`gpt-5-mini`), told to be a strict dietitian and not told which was which, compared the note
+with the earlier review on the three weeks that had both, in both orders. It preferred the note 6 of 6
+times, and 5 of 6 in a run just before the last fixes. Scores out of 5, earlier review and note: specific
+3.2 and 4.8, easy to act on 2.8 and 4.8, fits the goal 3.8 and 5.0, tone 3.3 and 3.8.
+
+What this does not show: the checker was tuned on these same 26 weeks, three weeks are few, the judge is an
+AI, and nobody has eaten differently because of a note yet. The live runs were done by hand; there is no
+script for them here.
