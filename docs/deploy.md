@@ -11,7 +11,7 @@ Two set-ups share the same app, jobs and image:
 ## Private app in a shared space
 
 Needs steps 2, 4 and 5 of the bootstrap below (sign-in registrations, vault and storage, ledger marker), a
-PostgreSQL database, version 18 or older (Neon's free plan is enough: about 300 of its 500 MB used) and the repository variables
+PostgreSQL database, version 18 or older (Neon's free plan is enough: about 265 of its 500 MB used) and the repository variables
 `VITE_ENTRA_CLIENT_ID`, `VITE_ENTRA_TENANT_ID` and `VITE_API_SCOPE`, which go into the published image.
 
 1. Database. With the owner's address in the top-level `.env` (`neon init` writes it there), this gives the
@@ -35,7 +35,7 @@ PostgreSQL database, version 18 or older (Neon's free plan is enough: about 300 
    ```
 
 3. Data: `az containerapp job start -g rg-foodcoach-prod -n job-migrate`, then `job-import`, then
-   `job-backup`. Wait for each to succeed before the next. The import takes about 70 minutes.
+   `job-backup`. Wait for each to succeed before the next. The shop products take about 2.5 minutes of the import.
 4. Sign-in: add `https://<app address>/` as a single-page-app redirect address on `Food Coach Web`.
 5. Check: `python backend/scripts/smoke.py https://<app address>`.
 
