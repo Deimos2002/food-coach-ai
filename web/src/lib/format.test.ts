@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDec, formatQuantity, formatRange, inputDec, scaledTotal, stepped } from './format'
+import { formatDec, formatQuantity, formatRange, inputDec, scaledTotal, stepped, unbroken } from './format'
 
 describe('formatRange', () => {
   it('renders equal bounds as one value', () => {
@@ -113,4 +113,9 @@ it('steps a typed amount to the next ten, never down to nothing', () => {
   expect(stepped('7,5', -10)).toBeNull()
   expect(stepped('', 10)).toBe('10')
   expect(stepped('abc', -10)).toBeNull()
+})
+
+it('keeps a number and its unit on one line, and nothing else', () => {
+  expect(unbroken('14 g of protein on 3 mornings, 220 kcal')).toBe('14\u00a0g of protein on 3 mornings, 220\u00a0kcal')
+  expect(unbroken('2 glasses')).toBe('2 glasses')
 })

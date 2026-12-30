@@ -1,0 +1,2437 @@
+[
+ {
+  "name": "juice",
+  "sent": {
+   "main": {
+    "about": "juice",
+    "this_week": "14 juices, one at every lunch and every dinner",
+    "step": "water, still or sparkling with a slice of lemon, at every dinner in place of the juice; the one at lunch stays",
+    "moment": "when you set the table for dinner"
+   },
+   "win": {
+    "about": "fruit and vegetables",
+    "this_week": "490 g a day",
+    "french_advice": "400 g a day",
+    "compared": "above the French advice"
+   }
+  },
+  "out": [
+   {
+    "kind": "habit",
+    "title": "Water with lemon at dinner",
+    "body": "Water, still or sparkling with a slice of lemon, replaces the juice at every dinner; the juice at lunch stays as it is.",
+    "when": "When you set the table for dinner, put a glass of water with a slice of lemon instead of juice.",
+    "why": "Your log has 14 juices this week, 4.6 litres in all. The French advice is one 200 ml glass a day at most, fruit juice included. This step leaves out about 220 g of sugar. It was the same in the 2 weeks before.",
+    "figure": {
+     "kind": "drink",
+     "family": "limit",
+     "what": "juice",
+     "instead": "water",
+     "rows": [
+      {
+       "label": "Lunch",
+       "days": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ]
+      },
+      {
+       "label": "Dinner",
+       "days": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ]
+      }
+     ],
+     "next": {
+      "label": "Dinner, next week",
+      "row": "Dinner",
+      "days": 7
+     }
+    },
+    "topic": "sugary_drinks",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "step": {
+     "topic": "sugary_drinks",
+     "metric": "drinks",
+     "expect": "7.0",
+     "unit": "drinks",
+     "days": 7,
+     "down": true,
+     "text": "water, still or sparkling with a slice of lemon, at every dinner in place of the juice; the one at lunch stays"
+    },
+    "opening": "14 juices, one at every lunch and every dinner this week."
+   },
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Fruit and vegetables are above the French advice with 490 g a day, over the 400 g recommended.",
+    "topic": "fruit_veg",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "juice again",
+  "sent": {
+   "last_step": {
+    "step": "water with dinner in place of the juice",
+    "numbers": "14 drinks, against 14 the week before",
+    "result": "not in the log yet",
+    "now": "this step is smaller"
+   },
+   "main": {
+    "about": "juice",
+    "this_week": "14 juices, one at every lunch and every dinner",
+    "step": "water, still or sparkling with a slice of lemon, on 3 dinners in place of the juice; the one at lunch stays",
+    "moment": "when you set the table for dinner"
+   },
+   "win": {
+    "about": "fruit and vegetables",
+    "this_week": "490 g a day",
+    "french_advice": "400 g a day",
+    "compared": "above the French advice"
+   }
+  },
+  "out": [
+   {
+    "kind": "habit",
+    "title": "Water with lemon on 3 dinners",
+    "body": "On 3 dinners, replace the juice with still or sparkling water and a slice of lemon. Keep the juice at lunch as usual.",
+    "when": "When you set the table for dinner, pour water with a slice of lemon.",
+    "why": "Your log has 14 juices this week, 4.6 litres in all. The French advice is one 200 ml glass a day at most, fruit juice included. This step leaves out about 90 g of sugar.",
+    "figure": {
+     "kind": "drink",
+     "family": "limit",
+     "what": "juice",
+     "instead": "water",
+     "rows": [
+      {
+       "label": "Lunch",
+       "days": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ]
+      },
+      {
+       "label": "Dinner",
+       "days": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ]
+      }
+     ],
+     "next": {
+      "label": "Dinner, next week",
+      "row": "Dinner",
+      "days": 3
+     }
+    },
+    "topic": "sugary_drinks",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "step": {
+     "topic": "sugary_drinks",
+     "metric": "drinks",
+     "expect": "3.0",
+     "unit": "drinks",
+     "days": 3,
+     "down": true,
+     "text": "water, still or sparkling with a slice of lemon, on 3 dinners in place of the juice; the one at lunch stays"
+    },
+    "opening": "Water with dinner instead of juice is not in the log yet. This step is smaller."
+   },
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Fruit and vegetables are above the French advice at 490 g a day.",
+    "topic": "fruit_veg",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "juice half",
+  "sent": {
+   "last_step": {
+    "step": "water with dinner in place of the juice",
+    "numbers": "7 drinks, against 14 the week before",
+    "result": "done",
+    "now": "the next step"
+   },
+   "main": {
+    "about": "juice",
+    "this_week": "7 juices, one at every lunch",
+    "step": "water, still or sparkling with a slice of lemon, on 3 lunches in place of the juice",
+    "moment": "when you sit down to lunch"
+   },
+   "win": {
+    "about": "fruit and vegetables",
+    "this_week": "490 g a day",
+    "french_advice": "400 g a day",
+    "compared": "above the French advice"
+   }
+  },
+  "out": [
+   {
+    "kind": "habit",
+    "title": "Water with lemon on 3 lunches",
+    "body": "Water, still or sparkling with a slice of lemon, on 3 lunches in place of the juice.",
+    "when": "When you sit down to lunch, pour water with lemon instead of juice.",
+    "why": "Your log has 7 juices this week, 2.3 litres in all. The French advice is one 200 ml glass a day at most, fruit juice included. This step leaves out about 90 g of sugar.",
+    "figure": {
+     "kind": "drink",
+     "family": "limit",
+     "what": "juice",
+     "instead": "water",
+     "rows": [
+      {
+       "label": "Lunch",
+       "days": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ]
+      }
+     ],
+     "next": {
+      "label": "Lunch, next week",
+      "row": "Lunch",
+      "days": 3
+     }
+    },
+    "topic": "sugary_drinks",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "step": {
+     "topic": "sugary_drinks",
+     "metric": "drinks",
+     "expect": "3.0",
+     "unit": "drinks",
+     "days": 3,
+     "down": true,
+     "text": "water, still or sparkling with a slice of lemon, on 3 lunches in place of the juice"
+    },
+    "opening": "Water with dinner cut drinks from 14 to 7 this week."
+   },
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Fruit and vegetables are above the French advice at 490 g a day.",
+    "topic": "fruit_veg",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "juice some",
+  "sent": {
+   "last_step": {
+    "step": "water with dinner in place of the juice",
+    "numbers": "11 drinks, against 14 the week before",
+    "result": "partly done",
+    "now": "the same step again"
+   },
+   "main": {
+    "about": "juice",
+    "this_week": "11 juices, one at every lunch",
+    "step": "water, still or sparkling with a slice of lemon, at every lunch in place of the juice; the one at dinner stays",
+    "moment": "when you sit down to lunch"
+   },
+   "win": {
+    "about": "fruit and vegetables",
+    "this_week": "490 g a day",
+    "french_advice": "400 g a day",
+    "compared": "above the French advice"
+   }
+  },
+  "out": [
+   {
+    "kind": "habit",
+    "title": "Water with lemon at every lunch",
+    "body": "Drink water, still or sparkling, with a slice of lemon at every lunch instead of juice. Keep the juice at dinner as before.",
+    "when": "When you sit down to lunch, pour water with lemon into your glass.",
+    "why": "Your log has 11 juices this week, 3.6 litres in all. The French advice is one 200 ml glass a day at most, fruit juice included. This step leaves out about 220 g of sugar.",
+    "figure": {
+     "kind": "drink",
+     "family": "limit",
+     "what": "juice",
+     "instead": "water",
+     "rows": [
+      {
+       "label": "Lunch",
+       "days": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ]
+      },
+      {
+       "label": "Dinner",
+       "days": [
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+       ]
+      }
+     ],
+     "next": {
+      "label": "Lunch, next week",
+      "row": "Lunch",
+      "days": 7
+     }
+    },
+    "topic": "sugary_drinks",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "step": {
+     "topic": "sugary_drinks",
+     "metric": "drinks",
+     "expect": "7.0",
+     "unit": "drinks",
+     "days": 7,
+     "down": true,
+     "text": "water, still or sparkling with a slice of lemon, at every lunch in place of the juice; the one at dinner stays"
+    },
+    "opening": "Water with dinner replaced juice in 11 drinks, against 14 the week before."
+   },
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Fruit and vegetables are above the French advice, at 490 g a day.",
+    "topic": "fruit_veg",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "juice gone",
+  "sent": {
+   "last_step": {
+    "step": "water with dinner in place of the juice",
+    "numbers": "0 drinks, against 14 the week before",
+    "result": "done",
+    "now": "nothing else needs changing"
+   },
+   "win": {
+    "about": "fruit and vegetables",
+    "this_week": "490 g a day",
+    "french_advice": "400 g a day",
+    "compared": "above the French advice"
+   }
+  },
+  "out": [
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Fruit and vegetables are above the French advice: 490 g a day, over 400 g a day.",
+    "topic": "fruit_veg",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "opening": "Water with dinner replaced juice: 0 drinks, against 14 the week before. Nothing else needs changing."
+   }
+  ]
+ },
+ {
+  "name": "smallest",
+  "sent": {
+   "last_step": {
+    "step": "water with dinner in place of the juice",
+    "numbers": "14 drinks, against 14 the week before",
+    "result": "not in the log yet",
+    "now": "nothing else needs changing"
+   },
+   "win": {
+    "about": "fruit and vegetables",
+    "this_week": "490 g a day",
+    "french_advice": "400 g a day",
+    "compared": "above the French advice"
+   }
+  },
+  "out": [
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Fruit and vegetables are above the French advice: 490 g a day versus 400 g.",
+    "topic": "fruit_veg",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "opening": "Water with dinner instead of juice is not in the log yet. Nothing else needs changing."
+   }
+  ]
+ },
+ {
+  "name": "cola weekend",
+  "sent": {
+   "main": {
+    "about": "sweet drink",
+    "this_week": "3 sweet drinks, all at dinner",
+    "step": "water, still or sparkling with a slice of lemon, on 1 dinner in place of the sweet drink",
+    "moment": "when you set the table for dinner"
+   },
+   "win": {
+    "about": "fruit and vegetables",
+    "this_week": "490 g a day",
+    "french_advice": "400 g a day",
+    "compared": "above the French advice"
+   }
+  },
+  "out": [
+   {
+    "kind": "habit",
+    "title": "Water with lemon on 1 dinner",
+    "body": "Water, still or sparkling with a slice of lemon, on 1 dinner in place of the sweet drink.",
+    "when": "When you set the table for dinner, put the water with lemon ready.",
+    "why": "Your log has 3 sweet drinks this week, 2.0 litres in all. The French advice is one 200 ml glass a day at most, fruit juice included. This step leaves out about 70 g of sugar. It was the same in the 2 weeks before.",
+    "figure": {
+     "kind": "drink",
+     "family": "limit",
+     "what": "sweet drink",
+     "instead": "water",
+     "rows": [
+      {
+       "label": "Dinner",
+       "days": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+       ]
+      }
+     ],
+     "next": {
+      "label": "Dinner, next week",
+      "row": "Dinner",
+      "days": 1
+     }
+    },
+    "topic": "sugary_drinks",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "step": {
+     "topic": "sugary_drinks",
+     "metric": "drinks",
+     "expect": "1.0",
+     "unit": "drinks",
+     "days": 1,
+     "down": true,
+     "text": "water, still or sparkling with a slice of lemon, on 1 dinner in place of the sweet drink"
+    },
+    "opening": "There are 3 sweet drinks, all at dinner this week."
+   },
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Fruit and vegetables are above the French advice at 490 g a day.",
+    "topic": "fruit_veg",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "ham",
+  "sent": {
+   "main": {
+    "about": "processed meat",
+    "this_week": "at 7 meals, mostly ham",
+    "step": "eggs or tuna in place of the ham, at 4 meals",
+    "moment": "when you write the shopping list"
+   },
+   "win": {
+    "about": "fruit and vegetables",
+    "this_week": "490 g a day",
+    "french_advice": "400 g a day",
+    "compared": "above the French advice"
+   }
+  },
+  "out": [
+   {
+    "kind": "habit",
+    "title": "Eggs or tuna instead of ham at 4 meals",
+    "body": "Eggs or tuna can replace ham at 4 meals. The other meals stay as they are.",
+    "when": "When you write the shopping list, add eggs or tuna instead of ham.",
+    "why": "Your log has 420 g of processed meat this week. The French advice is 150 g at most. It was the same in the 2 weeks before.",
+    "figure": {
+     "kind": "food",
+     "family": "limit",
+     "what": "ham",
+     "instead": "eggs",
+     "rows": [
+      {
+       "label": "This week",
+       "days": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    "topic": "processed_meat",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "step": {
+     "topic": "processed_meat",
+     "metric": "processed_meat",
+     "expect": "240.0",
+     "unit": "g",
+     "days": 4,
+     "down": true,
+     "text": "eggs or tuna in place of the ham, at 4 meals"
+    },
+    "opening": "Processed meat appears at 7 meals, mostly ham."
+   },
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Fruit and vegetables are above the French advice, at 490 g a day.",
+    "topic": "fruit_veg",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "beef",
+  "sent": {
+   "main": {
+    "about": "red meat",
+    "this_week": "at 7 meals, mostly beef",
+    "step": "lentils or fish in place of the beef, at 4 meals",
+    "moment": "when you write the shopping list"
+   },
+   "win": {
+    "about": "fruit and vegetables",
+    "this_week": "490 g a day",
+    "french_advice": "400 g a day",
+    "compared": "above the French advice"
+   }
+  },
+  "out": [
+   {
+    "kind": "habit",
+    "title": "Lentils or fish instead of beef at 4 meals",
+    "body": "At 4 meals, choose lentils or fish instead of beef. Keep the other meals as they are.",
+    "when": "When you write the shopping list, add lentils or fish to replace some beef.",
+    "why": "Your log has 1050 g of red meat this week. The French advice is 500 g at most. It was the same in the 2 weeks before.",
+    "figure": {
+     "kind": "food",
+     "family": "limit",
+     "what": "beef",
+     "instead": "lentils",
+     "rows": [
+      {
+       "label": "This week",
+       "days": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    "topic": "red_meat",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "step": {
+     "topic": "red_meat",
+     "metric": "red_meat",
+     "expect": "600.0",
+     "unit": "g",
+     "days": 4,
+     "down": true,
+     "text": "lentils or fish in place of the beef, at 4 meals"
+    },
+    "opening": "Red meat appears at 7 meals this week, mostly beef."
+   },
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Fruit and vegetables are at 490 g a day, above the French advice of 400 g.",
+    "topic": "fruit_veg",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "no nuts",
+  "sent": {
+   "main": {
+    "about": "unsalted nuts",
+    "this_week": "no day with unsalted nuts",
+    "step": "a small handful of walnuts, almonds or hazelnuts on 3 more days",
+    "moment": "when the afternoon break comes"
+   },
+   "win": {
+    "about": "fruit and vegetables",
+    "this_week": "490 g a day",
+    "french_advice": "400 g a day",
+    "compared": "above the French advice"
+   }
+  },
+  "out": [
+   {
+    "kind": "habit",
+    "title": "Add nuts on 3 more afternoons",
+    "body": "A small handful of walnuts, almonds or hazelnuts on 3 more days.",
+    "when": "When the afternoon break comes, take a small handful of nuts.",
+    "why": "Your log has no day with unsalted nuts. The French advice is a small handful every day. It was the same in the 2 weeks before.",
+    "figure": {
+     "kind": "food",
+     "family": "seed",
+     "what": "unsalted nuts",
+     "rows": [
+      {
+       "label": "This week",
+       "days": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     ],
+     "next": {
+      "label": "Next week",
+      "days": 3
+     }
+    },
+    "topic": "nuts",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "step": {
+     "topic": "nuts",
+     "metric": "nuts",
+     "expect": "3.0",
+     "unit": "days",
+     "days": 3,
+     "down": false,
+     "text": "a small handful of walnuts, almonds or hazelnuts on 3 more days"
+    },
+    "opening": "No day with unsalted nuts this week."
+   },
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Fruit and vegetables are above the French advice at 490 g a day.",
+    "topic": "fruit_veg",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "baguette",
+  "sent": {
+   "main": {
+    "about": "wholegrain bread, pasta or rice",
+    "this_week": "no day with wholegrain bread, pasta or rice",
+    "step": "wholemeal bread, wholegrain pasta or brown rice on 3 more days, in place of the bread",
+    "moment": "when you write the shopping list"
+   },
+   "win": {
+    "about": "fruit and vegetables",
+    "this_week": "490 g a day",
+    "french_advice": "400 g a day",
+    "compared": "above the French advice"
+   }
+  },
+  "out": [
+   {
+    "kind": "habit",
+    "title": "Add wholegrain foods on 3 more days",
+    "body": "Choose wholemeal bread, wholegrain pasta or brown rice on 3 more days instead of white bread. Keep the other days as they are.",
+    "when": "When you write the shopping list, add wholegrain bread, pasta or rice to it.",
+    "why": "Your log has no day with wholegrain bread, pasta or rice. The French advice is some every day. It was the same in the 2 weeks before.",
+    "figure": {
+     "kind": "food",
+     "family": "seed",
+     "what": "wholegrain bread, pasta or rice",
+     "rows": [
+      {
+       "label": "This week",
+       "days": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     ],
+     "next": {
+      "label": "Next week",
+      "days": 3
+     }
+    },
+    "topic": "wholegrain",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "step": {
+     "topic": "wholegrain",
+     "metric": "wholegrain",
+     "expect": "3.0",
+     "unit": "days",
+     "days": 3,
+     "down": false,
+     "text": "wholemeal bread, wholegrain pasta or brown rice on 3 more days, in place of the bread"
+    },
+    "opening": "No day includes wholegrain bread, pasta or rice this week."
+   },
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Fruit and vegetables are above the French advice, at 490 g a day.",
+    "topic": "fruit_veg",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "no veg",
+  "sent": {
+   "main": {
+    "about": "fruit and vegetables",
+    "this_week": "150 g a day, the least at dinner",
+    "step": "a fruit (apple) to finish dinner, on 4 days",
+    "moment": "when you clear the plates after dinner"
+   },
+   "win": {
+    "about": "lentils, chickpeas and beans",
+    "this_week": "7 meals",
+    "french_advice": "2 meals a week",
+    "compared": "above the French advice"
+   }
+  },
+  "out": [
+   {
+    "kind": "habit",
+    "title": "Add an apple after dinner on 4 days",
+    "body": "Add a fruit, like an apple, to finish dinner on 4 days. The other days stay as they are.",
+    "when": "When you clear the plates after dinner, put the apple on the table for dessert.",
+    "why": "Your log has 150 g of fruit and vegetables a day. The French advice is 5 portions of 80 g, 400 g in all. It was the same in the 2 weeks before.",
+    "figure": {
+     "kind": "meals",
+     "family": "veg",
+     "what": "fruit and vegetables",
+     "unit": "g",
+     "rows": [
+      {
+       "label": "Breakfast",
+       "value": "0"
+      },
+      {
+       "label": "Lunch",
+       "value": "0"
+      },
+      {
+       "label": "Dinner",
+       "value": "0"
+      }
+     ],
+     "grows": "Dinner"
+    },
+    "topic": "fruit_veg",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "step": {
+     "topic": "fruit_veg",
+     "metric": "fruit_veg",
+     "expect": "74.3",
+     "unit": "g a day",
+     "days": 4,
+     "down": false,
+     "text": "a fruit (apple) to finish dinner, on 4 days"
+    },
+    "opening": "Fruit and vegetables are at 150 g a day, the least at dinner."
+   },
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Lentils, chickpeas and beans are at 7 meals this week, above the French advice of 2 meals a week.",
+    "topic": "pulses",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "no fish",
+  "sent": {
+   "main": {
+    "about": "fish",
+    "this_week": "no meal with fish",
+    "step": "salmon, sardines or mackerel, tinned is fine, at 1 more meal",
+    "moment": "when you write the shopping list"
+   },
+   "win": {
+    "about": "fruit and vegetables",
+    "this_week": "490 g a day",
+    "french_advice": "400 g a day",
+    "compared": "above the French advice"
+   }
+  },
+  "out": [
+   {
+    "kind": "habit",
+    "title": "Add fish at one meal",
+    "body": "Add salmon, sardines or mackerel, tinned is fine, at one more meal.",
+    "when": "When you write the shopping list, include salmon, sardines or mackerel.",
+    "why": "Your log has no meal with fish. The French advice is 2 meals a week, one of them an oily fish. It was the same in the 2 weeks before.",
+    "figure": {
+     "kind": "food",
+     "family": "fish",
+     "what": "fish",
+     "rows": [
+      {
+       "label": "This week",
+       "days": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     ],
+     "next": {
+      "label": "Next week",
+      "days": 1
+     }
+    },
+    "topic": "fish",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "step": {
+     "topic": "fish",
+     "metric": "fish",
+     "expect": "1.0",
+     "unit": "meals",
+     "days": 1,
+     "down": false,
+     "text": "salmon, sardines or mackerel, tinned is fine, at 1 more meal"
+    },
+    "opening": "No meal with fish this week, a chance to add some back in."
+   },
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Fruit and vegetables are at 490 g a day, above the French advice of 400 g.",
+    "topic": "fruit_veg",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "no pulses",
+  "sent": {
+   "main": {
+    "about": "lentils, chickpeas and beans",
+    "this_week": "no meal with lentils, chickpeas and beans",
+    "step": "lentils, chickpeas or white beans at 1 more meal",
+    "moment": "when you write the shopping list"
+   },
+   "win": {
+    "about": "fruit and vegetables",
+    "this_week": "490 g a day",
+    "french_advice": "400 g a day",
+    "compared": "above the French advice"
+   }
+  },
+  "out": [
+   {
+    "kind": "habit",
+    "title": "Add lentils, chickpeas or beans to meals",
+    "body": "Add lentils, chickpeas or white beans at 1 more meal. Keep the rest of your meals as usual.",
+    "when": "When you write the shopping list, include lentils, chickpeas or white beans.",
+    "why": "Your log has no meal with lentils, chickpeas and beans. The French advice is 2 meals a week. It was the same in the 2 weeks before.",
+    "figure": {
+     "kind": "food",
+     "family": "seed",
+     "what": "lentils, chickpeas and beans",
+     "rows": [
+      {
+       "label": "This week",
+       "days": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     ],
+     "next": {
+      "label": "Next week",
+      "days": 1
+     }
+    },
+    "topic": "pulses",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "step": {
+     "topic": "pulses",
+     "metric": "pulses",
+     "expect": "1.0",
+     "unit": "meals",
+     "days": 1,
+     "down": false,
+     "text": "lentils, chickpeas or white beans at 1 more meal"
+    },
+    "opening": "No meal with lentils, chickpeas or beans this week."
+   },
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Fruit and vegetables are above the French advice: 490 g a day instead of 400 g.",
+    "topic": "fruit_veg",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "salty",
+  "sent": {
+   "main": {
+    "about": "salt",
+    "this_week": "soup brings the most salt, on 7 occasions",
+    "step": "half the usual amount of soup, 4 times",
+    "moment": "when you set the table for dinner"
+   },
+   "second": {
+    "about": "energy",
+    "this_week": "pasta brings the most energy, on 14 occasions",
+    "step": "half the usual amount of pasta, 4 times",
+    "moment": "when you sit down to lunch"
+   },
+   "win": {
+    "about": "fruit and vegetables",
+    "this_week": "490 g a day",
+    "french_advice": "400 g a day",
+    "compared": "above the French advice"
+   }
+  },
+  "out": [
+   {
+    "kind": "habit",
+    "title": "Half the soup amount 4 times",
+    "body": "Have half the usual amount of soup on 4 occasions. Keep the other meals as they are.",
+    "when": "When you set the table for dinner, serve a smaller portion of soup.",
+    "why": "Your salt went over 5 g on 7 days, up to 9.0 g. The reference is 5 g a day at most. Among the foods that can change, the most comes from soup. It was the same in the 2 weeks before.",
+    "figure": null,
+    "topic": "salt",
+    "fact_ids": [
+     "F3"
+    ],
+    "swap_ids": [],
+    "sources": [],
+    "step": {
+     "topic": "salt",
+     "metric": "food:Soup, instant",
+     "expect": "1200.0",
+     "unit": "g",
+     "days": 4,
+     "down": true,
+     "text": "half the usual amount of soup, 4 times"
+    },
+    "opening": "Soup brings the most salt, on 7 occasions this week."
+   },
+   {
+    "kind": "habit",
+    "title": "Half the pasta amount 4 times",
+    "body": "Eat half the usual amount of pasta on 4 occasions. Other meals stay the same.",
+    "when": null,
+    "why": "Your energy is at 2447 kcal a day. Your target is 2000 kcal. Among the foods that can change, the most comes from pasta.",
+    "figure": null,
+    "topic": "energy",
+    "fact_ids": [
+     "F1"
+    ],
+    "swap_ids": [],
+    "sources": [],
+    "step": {
+     "topic": "energy",
+     "metric": "food:Pasta, cooked",
+     "expect": "400.0",
+     "unit": "g",
+     "days": 4,
+     "down": true,
+     "text": "half the usual amount of pasta, 4 times"
+    }
+   },
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Fruit and vegetables are above the French advice at 490 g a day.",
+    "topic": "fruit_veg",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "cheese lose",
+  "sent": {
+   "main": {
+    "about": "energy",
+    "this_week": "biscuits brings the most energy, on 7 occasions",
+    "step": "half the usual amount of biscuits, 4 times",
+    "moment": "when the afternoon break comes"
+   },
+   "win": {
+    "about": "fruit and vegetables",
+    "this_week": "490 g a day",
+    "french_advice": "400 g a day",
+    "compared": "above the French advice"
+   }
+  },
+  "out": [
+   {
+    "kind": "habit",
+    "title": "Half the biscuits at afternoon breaks",
+    "body": "Half the usual amount of biscuits, 4 times.",
+    "when": "When the afternoon break comes, take half the usual amount of biscuits.",
+    "why": "Your energy is at 2853 kcal a day. Your target is 2000 kcal. Among the foods that can change, the most comes from biscuits. It was the same in the 2 weeks before.",
+    "figure": null,
+    "topic": "energy",
+    "fact_ids": [
+     "F1"
+    ],
+    "swap_ids": [],
+    "sources": [],
+    "step": {
+     "topic": "energy",
+     "metric": "food:Biscuits, chocolate",
+     "expect": "240.0",
+     "unit": "g",
+     "days": 4,
+     "down": true,
+     "text": "half the usual amount of biscuits, 4 times"
+    },
+    "opening": "Biscuits bring the most energy, on 7 occasions this week."
+   },
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Fruit and vegetables are above the French advice, with 490 g a day.",
+    "topic": "fruit_veg",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "gain",
+  "sent": {
+   "main": {
+    "about": "energy",
+    "this_week": "the days are a little light on energy",
+    "step": "an afternoon snack, a handful of walnuts and a banana, on 4 days",
+    "brings": "about 300 kcal each time",
+    "moment": "when the afternoon break comes"
+   },
+   "win": {
+    "about": "fruit and vegetables",
+    "this_week": "490 g a day",
+    "french_advice": "400 g a day",
+    "compared": "above the French advice"
+   }
+  },
+  "out": [
+   {
+    "kind": "habit",
+    "title": "Add an afternoon snack on 4 days",
+    "body": "An afternoon snack, a handful of walnuts and a banana, on 4 days brings about 300 kcal each time.",
+    "when": "When the afternoon break comes, have the walnuts and banana ready.",
+    "why": "Energy is at 2014 kcal a day, and your target is 3200 kcal. It was the same in the 2 weeks before.",
+    "figure": null,
+    "topic": "energy",
+    "fact_ids": [
+     "F1"
+    ],
+    "swap_ids": [],
+    "sources": [],
+    "step": {
+     "topic": "energy",
+     "metric": "energy_kcal",
+     "expect": "171.4",
+     "unit": "kcal a day",
+     "days": 4,
+     "down": false,
+     "text": "an afternoon snack, a handful of walnuts and a banana, on 4 days"
+    },
+    "opening": "The days are a little light on energy this week."
+   },
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Fruit and vegetables are above the French advice at 490 g a day.",
+    "topic": "fruit_veg",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "low protein",
+  "sent": {
+   "main": {
+    "about": "protein",
+    "this_week": "breakfast brings the least protein of the day",
+    "step": "2 eggs at breakfast, on 3 more mornings",
+    "brings": "14 g of protein each time",
+    "moment": "when you lay out breakfast",
+    "already_logged": "already on 2 mornings this week, so an easy one to repeat"
+   },
+   "win": {
+    "about": "fruit and vegetables",
+    "this_week": "447 g a day",
+    "french_advice": "400 g a day",
+    "compared": "above the French advice"
+   }
+  },
+  "out": [
+   {
+    "kind": "habit",
+    "title": "Add eggs to breakfast on 3 mornings",
+    "body": "2 eggs at breakfast, on 3 more mornings, bring 14 g of protein each time. You already have them on 2 mornings this week, so it's an easy one to repeat.",
+    "when": "When you lay out breakfast, put the eggs on the table.",
+    "why": "Protein is at 101 g a day, and your target is 150 g. Breakfast brings 4 g of it. It was the same in the 2 weeks before.",
+    "figure": {
+     "kind": "meals",
+     "family": "rest",
+     "what": "protein",
+     "unit": "g",
+     "rows": [
+      {
+       "label": "Breakfast",
+       "value": "4"
+      },
+      {
+       "label": "Lunch",
+       "value": "55"
+      },
+      {
+       "label": "Dinner",
+       "value": "38"
+      }
+     ],
+     "grows": "Breakfast"
+    },
+    "topic": "protein",
+    "fact_ids": [
+     "F2"
+    ],
+    "swap_ids": [],
+    "sources": [],
+    "step": {
+     "topic": "protein",
+     "metric": "protein",
+     "expect": "6.0",
+     "unit": "g a day",
+     "days": 3,
+     "down": false,
+     "text": "2 eggs at breakfast, on 3 more mornings"
+    },
+    "opening": "Breakfast brings the least protein of the day."
+   },
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Fruit and vegetables are above the French advice with 447 g a day.",
+    "topic": "fruit_veg",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "good week",
+  "sent": {
+   "win": {
+    "about": "fruit and vegetables",
+    "this_week": "490 g a day",
+    "french_advice": "400 g a day",
+    "compared": "above the French advice"
+   }
+  },
+  "out": [
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Fruit and vegetables are above the French advice: 490 g a day, over the 400 g a day recommended.",
+    "topic": "fruit_veg",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "opening": "A calm week: nothing here needs changing."
+   }
+  ]
+ },
+ {
+  "name": "3 days",
+  "sent": {
+   "main": {
+    "about": "juice",
+    "this_week": "6 juices, 3 at lunch and 3 at dinner",
+    "step": "water, still or sparkling with a slice of lemon, on 2 dinners in place of the juice; the one at lunch stays",
+    "moment": "when you set the table for dinner"
+   },
+   "win": {
+    "about": "fruit and vegetables",
+    "this_week": "490 g a day",
+    "french_advice": "400 g a day",
+    "compared": "above the French advice"
+   }
+  },
+  "out": [
+   {
+    "kind": "habit",
+    "title": "Water with lemon on 2 dinners",
+    "body": "Water, still or sparkling with a slice of lemon, on 2 dinners in place of the juice; the one at lunch stays.",
+    "when": "When you set the table for dinner, put the water with lemon on it.",
+    "why": "Your log has 6 juices this week, 2.0 litres in all. The French advice is one 200 ml glass a day at most, fruit juice included. This step leaves out about 60 g of sugar. It was the same in the 2 weeks before.",
+    "figure": {
+     "kind": "drink",
+     "family": "limit",
+     "what": "juice",
+     "instead": "water",
+     "rows": [
+      {
+       "label": "Lunch",
+       "days": [
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "label": "Dinner",
+       "days": [
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     ],
+     "next": {
+      "label": "Dinner, next week",
+      "row": "Dinner",
+      "days": 2
+     }
+    },
+    "topic": "sugary_drinks",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "step": {
+     "topic": "sugary_drinks",
+     "metric": "drinks",
+     "expect": "2.0",
+     "unit": "drinks",
+     "days": 2,
+     "down": true,
+     "text": "water, still or sparkling with a slice of lemon, on 2 dinners in place of the juice; the one at lunch stays"
+    },
+    "opening": "There are 6 juices this week, 3 at lunch and 3 at dinner."
+   },
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Fruit and vegetables are above the French advice with 490 g a day.",
+    "topic": "fruit_veg",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "W43",
+  "sent": {
+   "main": {
+    "about": "juice or sweet drink",
+    "this_week": "12 juices and sweet drinks, one at every lunch and every dinner",
+    "step": "water, still or sparkling with a slice of lemon, at every dinner in place of the juice or sweet drink; the one at lunch stays",
+    "moment": "when you set the table for dinner"
+   },
+   "second": {
+    "about": "lentils, chickpeas and beans",
+    "this_week": "no meal with lentils, chickpeas and beans in the 6 days logged in full",
+    "step": "lentils, chickpeas or white beans at 1 more meal",
+    "moment": "when you write the shopping list"
+   },
+   "win": {
+    "about": "fish",
+    "this_week": "3 meals",
+    "french_advice": "2 meals a week",
+    "compared": "above the French advice",
+    "last_week": "1 meal"
+   }
+  },
+  "out": [
+   {
+    "kind": "habit",
+    "title": "Water with lemon at dinner",
+    "body": "At every dinner, have water, still or sparkling, with a slice of lemon instead of the juice or sweet drink. Keep the juice or sweet drink at lunch as it is.",
+    "when": "When you set the table for dinner, put the water with lemon on the table.",
+    "why": "Your log has 12 juices and sweet drinks this week, 4.0 litres in all. The French advice is one 200 ml glass a day at most, fruit juice included. This step leaves out about 190 g of sugar.",
+    "figure": {
+     "kind": "drink",
+     "family": "limit",
+     "what": "juice or sweet drink",
+     "instead": "water",
+     "rows": [
+      {
+       "label": "Lunch",
+       "days": [
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1
+       ]
+      },
+      {
+       "label": "Dinner",
+       "days": [
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1
+       ]
+      }
+     ],
+     "next": {
+      "label": "Dinner, next week",
+      "row": "Dinner",
+      "days": 6
+     }
+    },
+    "topic": "sugary_drinks",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "step": {
+     "topic": "sugary_drinks",
+     "metric": "drinks",
+     "expect": "6.0",
+     "unit": "drinks",
+     "days": 6,
+     "down": true,
+     "text": "water, still or sparkling with a slice of lemon, at every dinner in place of the juice or sweet drink; the one at lunch stays"
+    },
+    "opening": "There are 12 juices and sweet drinks, one at every lunch and dinner."
+   },
+   {
+    "kind": "habit",
+    "title": "Add lentils, chickpeas or beans",
+    "body": "Add lentils, chickpeas or white beans at one more meal. This can be planned when you write the shopping list.",
+    "when": null,
+    "why": "Your log has no meal with lentils, chickpeas and beans in the 6 days logged in full. The French advice is 2 meals a week.",
+    "figure": {
+     "kind": "food",
+     "family": "seed",
+     "what": "lentils, chickpeas and beans",
+     "rows": [
+      {
+       "label": "This week",
+       "days": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     ],
+     "next": {
+      "label": "Next week",
+      "days": 1
+     }
+    },
+    "topic": "pulses",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "step": {
+     "topic": "pulses",
+     "metric": "pulses",
+     "expect": "1.0",
+     "unit": "meals",
+     "days": 1,
+     "down": false,
+     "text": "lentils, chickpeas or white beans at 1 more meal"
+    }
+   },
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Fish is above the French advice with 3 meals this week, up from 1 last week.",
+    "topic": "fish",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "W45",
+  "sent": {
+   "main": {
+    "about": "juice or sweet drink",
+    "this_week": "14 juices and sweet drinks, one at every lunch and every dinner",
+    "step": "water, still or sparkling with a slice of lemon, at every dinner in place of the juice or sweet drink; the one at lunch stays",
+    "moment": "when you set the table for dinner"
+   },
+   "second": {
+    "about": "protein",
+    "this_week": "breakfast brings the least protein of the day",
+    "step": "2 eggs at breakfast, on 3 more mornings",
+    "brings": "14 g of protein each time",
+    "moment": "when you lay out breakfast",
+    "already_logged": "already on 1 morning this week, so an easy one to repeat"
+   },
+   "win": {
+    "about": "fruit and vegetables",
+    "trend": "up two weeks in a row: 133 g, then 169 g, now 412 g a day"
+   }
+  },
+  "out": [
+   {
+    "kind": "habit",
+    "title": "Water with lemon at dinner",
+    "body": "At every dinner, replace the juice or sweet drink with still or sparkling water and a slice of lemon. Keep the juice at lunch as it is.",
+    "when": "When you set the table for dinner, put the water with lemon on the table.",
+    "why": "Your log has 14 juices and sweet drinks this week, 4.6 litres in all. The French advice is one 200 ml glass a day at most, fruit juice included. This step leaves out about 220 g of sugar. It was the same in the 2 weeks before.",
+    "figure": {
+     "kind": "drink",
+     "family": "limit",
+     "what": "juice or sweet drink",
+     "instead": "water",
+     "rows": [
+      {
+       "label": "Lunch",
+       "days": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ]
+      },
+      {
+       "label": "Dinner",
+       "days": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ]
+      }
+     ],
+     "next": {
+      "label": "Dinner, next week",
+      "row": "Dinner",
+      "days": 7
+     }
+    },
+    "topic": "sugary_drinks",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "step": {
+     "topic": "sugary_drinks",
+     "metric": "drinks",
+     "expect": "7.0",
+     "unit": "drinks",
+     "days": 7,
+     "down": true,
+     "text": "water, still or sparkling with a slice of lemon, at every dinner in place of the juice or sweet drink; the one at lunch stays"
+    },
+    "opening": "There are 14 juices and sweet drinks, one at every lunch and dinner this week."
+   },
+   {
+    "kind": "habit",
+    "title": "Add eggs to breakfast",
+    "body": "Have 2 eggs at breakfast on 3 more mornings. This adds 14 g of protein each time. Eggs are already on 1 morning this week, so an easy one to repeat.",
+    "when": null,
+    "why": "Protein is at 76 g a day, and your target is 146 g. Breakfast brings 18 g of it.",
+    "figure": {
+     "kind": "meals",
+     "family": "rest",
+     "what": "protein",
+     "unit": "g",
+     "rows": [
+      {
+       "label": "Breakfast",
+       "value": "18"
+      },
+      {
+       "label": "Lunch",
+       "value": "21"
+      },
+      {
+       "label": "Dinner",
+       "value": "31"
+      }
+     ],
+     "grows": "Breakfast"
+    },
+    "topic": "protein",
+    "fact_ids": [
+     "F2"
+    ],
+    "swap_ids": [],
+    "sources": [],
+    "step": {
+     "topic": "protein",
+     "metric": "protein",
+     "expect": "6.0",
+     "unit": "g a day",
+     "days": 3,
+     "down": false,
+     "text": "2 eggs at breakfast, on 3 more mornings"
+    }
+   },
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Fruit and vegetables are up 2 weeks in a row: 133 g, then 169 g, now 412 g a day.",
+    "topic": "fruit_veg",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "W49",
+  "sent": {
+   "main": {
+    "about": "juice or sweet drink",
+    "this_week": "14 juices and sweet drinks, one at every lunch and every dinner",
+    "step": "water, still or sparkling with a slice of lemon, at every dinner in place of the juice or sweet drink; the one at lunch stays",
+    "moment": "when you set the table for dinner"
+   },
+   "second": {
+    "about": "protein",
+    "this_week": "breakfast brings the least protein of the day",
+    "step": "2 eggs at breakfast, on 3 more mornings",
+    "brings": "14 g of protein each time",
+    "moment": "when you lay out breakfast",
+    "already_logged": "already on 2 mornings this week, so an easy one to repeat"
+   },
+   "win": {
+    "about": "fruit and vegetables",
+    "this_week": "595 g a day",
+    "french_advice": "400 g a day",
+    "compared": "above the French advice",
+    "last_week": "390 g a day"
+   }
+  },
+  "out": [
+   {
+    "kind": "habit",
+    "title": "Water with lemon at dinner",
+    "body": "Drink water, still or sparkling, with a slice of lemon at every dinner instead of juice or sweet drinks. Keep the juice at lunch as it is.",
+    "when": "When you set the table for dinner, put the water with lemon on the table.",
+    "why": "Your log has 14 juices and sweet drinks this week, 4.6 litres in all. The French advice is one 200 ml glass a day at most, fruit juice included. This step leaves out about 220 g of sugar. It was the same in the 2 weeks before.",
+    "figure": {
+     "kind": "drink",
+     "family": "limit",
+     "what": "juice or sweet drink",
+     "instead": "water",
+     "rows": [
+      {
+       "label": "Lunch",
+       "days": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ]
+      },
+      {
+       "label": "Dinner",
+       "days": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ]
+      }
+     ],
+     "next": {
+      "label": "Dinner, next week",
+      "row": "Dinner",
+      "days": 7
+     }
+    },
+    "topic": "sugary_drinks",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "step": {
+     "topic": "sugary_drinks",
+     "metric": "drinks",
+     "expect": "7.0",
+     "unit": "drinks",
+     "days": 7,
+     "down": true,
+     "text": "water, still or sparkling with a slice of lemon, at every dinner in place of the juice or sweet drink; the one at lunch stays"
+    },
+    "opening": "There are 14 juices and sweet drinks this week, one at every lunch and dinner."
+   },
+   {
+    "kind": "habit",
+    "title": "Add eggs to breakfast",
+    "body": "Have 2 eggs at breakfast on 3 more mornings. You already have them on 2 mornings this week, so this is easy to add.",
+    "when": null,
+    "why": "Protein is at 77 g a day, and your target is 145 g. Breakfast brings 19 g of it.",
+    "figure": {
+     "kind": "meals",
+     "family": "rest",
+     "what": "protein",
+     "unit": "g",
+     "rows": [
+      {
+       "label": "Breakfast",
+       "value": "19"
+      },
+      {
+       "label": "Lunch",
+       "value": "20"
+      },
+      {
+       "label": "Dinner",
+       "value": "32"
+      }
+     ],
+     "grows": "Breakfast"
+    },
+    "topic": "protein",
+    "fact_ids": [
+     "F2"
+    ],
+    "swap_ids": [],
+    "sources": [],
+    "step": {
+     "topic": "protein",
+     "metric": "protein",
+     "expect": "6.0",
+     "unit": "g a day",
+     "days": 3,
+     "down": false,
+     "text": "2 eggs at breakfast, on 3 more mornings"
+    }
+   },
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Fruit and vegetables are above the French advice: 595 g a day, up from 390 g last week.",
+    "topic": "fruit_veg",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "W50",
+  "sent": {
+   "main": {
+    "about": "juice or sweet drink",
+    "this_week": "14 juices and sweet drinks, one at every lunch and every dinner",
+    "step": "water, still or sparkling with a slice of lemon, at every dinner in place of the juice or sweet drink; the one at lunch stays",
+    "moment": "when you set the table for dinner"
+   },
+   "second": {
+    "about": "fish",
+    "this_week": "3 meals with fish in the 6 days logged in full, none of them an oily fish",
+    "step": "salmon, sardines or mackerel, tinned is fine, at 1 more meal",
+    "moment": "when you write the shopping list"
+   },
+   "win": {
+    "about": "fruit and vegetables",
+    "this_week": "422 g a day",
+    "french_advice": "400 g a day",
+    "compared": "above the French advice"
+   }
+  },
+  "out": [
+   {
+    "kind": "habit",
+    "title": "Water with lemon at dinner",
+    "body": "Drink water, still or sparkling, with a slice of lemon at every dinner instead of juice or sweet drinks. Keep the juice or sweet drink at lunch as usual.",
+    "when": "When you set the table for dinner, put the water with lemon on the table.",
+    "why": "Your log has 14 juices and sweet drinks this week, 4.6 litres in all. The French advice is one 200 ml glass a day at most, fruit juice included. This step leaves out about 220 g of sugar. It was the same in the 2 weeks before.",
+    "figure": {
+     "kind": "drink",
+     "family": "limit",
+     "what": "juice or sweet drink",
+     "instead": "water",
+     "rows": [
+      {
+       "label": "Lunch",
+       "days": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ]
+      },
+      {
+       "label": "Dinner",
+       "days": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ]
+      }
+     ],
+     "next": {
+      "label": "Dinner, next week",
+      "row": "Dinner",
+      "days": 7
+     }
+    },
+    "topic": "sugary_drinks",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "step": {
+     "topic": "sugary_drinks",
+     "metric": "drinks",
+     "expect": "7.0",
+     "unit": "drinks",
+     "days": 7,
+     "down": true,
+     "text": "water, still or sparkling with a slice of lemon, at every dinner in place of the juice or sweet drink; the one at lunch stays"
+    },
+    "opening": "There are 14 juices and sweet drinks, one at every lunch and dinner."
+   },
+   {
+    "kind": "habit",
+    "title": "Add oily fish once more",
+    "body": "Include salmon, sardines, or mackerel, tinned is fine, at one more meal.",
+    "when": null,
+    "why": "Your log has 3 meals with fish in the 6 days logged in full, and none is an oily fish. The French advice is 2 meals a week, one of them an oily fish.",
+    "figure": {
+     "kind": "food",
+     "family": "fish",
+     "what": "fish",
+     "rows": [
+      {
+       "label": "This week",
+       "days": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0
+       ]
+      }
+     ],
+     "next": {
+      "label": "Next week",
+      "days": 3
+     }
+    },
+    "topic": "fish",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "step": {
+     "topic": "fish",
+     "metric": "oily_fish",
+     "expect": "1.0",
+     "unit": "meals",
+     "days": 1,
+     "down": false,
+     "text": "salmon, sardines or mackerel, tinned is fine, at 1 more meal"
+    }
+   },
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Fruit and vegetables are above the French advice with 422 g a day.",
+    "topic": "fruit_veg",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "W51",
+  "sent": {
+   "main": {
+    "about": "juice or sweet drink",
+    "this_week": "14 juices and sweet drinks, one at every lunch and every dinner",
+    "step": "water, still or sparkling with a slice of lemon, at every dinner in place of the juice or sweet drink; the one at lunch stays",
+    "moment": "when you set the table for dinner"
+   },
+   "second": {
+    "about": "fish",
+    "this_week": "4 meals with fish in the 6 days logged in full, none of them an oily fish",
+    "step": "salmon, sardines or mackerel, tinned is fine, at 1 more meal",
+    "moment": "when you write the shopping list"
+   },
+   "win": {
+    "about": "protein",
+    "trend": "up two weeks in a row: 76 g, then 83 g, now 94 g a day"
+   }
+  },
+  "out": [
+   {
+    "kind": "habit",
+    "title": "Water with lemon at dinner",
+    "body": "Have water, still or sparkling, with a slice of lemon at every dinner instead of the juice or sweet drink. Keep the juice or sweet drink at lunch as usual.",
+    "when": "When you set the table for dinner, put the water with lemon on the table instead of the juice or sweet drink.",
+    "why": "Your log has 14 juices and sweet drinks this week, 4.6 litres in all. The French advice is one 200 ml glass a day at most, fruit juice included. This step leaves out about 230 g of sugar. It was the same in the 2 weeks before.",
+    "figure": {
+     "kind": "drink",
+     "family": "limit",
+     "what": "juice or sweet drink",
+     "instead": "water",
+     "rows": [
+      {
+       "label": "Lunch",
+       "days": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ]
+      },
+      {
+       "label": "Dinner",
+       "days": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ]
+      }
+     ],
+     "next": {
+      "label": "Dinner, next week",
+      "row": "Dinner",
+      "days": 7
+     }
+    },
+    "topic": "sugary_drinks",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "step": {
+     "topic": "sugary_drinks",
+     "metric": "drinks",
+     "expect": "7.0",
+     "unit": "drinks",
+     "days": 7,
+     "down": true,
+     "text": "water, still or sparkling with a slice of lemon, at every dinner in place of the juice or sweet drink; the one at lunch stays"
+    },
+    "opening": "There are 14 juices and sweet drinks, one at every lunch and dinner."
+   },
+   {
+    "kind": "habit",
+    "title": "Add oily fish once more",
+    "body": "Include salmon, sardines, or mackerel, tinned is fine, at one more meal.",
+    "when": null,
+    "why": "Your log has 4 meals with fish in the 6 days logged in full, and none is an oily fish. The French advice is 2 meals a week, one of them an oily fish.",
+    "figure": {
+     "kind": "food",
+     "family": "fish",
+     "what": "fish",
+     "rows": [
+      {
+       "label": "This week",
+       "days": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+       ]
+      }
+     ],
+     "next": {
+      "label": "Next week",
+      "days": 4
+     }
+    },
+    "topic": "fish",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "step": {
+     "topic": "fish",
+     "metric": "oily_fish",
+     "expect": "1.0",
+     "unit": "meals",
+     "days": 1,
+     "down": false,
+     "text": "salmon, sardines or mackerel, tinned is fine, at 1 more meal"
+    }
+   },
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Protein is up 2 weeks in a row: 76 g, then 83 g, now 94 g a day.",
+    "topic": "protein",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": []
+   }
+  ]
+ },
+ {
+  "name": "W52",
+  "sent": {
+   "main": {
+    "about": "juice or sweet drink",
+    "this_week": "14 juices and sweet drinks, one at every lunch and every dinner",
+    "step": "water, still or sparkling with a slice of lemon, at every dinner in place of the juice or sweet drink; the one at lunch stays",
+    "moment": "when you set the table for dinner"
+   },
+   "second": {
+    "about": "protein",
+    "this_week": "breakfast brings the least protein of the day",
+    "step": "2 eggs at breakfast, on 3 more mornings",
+    "brings": "14 g of protein each time",
+    "moment": "when you lay out breakfast",
+    "already_logged": "already on 2 mornings this week, so an easy one to repeat"
+   },
+   "win": {
+    "about": "protein",
+    "trend": "up two weeks in a row: 83 g, then 94 g, now 102 g a day"
+   }
+  },
+  "out": [
+   {
+    "kind": "habit",
+    "title": "Water with lemon at dinner",
+    "body": "At every dinner, replace the juice or sweet drink with still or sparkling water and a slice of lemon. Keep the juice at lunch as it is.",
+    "when": "When you set the table for dinner, put the water with lemon on the table.",
+    "why": "Your log has 14 juices and sweet drinks this week, 4.6 litres in all. The French advice is one 200 ml glass a day at most, fruit juice included. This step leaves out about 220 g of sugar. It was the same in the 2 weeks before.",
+    "figure": {
+     "kind": "drink",
+     "family": "limit",
+     "what": "juice or sweet drink",
+     "instead": "water",
+     "rows": [
+      {
+       "label": "Lunch",
+       "days": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ]
+      },
+      {
+       "label": "Dinner",
+       "days": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ]
+      }
+     ],
+     "next": {
+      "label": "Dinner, next week",
+      "row": "Dinner",
+      "days": 7
+     }
+    },
+    "topic": "sugary_drinks",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": [
+     {
+      "title": "The French food guide",
+      "url": "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+      "locator": "mangerbouger.fr"
+     }
+    ],
+    "step": {
+     "topic": "sugary_drinks",
+     "metric": "drinks",
+     "expect": "7.0",
+     "unit": "drinks",
+     "days": 7,
+     "down": true,
+     "text": "water, still or sparkling with a slice of lemon, at every dinner in place of the juice or sweet drink; the one at lunch stays"
+    },
+    "opening": "There are 14 juices and sweet drinks, one at every lunch and dinner."
+   },
+   {
+    "kind": "habit",
+    "title": "Add eggs to breakfast",
+    "body": "Add 2 eggs at breakfast on 3 more mornings. This adds 14 g of protein each time and is already on 2 mornings this week, so it is easy to repeat.",
+    "when": null,
+    "why": "Protein is at 102 g a day, and your target is 144 g. Breakfast brings 16 g of it. It also makes up for some of the calories of the juice or sweet drink.",
+    "figure": {
+     "kind": "meals",
+     "family": "rest",
+     "what": "protein",
+     "unit": "g",
+     "rows": [
+      {
+       "label": "Breakfast",
+       "value": "16"
+      },
+      {
+       "label": "Lunch",
+       "value": "45"
+      },
+      {
+       "label": "Dinner",
+       "value": "35"
+      }
+     ],
+     "grows": "Breakfast"
+    },
+    "topic": "protein",
+    "fact_ids": [
+     "F2"
+    ],
+    "swap_ids": [],
+    "sources": [],
+    "step": {
+     "topic": "protein",
+     "metric": "protein",
+     "expect": "6.0",
+     "unit": "g a day",
+     "days": 3,
+     "down": false,
+     "text": "2 eggs at breakfast, on 3 more mornings"
+    }
+   },
+   {
+    "kind": "keep_going",
+    "title": "Keep this going",
+    "body": "Protein is up 2 weeks in a row: 83 g, then 94 g, now 102 g a day.",
+    "topic": "protein",
+    "fact_ids": [],
+    "swap_ids": [],
+    "sources": []
+   }
+  ]
+ }
+]

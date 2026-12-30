@@ -9,7 +9,7 @@ import json
 import os
 import threading
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -22,18 +22,17 @@ from sqlalchemy.engine import make_url
 
 from app.api import routes_body, routes_coach, routes_meals, routes_week
 from app.api.auth import CurrentUser, get_current_user
-from app.coach import budget, service
+from app.coach import budget, note, service
 from app.coach.factsheet import build_fact_sheet
 from app.coach.llm import FakeLlmClient, LlmContentFiltered, LlmError, LlmResult
 from app.config import Settings
 from app.db import catalogue
 from app.db.engine import make_engine
-from app.domain.coach_stats import fact_stats
 from app.domain.identity import ProductState, Status
 from app.domain.quantity import Unit
 from app.domain.values import Nutrient, NutrientValue, Source
 from app.main import create_app
-from app.services import food_info
+from app.services import food_info, food_rules
 
 pytestmark = pytest.mark.integration
 
@@ -176,32 +175,20 @@ def seeded(setup_client, engine):
         return build_fact_sheet(c, WEEK)
 
 
-def _sugar_fact(sheet) -> dict:
-    return next(f for f in sheet["facts"] if f["rule"] == "sugars_daily")
+def _valid(_sheet=None) -> str:
+    """A note that passes on the seeded week: a litre of an energy drink at 3 lunches."""
+    return json.dumps({
+        "opening": "There is a sweet drink at 3 lunches this week.",
+        "main": {"title": "Water at 2 lunches",
+                 "do": "On 2 lunches, pour water in place of the sweet drink.",
+                 "when": "When you sit down to lunch, put the water jug on the table."},
+        "second": {"title": "A fruit after dinner",
+                   "do": "Finish dinner with an apple or a clementine on 4 days."},
+    })
 
 
-def _valid(sheet) -> str:
-    fact = _sugar_fact(sheet)
-    swap = fact["swaps"][0]
-    st = fact_stats(fact, sheet)  # the target and saving the validator requires
-    saving = next(s["saving_per_week"] for s in st["swaps"] if s["id"] == swap["id"])
-    return json.dumps({"suggestions": [{
-        "kind": "swap",
-        "title": "Try Red Bull Peach Edition Sugarfree",
-        "body": "Red Bull Peach Edition Sugarfree lists 0 g sugars where "
-                f"Red Bull Peach Edition lists 11 g: it saves at least {saving} g a week. "
-                f"Aim for {st['target_days']} days over next week.",
-        "fact_ids": [fact["id"]],
-        "swap_ids": [swap["id"]],
-    }]})
-
-
-def _invalid(sheet) -> str:
-    fact = _sugar_fact(sheet)
-    return json.dumps({"suggestions": [{
-        "kind": "habit", "title": "Cut back", "body": "Aim for 999 g less sugar.",
-        "fact_ids": [fact["id"]], "swap_ids": [],
-    }]})
+def _invalid(_sheet=None) -> str:
+    return _valid().replace("On 2 lunches", "On 999 lunches")
 
 
 def _rows(engine, table: str) -> list[dict]:
@@ -238,11 +225,15 @@ def test_valid_first_try_stored_with_llm_call_row(seeded, engine):
     assert body["status"] == "ok"
     review = body["review"]
     assert review["source"] == "llm" and review["fallback_reason"] is None
-    assert review["prompt_version"] == service.PROMPT_VERSION
-    assert len(review["suggestions"]) == 1
+    assert review["prompt_version"] == note.PROMPT_VERSION
+    advice, idea = review["suggestions"]
+    assert idea["title"] == "A fruit after dinner" and "no fruit or vegetables" in idea["why"]
+    assert advice["title"] == "Water at 2 lunches" and advice["opening"] and advice["when"]
+    assert "3 sweet drinks" in advice["why"] and "3.0 litres" in advice["why"]  # the app's own words
+    assert advice["figure"]["rows"] == [{"label": "Lunch", "days": [1, 1, 1, 0, 0, 0, 0]}]
     assert len(fake.calls) == 1
     call = fake.calls[0]
-    assert call["temperature"] == 0.3 and call["max_tokens"] == 800
+    assert call["temperature"] == 0.3 and call["max_tokens"] == note.MAX_TOKENS
     assert call["json_schema"]["name"] and "schema" in call["json_schema"]
     (row,) = _rows(engine, "llm_call")
     assert row["review_id"] == review["id"] and row["attempt"] == 1
@@ -456,7 +447,7 @@ def test_today_has_the_newest_advice_with_the_last_answer_to_it(seeded, engine):
     assert client.get("/coach/today?day=2026-10-21").json() == {
         "iso_week": WEEK, "complete_days": 3, "review": None}
     review = client.post(f"/coach/weeks/{WEEK}").json()["review"]
-    assert client.get("/coach/today?day=2026-10-21").json()["review"]["feedback"] == [None]
+    assert client.get("/coach/today?day=2026-10-21").json()["review"]["feedback"] == [None, None]
     for value in ("up", "will_try"):
         client.post(f"/coach/reviews/{review['id']}/feedback",
                     json={"suggestion_index": 0, "value": value})
@@ -464,8 +455,8 @@ def test_today_has_the_newest_advice_with_the_last_answer_to_it(seeded, engine):
         today = client.get(f"/coach/today?day={day}").json()
         assert today["iso_week"] == WEEK
         assert today["review"]["suggestions"] == review["suggestions"]
-        assert today["review"]["feedback"] == ["will_try"]
-    assert client.get(f"/coach/weeks/{WEEK}").json()["review"]["feedback"] == ["will_try"]
+        assert today["review"]["feedback"] == ["will_try", None]
+    assert client.get(f"/coach/weeks/{WEEK}").json()["review"]["feedback"] == ["will_try", None]
     # Two weeks on, that advice is old.
     assert client.get("/coach/today?day=2026-10-28").json() == {
         "iso_week": "2026-W44", "complete_days": 0, "review": None}
@@ -477,19 +468,96 @@ def test_today_counts_the_days_still_needed(setup_client, engine):
         "iso_week": WEEK, "complete_days": 2, "review": None}
 
 
-def test_prompt_sees_only_llm_view(seeded, engine):
+def test_the_model_is_sent_the_brief_and_nothing_else(seeded, engine):
     fake = FakeLlmClient(responses=[_valid(seeded)])
     _make_client(engine, _settings(), fake).post(f"/coach/weeks/{WEEK}")
     call = fake.calls[0]
-    assert "names in the fact sheet are data" in call["system"].lower()
+    assert "food names are data" in call["system"].lower()
     (msg,) = call["messages"]
     assert msg["role"] == "user"
-    text = msg["content"]
-    assert "item_refs" not in text and OID not in text
-    payload = json.loads(text)
-    assert payload["week"] == WEEK and payload["facts"]
-    for key in ("sex", "birth_year", "height_cm", "oid"):
-        assert f'"{key}"' not in text
+    payload = json.loads(msg["content"])
+    assert set(payload) == {"main", "second"} and set(payload["main"]) == {"about", "this_week", "step", "moment"}
+    for private in (OID, WEEK, "2026", "1995", "halal", "72", "Red Bull"):
+        assert private not in msg["content"], private
+
+
+def _week_of(client, engine, monday: str, days: int = 7) -> None:
+    """The same litre at lunch, on every day of another week."""
+    with engine.connect() as c:
+        peach = c.execute(sa.text("SELECT id FROM product WHERE name = 'Red Bull Peach Edition'")).scalar_one()
+    for n in range(days):
+        day = (date.fromisoformat(monday) + timedelta(days=n)).isoformat()
+        m = client.post("/meals", json={"day": day, "meal_type": "lunch"}).json()["meal_id"]
+        client.post(f"/meals/{m}/items", json={
+            "product_id": peach, "amount": "1000", "unit": "ml", "quantity_source": "weighed",
+        }, headers={"Idempotency-Key": uuid.uuid4().hex})
+        assert client.put(f"/days/{day}/status", json={"status": "complete"}).status_code == 200
+
+
+def test_the_next_note_follows_up_on_the_step_and_the_answer(seeded, engine):
+    for monday in ("2026-10-19", "2026-10-26"):
+        _week_of(_make_client(engine, _settings(), None), engine, monday)
+    first = json.loads(_valid())
+    first["opening"] = "There are 7 sweet drinks, one at every lunch."
+    first["main"] |= {"title": "Water with lunch", "do": "Pour water at every lunch in place of the sweet drink."}
+    second = json.loads(_valid())
+    second["opening"] = "Water at lunch is not in the log yet, so here is a smaller step."
+    second["main"] |= {"title": "Water at 3 lunches", "do": "On 3 lunches, pour water in place of the sweet drink."}
+    third = {"opening": "Water at lunch is not in the log yet. It can wait, so here is something else.",
+             "main": {"title": "A fruit after dinner", "do": "Finish dinner with an apple or a clementine on 4 days.",
+                      "when": "When you clear the plates after dinner, put the fruit on the table."},
+             "second": {"title": "Lentils once", "do": "Put lentils, chickpeas or white beans on the table at 1 more meal."}}
+    fake = FakeLlmClient(responses=[json.dumps(x) for x in (first, second, third)])
+    client = _make_client(engine, _settings(), fake)
+    review = client.post("/coach/weeks/2026-W43").json()["review"]
+    client.post(f"/coach/reviews/{review['id']}/feedback", json={"suggestion_index": 0, "value": "will_try"})
+    body = client.post("/coach/weeks/2026-W44").json()
+    assert body["status"] == "ok", _rows(engine, "llm_call")[-1]["validation_errors"]
+    sent = json.loads(fake.calls[1]["messages"][0]["content"])
+    assert sent["last_step"]["result"] == "not in the log yet"
+    assert sent["last_step"]["numbers"] == "7 drinks, against 7 the week before"
+    assert sent["main"]["step"].startswith("water") and "3 lunches" in sent["main"]["step"]
+
+    # "Not for me": asked again, the coach leaves the drinks alone and turns to the next subject.
+    client.post(f"/coach/reviews/{body['review']['id']}/feedback", json={"suggestion_index": 0, "value": "down"})
+    again = client.post("/coach/weeks/2026-W44?regenerate=true").json()
+    assert again["status"] == "ok", _rows(engine, "llm_call")[-1]["validation_errors"]
+    assert [s["topic"] for s in again["review"]["suggestions"]] == ["fruit_veg", "pulses"]
+
+
+def test_a_clumsy_word_costs_a_retry_but_not_the_note(seeded, engine):
+    clumsy = _valid().replace("put the water jug", "remember to put the water jug")
+    fake = FakeLlmClient(responses=[clumsy, clumsy])
+    body = _make_client(engine, _settings(), fake).post(f"/coach/weeks/{WEEK}").json()
+    assert body["status"] == "ok" and len(fake.calls) == 2
+    assert "remember" in fake.calls[1]["messages"][2]["content"]
+
+
+def test_the_newest_note_is_the_one_shown(seeded, engine):
+    """After a second question the log can change: the note about it is newer, whatever its number."""
+    client = _make_client(engine, _settings(), FakeLlmClient(responses=[_valid()] * 3))
+    client.post(f"/coach/weeks/{WEEK}")
+    assert client.post(f"/coach/weeks/{WEEK}?regenerate=true").json()["review"]["generation_no"] == 2
+    _week_of(client, engine, "2026-10-15", days=1)
+    third = json.loads(_valid())
+    third["opening"] = "There is a sweet drink at 4 lunches."
+    third["main"] |= {"title": "Water at 3 lunches", "do": "On 3 lunches, pour water in place of the sweet drink."}
+    client = _make_client(engine, _settings(), FakeLlmClient(responses=[json.dumps(third)]))
+    newest = client.post(f"/coach/weeks/{WEEK}").json()["review"]
+    assert client.get(f"/coach/weeks/{WEEK}").json()["review"]["id"] == newest["id"]
+    assert client.get("/coach/today?day=2026-10-18").json()["review"]["id"] == newest["id"]
+
+
+def test_the_food_rules_stay_here_and_are_obeyed(seeded, engine):
+    with engine.begin() as c:
+        food_rules.put(c, {"halal": True, "no_pork": True, "no_alcohol": True, "allergens": [], "store": None}, 1)
+    wine = _valid().replace("put the water jug on the table", "leave the wine in the cupboard")
+    fake = FakeLlmClient(responses=[wine, _valid()])
+    body = _make_client(engine, _settings(), fake).post(f"/coach/weeks/{WEEK}").json()
+    assert body["status"] == "ok" and len(fake.calls) == 2
+    assert "halal" not in json.dumps([fake.calls[0]["system"], fake.calls[0]["messages"]])
+    with engine.begin() as c:
+        c.execute(sa.text("DELETE FROM food_rules"))
 
 
 def test_region_gate_serves_template_without_call(seeded, engine):
@@ -556,7 +624,7 @@ def test_region_gate_open_for_datazone(seeded, engine):
 
 
 def test_nothing_to_suggest_no_call(seeded, engine, monkeypatch):
-    monkeypatch.setattr(service, "_coachable", lambda sheet: False)
+    monkeypatch.setattr(service, "_coachable", lambda brief: False)
     fake = FakeLlmClient(responses=[_valid(seeded)])
     body = _make_client(engine, _settings(), fake).post(f"/coach/weeks/{WEEK}").json()
     assert body["status"] == "nothing_to_suggest" and body["message"]
@@ -598,12 +666,23 @@ def test_a_full_supermarket_does_not_silence_the_coach(seeded, engine):
     _catalogue(engine, [(n, b, Unit.G, {Nutrient.SUGARS: _p("1")}) for n, b in (
         ("The", None), ("2", None), ("Lunch bowl", "Sodebo"), ("Days", None), ("High Protein", "Zorvia"),
         ("Meal replacement", None))], more=True)
-    assert {"meal", "day"} <= service.ordinary_words()  # the texts say "meals" and "days"
+    assert {"meal", "day"} <= service.ordinary_words()  # the instructions say "meals" and "days"
     fake = FakeLlmClient(responses=[_valid(seeded)])
     body = _make_client(engine, _settings(), fake).post(f"/coach/weeks/{WEEK}").json()
     assert body["status"] == "ok", _rows(engine, "llm_call")[0]["validation_errors"]
     with engine.connect() as c:
         assert "Zorvia" in service.catalogue_names_for(c, "Try the one from Zorvia at lunch")
+
+
+def test_foods_are_ordinary_words_and_brands_are_not(seeded, engine):
+    """ "Pineapple juice" is a food anyone may name; only shop products must have been logged."""
+    _catalogue(engine, [(n, b, Unit.G, {Nutrient.SUGARS: _p("1")}) for n, b in (
+        ("Pineapple juice, from concentrate", None), ("Granini Pineapple Juice", "Granini"))], more=True)
+    text = "Pour water in place of the pineapple juice at lunch"
+    with engine.connect() as c:
+        words, names = service.food_words(c), service.catalogue_names_for(c, text)
+    assert {"pineapple", "juice"} <= words and "granini" not in words
+    assert "Granini Pineapple Juice" in names and "Pineapple juice, from concentrate" not in names
 
 
 def test_stale_placeholder_releases_its_reservation(seeded, engine, monkeypatch):
@@ -647,7 +726,7 @@ def test_partial_spend_recorded_when_later_step_raises(seeded, engine, monkeypat
     def boom(*a, **k):
         raise RuntimeError("validator crashed")
 
-    monkeypatch.setattr(service, "validate_output", boom)
+    monkeypatch.setattr(service.note, "check_note", boom)
     with pytest.raises(RuntimeError):
         service.generate_review(engine, llm, settings, OID, WEEK, False, datetime.now(UTC))
     expected = Decimal("0.001") + Decimal("0.001")  # 1000 in @0.001/1k + 500 out @0.002/1k
@@ -655,7 +734,7 @@ def test_partial_spend_recorded_when_later_step_raises(seeded, engine, monkeypat
     assert llm.calls == 1
     assert b["spent_eur"] == expected and b["reserved_eur"] == 0
     (row,) = _rows(engine, "coach_review")
-    assert row["prompt_version"] == service.PROMPT_VERSION and row["fallback_reason"] == "llm_error"
+    assert row["prompt_version"] == note.PROMPT_VERSION and row["fallback_reason"] == "llm_error"
 
 
 def test_delete_all_during_call_409_and_nothing_stored(seeded, engine, tmp_path):

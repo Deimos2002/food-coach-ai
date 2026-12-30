@@ -16,6 +16,7 @@ from decimal import ROUND_FLOOR, Decimal, InvalidOperation
 from typing import Any
 
 _WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+_SAME = Decimal("0.02")
 _DAILY_RULES = ("sugars_daily", "salt_daily")
 _AVERAGE_RULES = (
     "energy_vs_target", "protein_vs_target", "fibre_vs_target", "saturated_fat_vs_limit",
@@ -112,8 +113,10 @@ def fact_stats(fact: dict, sheet: dict) -> dict[str, Any]:
         out["days_counted"] = str(len(days))
         if target is not None:
             out["target"] = _s(target)
-        if lower is not None and lower == upper:
-            out["average"] = _s(lower)
+        # A real log leaves tiny gaps: bounds 2% apart are one number to a reader. The one nearer
+        # the target is given, so the distance to it is never overstated.
+        if lower is not None and upper is not None and upper - lower <= upper * _SAME:
+            out["average"] = _s(upper if claim == "below" else lower)
         elif claim == "above" and lower is not None:
             out["average_at_least"] = _s(lower)
         elif claim == "below" and upper is not None:
@@ -160,6 +163,8 @@ def stat_numbers(stats: dict[str, Any]) -> set[str]:
 
 
 def with_stats(view: dict[str, Any]) -> dict[str, Any]:
-    """A copy of the LLM view whose facts carry their ``stats``."""
-    return {**view, "facts": [{**f, "stats": fact_stats(f, view)}
+    """A copy of the LLM view whose facts carry their ``stats``, without the ``message`` written
+    for the screen: it holds ranges and dates the advice may not repeat."""
+    return {**view, "facts": [{**{k: v for k, v in f.items() if k != "message"},
+                               "stats": fact_stats(f, view)}
                               for f in view.get("facts") or []]}

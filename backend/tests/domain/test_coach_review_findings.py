@@ -56,6 +56,18 @@ def test_stats_label_every_number():
     assert st["gap_per_day"] == "41" and st["target"] == "120"
 
 
+def test_a_near_exact_average_is_one_number():
+    """A real log leaves tiny gaps ("83-84 g"): the coach is given one number, never the range."""
+    sheet, _ = _week("dev_mixed/05_low_protein_low_energy.json")
+    fact = _fact(sheet, "protein_vs_target")
+    near = {**fact, "values": {**fact["values"], "recorded_lower": "83", "recorded_upper": "84"}}
+    assert fact_stats(near, sheet)["average"] == "84"
+    wide = {**fact, "values": {**fact["values"], "recorded_lower": "60", "recorded_upper": "84"}}
+    st = fact_stats(wide, sheet)
+    assert st["average_at_most"] == "84" and "average" not in st
+    assert all("message" not in f for f in with_stats(sheet)["facts"])
+
+
 def test_open_share_has_no_percentage():
     sheet, _ = _week("dev_mixed/06_undeclared_among_others.json")
     st = fact_stats(_fact(sheet, "salt_daily"), sheet)

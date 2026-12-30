@@ -5,7 +5,7 @@ import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest'
 import { renderWithProviders } from '../../test/render'
 import { CoachCard } from './CoachCard'
-import { ready } from './fixtures'
+import { noted, ready } from './fixtures'
 
 const server = setupServer(
   http.get('*/coach/weeks/:week', () => HttpResponse.json({ detail: 'no review' }, { status: 404 })),
@@ -200,4 +200,43 @@ it('a second question without an answer leaves the advice on screen', async () =
   expect(await screen.findByRole('note')).toHaveTextContent(message)
   expect(screen.getByRole('heading', { name: ready.review.suggestions[0].title })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Ask again' })).toBeInTheDocument()
+})
+
+it('shows the note: the week in a sentence, the drawing, the change with its moment and its reason', async () => {
+  server.use(http.get('*/coach/weeks/:week', () => HttpResponse.json(noted)))
+  renderWithProviders(<CoachCard isoWeek="2026-W42" completeDays={7} />)
+  const [main, second, keep] = noted.review.suggestions
+  expect(await screen.findByText(main!.opening!)).toBeInTheDocument()
+  expect(screen.getAllByRole('figure')).toHaveLength(1)
+  const [first, idea, last] = screen.getAllByRole('article')
+  expect(first).toHaveTextContent(main!.when!)
+  expect(first).toHaveTextContent(main!.why!)
+  expect(within(first!).getByRole('link', { name: 'Manger Bouger' })).toHaveAttribute('href', 'https://www.mangerbouger.fr')
+  expect(within(first!).queryByText('Why this?')).not.toBeInTheDocument()
+  expect(idea).toHaveTextContent(second!.why!)
+  expect(within(idea!).getByRole('button', { name: 'Not for me' })).toBeInTheDocument()
+  expect(last).toHaveTextContent(keep!.body)
+  expect(within(last!).queryByRole('button')).not.toBeInTheDocument()
+})
+
+it('keeps what the figures leave open one tap away', async () => {
+  const [fact] = ready.review.fact_sheet.facts
+  server.use(http.get('*/coach/weeks/:week', () => HttpResponse.json({ ...noted, review: { ...noted.review, fact_sheet: { ...ready.review.fact_sheet, facts: [{ ...fact, unknown_for: ['Couscous'] }] } } })))
+  renderWithProviders(<CoachCard isoWeek="2026-W42" completeDays={7} />)
+  await userEvent.click(await screen.findByText('The figures behind it'))
+  expect(screen.getByText('Not known for: Couscous')).toBeVisible()
+})
+
+it('answers the second idea as the second one', async () => {
+  let body: unknown
+  server.use(
+    http.get('*/coach/weeks/:week', () => HttpResponse.json(noted)),
+    http.post('*/coach/reviews/43/feedback', async ({ request }) => {
+      body = await request.json()
+      return HttpResponse.json({ id: 8, review_id: 43, suggestion_index: 1, value: 'down' }, { status: 201 })
+    }),
+  )
+  renderWithProviders(<CoachCard isoWeek="2026-W42" completeDays={7} />)
+  await userEvent.click(within(await screen.findByRole('group', { name: 'Your answer: Eggs at breakfast' })).getByRole('button', { name: 'Not for me' }))
+  await waitFor(() => expect(body).toEqual({ suggestion_index: 1, value: 'down' }))
 })

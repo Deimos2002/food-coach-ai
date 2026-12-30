@@ -324,6 +324,16 @@ def test_everyday_words_are_not_product_names():
     assert "name" in _codes(validate_output(brand, _sheet(f1_swap=False), [*shelf, "Sodebo"], ordinary)[1])
 
 
+def test_an_amount_is_not_a_product_name():
+    """Seen on a real French shelf: "100 g" was read as a chocolate bar, and every review was lost."""
+    shelf = ["100G COTE D'OR NOIR ORIGINAL", "33cl Zorvia"]
+    amount = _out(_s("Your recorded sugars reached 86 g, against 55 g." + AIM_F1))
+    _, errors = validate_output(amount.replace("55 g", "100 g"), _sheet(f1_swap=False), shelf)
+    assert "name" not in _codes(errors)
+    named = _out(_s("Have the Cote d'Or noir." + AIM_F1))
+    assert "name" in _codes(validate_output(named, _sheet(f1_swap=False), shelf)[1])
+
+
 def test_meal_words_are_not_product_names():
     shelf = ["Lunch Bowl Riz", "Breakfast biscuits", "Dinner rolls", "Snack bar", "Glass noodles"]
     output = _out(_s("Pour a glass of plain yogurt at breakfast, lunch or dinner, or as a snack."

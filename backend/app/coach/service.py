@@ -11,8 +11,8 @@ A. *Claim* (one transaction): ``require_generation`` + ``pg_advisory_xact_lock``
    reserved and a ``pending`` placeholder row is inserted. Committing this transaction is
    what makes concurrent requests (and a regenerate racing the first generation) see the
    placeholder, so exactly one call is dispatched (A20, Review Focus 4).
-B. *Call* (no transaction): up to two LLM attempts, each validated; the second carries
-   the validator errors.
+B. *Call* (no transaction): up to two LLM attempts at the note (``app.coach.note``), each
+   checked; the second carries the checker's errors.
 C. *Finish*: the budget is settled (actual cost) or released in its own transaction, then
    the placeholder is turned into the final review and the ``llm_call`` rows are written,
    under ``require_generation(expected=...)`` so a concurrent ``DELETE /me/data`` wins.
@@ -23,10 +23,14 @@ column. A placeholder older than ``PENDING_TIMEOUT`` (a crashed worker) is final
 the template with ``fallback_reason='llm_error'``.
 
 Catalogue names for the validator's name check (``catalogue_names_for``): every live
-product or brand whose normalised name has a token of 3+ characters that occurs in the output text
+shop product or brand whose normalised name has a token of 3+ characters that occurs in the output text
 (spaces removed), or whose whole name occurs in it. This is computed per output, so it is
 bounded by what the model actually wrote, and it is a superset of every name the validator
 could flag except a pair probe made only of two 1-2 character tokens.
+
+``PROMPT_VERSION``, ``OUTPUT_SCHEMA``, ``repair`` and ``prioritise`` belong to the v9 review,
+which the public playground and the recorded evaluation still run. The app itself asks for the
+note.
 """
 
 from __future__ import annotations
@@ -43,28 +47,12 @@ from typing import Any
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection, Engine
 
-from app.coach import budget
-from app.coach.factsheet import build_fact_sheet, complete_days, llm_view
-from app.coach.knowledge import (
-    attach_knowledge,
-    corpus,
-    drop_unsupported,
-    query_embedder,
-    with_sources,
-)
+from app.coach import budget, note
+from app.coach.factsheet import build_fact_sheet, complete_days, sheet_hash
+from app.coach.knowledge import corpus
 from app.coach.llm import LlmClient, LlmError, LlmResult, cost_eur
 from app.config import BACKEND_DIR, Settings
-from app.domain.coach_stats import with_stats
-from app.domain.coach_validator import (
-    KINDS,
-    ValidationError,
-    canon,
-    spaceless,
-    strip_names,
-    uses_passage,
-    validate_output,
-)
-from app.domain.food_rules import AVOID, Food, Rules, check
+from app.domain.coach_validator import KINDS, canon, spaceless, uses_passage
 from app.domain.week_rules import iso_week_of
 from app.services import food_rules
 from app.services.logging import snapshot_connection
@@ -82,10 +70,6 @@ MAX_TOKENS = 800
 TEMPERATURE = 0.3
 # Worst-case input growth on the retry: the first output plus the validator errors.
 _RETRY_EXTRA_TOKENS = MAX_TOKENS + 500
-# Upper bound on the guideline passages added to the prompt (3 facts x 2 passages).
-_KNOWLEDGE_MAX_CHARS = 8000
-# Upper bound on the citation checks: 3 suggestions x 2 passages, each a short prompt.
-_JUDGE_MAX_CHARS = 6 * 2500
 REGION_NOTE = "AI suggestions are off: EU-only processing isn't available yet."
 NOT_CONNECTED = "No AI model is connected yet, so the coach cannot answer."
 # Shown instead of suggestions when the model produced no valid review. There is no static
@@ -144,9 +128,10 @@ class FeedbackInvalid(Exception):
 
 
 def _coachable(sheet: dict) -> bool:
-    """False when no rule could be judged (no facts, or every claim is ``cannot_tell``):
-    there is nothing to coach, so no model call is made."""
-    return any(f.get("claim") != "cannot_tell" for f in (sheet or {}).get("facts", []))
+    """False when the brief holds no change to make and nothing to keep: there is nothing to
+    put into words, so no model call is made. Reviews from before the brief have none."""
+    brief = (sheet or {}).get("brief")
+    return brief is None or bool({"main", "win"} & set(brief))
 
 
 def load_prompt() -> str:
@@ -248,20 +233,6 @@ def prioritise(suggestions: list[dict], sheet: dict) -> list[dict]:
     return ordered
 
 
-def food_rule_errors(suggestions: list[dict], sheet: dict, rules: Rules) -> list[ValidationError]:
-    """Advice may talk about what was logged, but may not suggest a food the user avoids.
-    The rules stay here: they are not part of what the model is sent."""
-    names = [canon(x["name"]) for f in sheet.get("facts", [])
-             for x in [*(f.get("contributors") or []), *(f.get("swaps") or [])]]
-    out = []
-    for i, s in enumerate(suggestions):
-        verdict = check(Food(strip_names(canon(f"{s['title']} {s['body']}"), names)), rules)
-        if verdict.status == AVOID:
-            out.append(ValidationError("food_rules", f"suggestion {i}: the client avoids a food it "
-                                       f"names ({'; '.join(verdict.reasons)}): name another food"))
-    return out
-
-
 # --- catalogue names -----------------------------------------------------------------------
 
 _LIVE_NAMES = sa.text(
@@ -269,24 +240,34 @@ _LIVE_NAMES = sa.text(
     SELECT DISTINCT unnest(ARRAY[p.name] || regexp_split_to_array(p.brand, '\s*,\s*'))
     FROM product p
     JOIN product_state ps ON ps.product_id = p.id
-    WHERE ps.status = 'active'
+    WHERE ps.status = 'active' AND p.brand IS NOT NULL
       AND (ps.release_id IS NULL
            OR ps.release_id = (SELECT release_id FROM active_release WHERE singleton))
     """
 )
+_FOOD_NAMES = sa.text("SELECT name FROM product WHERE brand IS NULL UNION "
+                      "SELECT name_en FROM product WHERE brand IS NULL AND name_en IS NOT NULL")
 
 
 @lru_cache
 def ordinary_words() -> frozenset[str]:
-    """The words of the texts the model is given: the prompt and the guideline passages. A
-    supermarket sells products named "The" or "Lunch bowl"; such words alone name no product."""
-    texts = [load_prompt(), *(chunk["text"] for chunk in corpus()[0])]
+    """The words of the instructions and of the guideline passages. A supermarket sells
+    products named "The" or "Lunch bowl"; such words alone name no product."""
+    texts = [load_prompt(), note.PROMPT_PATH.read_text(encoding="utf-8"),
+             *(chunk["text"] for chunk in corpus()[0])]
     words = set(re.findall(r"[a-z]{2,}", normalize(canon(" ".join(texts)))))
     return frozenset(words | {w.removesuffix("s") for w in words})
 
 
+def food_words(conn: Connection) -> frozenset[str]:
+    """The words of foods sold without a brand ("pineapple juice"): advice may name a food,
+    never a shop product that was not logged."""
+    names = " ".join(conn.execute(_FOOD_NAMES).scalars())
+    return frozenset(re.findall(r"[^\W\d_]{2,}", normalize(canon(names))))
+
+
 def catalogue_names_for(conn: Connection, output_text: str) -> list[str]:
-    """Live product and brand names the validator must check ``output_text`` against (see
+    """Live shop products and brands the validator must check ``output_text`` against (see
     module doc)."""
     hay = spaceless(normalize(canon(output_text)))
     out = []
@@ -362,7 +343,7 @@ def _finish_review(
         ),
         {
             "id": review_id, "s": json.dumps(suggestions, ensure_ascii=False),
-            "src": source, "fb": fallback, "pv": PROMPT_VERSION,
+            "src": source, "fb": fallback, "pv": note.PROMPT_VERSION,
         },
     ).mappings().one_or_none()
 
@@ -383,9 +364,8 @@ def _max_cost(settings: Settings, prompt_chars: int) -> Decimal:
 def _reservation(settings: Settings, sheet: dict) -> Decimal:
     """The amount reserved for ``sheet``; deterministic so a stale placeholder's reservation
     can be recomputed from its stored fact sheet (same prompt file and prices)."""
-    chars = (len(load_prompt()) + len(json.dumps(llm_view(sheet), ensure_ascii=False))
-             + _KNOWLEDGE_MAX_CHARS + _JUDGE_MAX_CHARS)
-    return _max_cost(settings, chars)
+    brief = sheet.get("brief") or {}
+    return _max_cost(settings, len(note.instructions(brief)) + len(json.dumps(brief, ensure_ascii=False)))
 
 
 def _attempt_row(
@@ -420,23 +400,21 @@ class _Spend:
 
 
 def _call_llm(
-    engine: Engine, client: LlmClient, settings: Settings, sheet: dict, acc: _Spend
+    engine: Engine, client: LlmClient, settings: Settings, brief: dict, acc: _Spend
 ) -> tuple[list | None, str | None]:
     """Phase B. Returns (suggestions or None, fallback reason); cost and rows go to ``acc``."""
-    system = load_prompt()
-    view = with_stats(llm_view(sheet))
-    if settings.coach_knowledge_enabled:
-        view = attach_knowledge(view, query_embedder(settings))
+    sent = note.view(brief)
+    system, output = note.instructions(sent), note.schema(sent)
     messages: list[dict[str, Any]] = [
-        {"role": "user", "content": json.dumps(view, ensure_ascii=False)}
+        {"role": "user", "content": json.dumps(sent, ensure_ascii=False)}
     ]
     rows = acc.rows
     for attempt in (1, 2):
         prompt_text = json.dumps({"system": system, "messages": messages}, ensure_ascii=False)
         try:
             result = client.complete(
-                system=system, messages=list(messages), json_schema=OUTPUT_SCHEMA,
-                max_tokens=MAX_TOKENS, temperature=TEMPERATURE,
+                system=system, messages=list(messages), json_schema=output,
+                max_tokens=note.MAX_TOKENS, temperature=TEMPERATURE,
             )
         except LlmError as exc:
             rows.append(_attempt_row(
@@ -445,30 +423,29 @@ def _call_llm(
             return None, "llm_error"
         acc.eur += cost_eur(result, settings)
         text = strip_fence(result.text or "")
+        answer = note.parse(text, sent)
         with engine.connect() as conn:
-            names = catalogue_names_for(conn, text)
             rules, _ = food_rules.load(conn)
-        parsed, errors = validate_output(repair(text, view), view, names, ordinary_words())
-        if parsed is not None and (errors := food_rule_errors(parsed["suggestions"], view, rules)):
-            parsed = None
+            errors = note.check_note(
+                answer, sent, shops=catalogue_names_for(conn, text),
+                ordinary=ordinary_words() | food_words(conn), rules=rules, logged=brief["logged"],
+            )
+            cards = {r.id: {"title": r.title, "url": r.url, "locator": r.source_org}
+                     for r in conn.execute(sa.text("SELECT id, title, url, source_org FROM guideline_card"))}
         err_json = [{"code": e.code, "detail": e.detail} for e in errors]
         rows.append(_attempt_row(
-            settings, attempt, result, None, parsed is not None, err_json or None,
-            prompt_text, result.text,
+            settings, attempt, result, None, not errors, err_json or None, prompt_text, result.text,
         ))
-        if parsed is not None:
-            suggestions = prioritise(parsed["suggestions"], view)
-            if settings.coach_judge_sources:
-                suggestions, judged = drop_unsupported(suggestions, view, client)
-                acc.eur += sum((cost_eur(r, settings) for r in judged), Decimal(0))
-            return with_sources(suggestions, view), None
+        # Only the wording is clumsy, twice: every fact in it was still checked.
+        if not errors or (attempt == 2 and all(e.code == "style" for e in errors)):
+            return note.as_suggestions(answer, brief, cards), None
         messages = [
             *messages,
             {"role": "assistant", "content": result.text or ""},
             {
                 "role": "user",
-                "content": "Your output failed the checker. Fix every error and return only "
-                "the corrected JSON.\n" + "\n".join(f"- {e['code']}: {e['detail']}" for e in err_json),
+                "content": "Fix every error and return the whole JSON again.\n"
+                + "\n".join(f"- {e['code']}: {e['detail']}" for e in err_json),
             },
         ]
     return None, "validation"
@@ -493,8 +470,12 @@ def generate_review(
     with snapshot_connection(engine) as conn:
         sheet = build_fact_sheet(conn, iso_week)
         n_complete = complete_days(conn, iso_week)
-    if n_complete < MIN_COMPLETE_DAYS:
-        return {"status": "insufficient_data", "complete_days": n_complete}
+        if n_complete < MIN_COMPLETE_DAYS:
+            return {"status": "insufficient_data", "complete_days": n_complete}
+        brief = note.read_brief(conn, iso_week, sheet)
+    # What the model is sent is part of the sheet: another meal, another answer, another note.
+    sheet["brief"] = note.view(brief)
+    sheet["hash"] = sheet_hash(sheet)
 
     today = now.astimezone(UTC).date()
     # --- Phase A: claim ---------------------------------------------------------------
@@ -515,7 +496,7 @@ def generate_review(
         existing = conn.execute(
             sa.text(
                 f"SELECT {_REVIEW_COLS} FROM coach_review WHERE iso_week = :w "
-                "ORDER BY generation_no DESC, id DESC"
+                "ORDER BY id DESC"
             ),
             {"w": iso_week},
         ).mappings().all()
@@ -544,7 +525,7 @@ def generate_review(
         def store(suggestions: list, fallback: str) -> dict[str, Any]:
             row = _insert_review(
                 conn, sheet=sheet, gen_no=gen_no, suggestions=suggestions, source="template",
-                fallback=fallback, prompt_version=PROMPT_VERSION, generation=generation,
+                fallback=fallback, prompt_version=note.PROMPT_VERSION, generation=generation,
             )
             return _shown(conn, row, settings)
 
@@ -567,7 +548,7 @@ def generate_review(
     # --- Phase B: call (no transaction, no lock) -------------------------------------------
     acc = _Spend()
     try:
-        suggestions, fallback = _call_llm(engine, client, settings, sheet, acc)
+        suggestions, fallback = _call_llm(engine, client, settings, brief, acc)
     except BaseException:
         _abandon(engine, oid, generation, review_id)
         raise
@@ -596,7 +577,7 @@ def generate_review(
                     ":cost_eur, :latency_ms, :validation_ok, CAST(:validation_errors AS jsonb), "
                     ":attempt, :prompt_text, :response_text, :dg)"
                 ),
-                {**call, "rid": review_id, "pv": PROMPT_VERSION, "dg": generation},
+                {**call, "rid": review_id, "pv": note.PROMPT_VERSION, "dg": generation},
             )
         return _shown(conn, row, settings)
 
@@ -609,7 +590,7 @@ def get_review(engine: Engine, settings: Settings, iso_week: str) -> dict[str, A
         row = conn.execute(
             sa.text(
                 f"SELECT {_REVIEW_COLS} FROM coach_review WHERE iso_week = :w "
-                "ORDER BY generation_no DESC, id DESC LIMIT 1"
+                "ORDER BY id DESC LIMIT 1"
             ),
             {"w": iso_week},
         ).mappings().first()
@@ -628,7 +609,7 @@ def _shown(conn: Connection, row: Any, settings: Settings) -> dict[str, Any]:
         earlier = conn.execute(
             sa.text(
                 f"SELECT {_REVIEW_COLS} FROM coach_review WHERE iso_week = :w "
-                "AND suggestions <> '[]' ORDER BY generation_no DESC, id DESC LIMIT 1"
+                "AND suggestions <> '[]' ORDER BY id DESC LIMIT 1"
             ),
             {"w": row["iso_week"]},
         ).mappings().first()
@@ -659,7 +640,7 @@ def get_today(engine: Engine, settings: Settings, day: date) -> dict[str, Any]:
         row = conn.execute(
             sa.text(
                 f"SELECT {_REVIEW_COLS} FROM coach_review WHERE iso_week = ANY(:w) "
-                "AND suggestions <> '[]' ORDER BY iso_week DESC, generation_no DESC, id DESC LIMIT 1"
+                "AND suggestions <> '[]' ORDER BY iso_week DESC, id DESC LIMIT 1"
             ),
             {"w": weeks},
         ).mappings().first()

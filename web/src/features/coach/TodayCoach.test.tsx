@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, expect, it } from 'vitest'
 import type { CoachFeedbackValue } from '../../lib/types'
 import { server } from '../../test/handlers'
 import { renderWithProviders } from '../../test/render'
-import { ready } from './fixtures'
+import { noted, ready } from './fixtures'
 import { TodayCoach } from './TodayCoach'
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' } as Parameters<typeof server.listen>[0]))
@@ -77,4 +77,28 @@ it('never gets in the way of the day when it cannot load', async () => {
   const { queryClient, container } = show()
   await expect.poll(() => queryClient.isFetching()).toBe(0)
   expect(container).toBeEmptyDOMElement()
+})
+
+const note = (feedback: (CoachFeedbackValue | null)[]) => server.use(http.get('*/coach/today', () =>
+  HttpResponse.json({ iso_week: '2026-W42', complete_days: 7, review: { ...noted.review, feedback } })))
+
+it('says what to do and when, then only the reminder once it is being tried', async () => {
+  const [step] = noted.review.suggestions
+  note([null, null, null])
+  const { unmount } = show()
+  expect(await screen.findByText(step!.when!)).toBeInTheDocument()
+  expect(screen.getByText(step!.body)).toBeInTheDocument()
+  unmount()
+  note(['will_try', null, null])
+  show()
+  expect(await screen.findByText('You are trying this')).toBeInTheDocument()
+  expect(screen.getByText(step!.when!)).toBeInTheDocument()
+  expect(screen.queryByText(step!.body)).not.toBeInTheDocument()
+})
+
+it('does not offer to try what already goes well', async () => {
+  note(['down', 'down', null])
+  const { queryClient } = show()
+  await expect.poll(() => queryClient.isFetching()).toBe(0)
+  expect(screen.queryByRole('region', { name: 'Your coach' })).not.toBeInTheDocument()
 })

@@ -578,6 +578,16 @@ export interface Trends {
 
 // --- Coach: matches routes_coach.py and coach/service.py -------------------------------
 
+/** Drawn by the coach's own code from the log: seven days (1 = that day had it), or grams a meal. */
+export type NoteFigureData =
+  | {
+    kind: 'drink' | 'food'; family: 'limit' | 'fish' | 'seed'; what: string; instead?: string
+    rows: { label: string; days: number[] }[]
+    /** `row`: the meal whose drink changes; without it, `days` is how many days have the food. */
+    next?: { label: string; row?: string; days: number }
+  }
+  | { kind: 'meals'; family: 'veg' | 'rest'; what: string; unit: string; rows: { label: string; value: Dec }[]; grows: string }
+
 export interface CoachSuggestion {
   kind: 'swap' | 'habit' | 'keep_going'
   title: string
@@ -586,6 +596,12 @@ export interface CoachSuggestion {
   swap_ids: string[]
   /** Guideline passages the advice is based on; absent on older and template reviews. */
   sources?: { title: string; url: string; locator: string }[]
+  /** The rest comes with the weekly note (prompt v10) and is absent on older reviews. */
+  opening?: string
+  when?: string | null
+  /** Written by the app from the log and the target, not by the model. */
+  why?: string
+  figure?: NoteFigureData | null
 }
 
 export interface CoachReview {

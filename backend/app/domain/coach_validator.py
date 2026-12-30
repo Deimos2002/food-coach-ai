@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
+from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from itertools import pairwise
@@ -35,7 +36,7 @@ FORBIDDEN_PATTERNS = (
     r"\baddict", r"deadly", r"\bkill",
 )
 # "intake" and "apport" are ordinary nutrition vocabulary and are no longer banned.
-_FORBIDDEN = re.compile("|".join(FORBIDDEN_PATTERNS))
+FORBIDDEN = re.compile("|".join(FORBIDDEN_PATTERNS))
 # Guideline wording needs a cited fact with a card. Agency acronyms are matched
 # case-sensitively on the raw text so the pronoun "who" is not mistaken for WHO.
 _LARGEST = re.compile(r"\b(?:largest|biggest|main|mostly|most of|saltiest|sweetest)\b")
@@ -235,6 +236,31 @@ def _runs(tokens: list[str]) -> set[str]:
     return out
 
 
+def uncited_names(
+    norm_text: str, catalogue: Iterable[str], ordinary: frozenset[str] | set[str], *,
+    first_word: bool = True,
+) -> list[str]:
+    """The catalogue names that the text (normalised, cited names removed) holds: whole, two
+    words of them in a row, or with ``first_word`` only the first word."""
+    runs = _runs(_words(norm_text))
+    known = _COMMON_WORDS | ordinary
+    out = []
+    for cat in catalogue:
+        tokens = _words(normalize(_canon(cat)))
+        if not tokens:
+            continue
+        # A lone letter joins nothing: "complet E." is not in "complete".
+        probes = [tokens, *(p for p in pairwise(tokens) if min(map(len, p)) > 1)]
+        if first_word and len(tokens[0]) >= 4:
+            probes.append(tokens[:1])
+        if any(
+            "".join(p) in runs and any(len(t) >= 3 and t not in known and not t[0].isdigit() for t in p)
+            for p in probes
+        ):
+            out.append(cat)
+    return out
+
+
 def _check_suggestion(
     i: int, s: dict, facts: dict[str, dict], swaps: dict[str, dict], catalogue: list[str],
     knowledge: dict[str, dict] | None = None, goal: str | None = None,
@@ -333,29 +359,16 @@ def _check_suggestion(
 
     # Names: any catalogue name left after removing cited names is uncited.
     cited_norm = {normalize(n) for n in names}
-    norm_text = " " + normalize(strip_names(normalize(raw_text), list(cited_norm))) + " "
-    runs = _runs(_words(norm_text))
-    known = _COMMON_WORDS | ordinary | {t for n in cited_norm for t in _words(n)}
-    for cat in catalogue:
-        n = normalize(_canon(cat))
-        tokens = _words(n)
-        if not tokens or n in cited_norm:
-            continue
-        # A lone letter joins nothing: "complet E." is not in "complete".
-        probes = [tokens, *(p for p in pairwise(tokens) if min(map(len, p)) > 1)]
-        if len(tokens[0]) >= 4:
-            probes.append(tokens[:1])
-        if any(
-            "".join(p) in runs and any(len(t) >= 3 and t not in known and not t.isdigit() for t in p)
-            for p in probes
-        ):
-            errors.append(ValidationError("name", f"suggestion {i}: uncited product {cat!r}"))
+    norm_text = normalize(strip_names(normalize(raw_text), list(cited_norm)))
+    others = [cat for cat in catalogue if normalize(_canon(cat)) not in cited_norm]
+    for cat in uncited_names(norm_text, others, ordinary | {t for n in cited_norm for t in _words(n)}):
+        errors.append(ValidationError("name", f"suggestion {i}: uncited product {cat!r}"))
 
     # Wording: on the RAW text (cited names are not exempt), accent-insensitive.
     norm_raw = normalize(raw_text)
     for m in _FORBIDDEN_SPACELESS.finditer(_spaceless(raw_text)):
         errors.append(ValidationError("wording", f"suggestion {i}: forbidden wording {m.group(0)!r}"))
-    for m in _FORBIDDEN.finditer(norm_raw):
+    for m in FORBIDDEN.finditer(norm_raw):
         errors.append(ValidationError("wording", f"suggestion {i}: forbidden wording {m.group(0)!r}"))
     if not any(f.get("card_id") for f in cited_facts):
         for m in (*_GUIDELINE_WORDS.finditer(norm_raw), *_GUIDELINE_BODIES.finditer(raw_text)):
