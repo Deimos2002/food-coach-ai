@@ -161,30 +161,30 @@ export function EditItemDialog({ item, day, onClose }: EditItemDialogProps) {
         </Button>
       </form>
 
-      <div>
-        {!confirmingDelete ? (
+      {/* What removes the food is on the left, the way out on the right, in both steps. */}
+      {!confirmingDelete ? (
+        <div className="edit-end">
           <Button variant="secondary" type="button" onClick={() => setConfirmingDelete(true)}>
             Delete
           </Button>
-        ) : (
-          <div role="alertdialog">
-            <p>
-              Delete this item?
-              {isComplete && ' The day will be marked partial.'}
-            </p>
-            <Button variant="secondary" type="button" disabled={deleteMutation.isPending} onClick={() => deleteMutation.mutate()}>
-              Confirm delete
-            </Button>
-            <Button variant="secondary" type="button" onClick={() => setConfirmingDelete(false)}>
-              Cancel
-            </Button>
-          </div>
-        )}
-      </div>
-
-      <Button variant="secondary" type="button" onClick={onClose}>
-        Close
-      </Button>
+          <Button variant="secondary" type="button" onClick={onClose}>
+            Close
+          </Button>
+        </div>
+      ) : (
+        <div role="alertdialog" className="edit-end">
+          <p>
+            Delete this item?
+            {isComplete && ' The day will be marked partial.'}
+          </p>
+          <Button variant="secondary" type="button" disabled={deleteMutation.isPending} onClick={() => deleteMutation.mutate()}>
+            Confirm delete
+          </Button>
+          <Button variant="secondary" type="button" onClick={() => setConfirmingDelete(false)}>
+            Cancel
+          </Button>
+        </div>
+      )}
     </Modal>
   )
 }

@@ -119,6 +119,45 @@ it('lists each saved meal with its plate, and its foods with their marks and amo
   expect(rice.querySelector('.food-mark')).toBeInTheDocument()
 })
 
+it('takes a food out of a saved meal, puts it back on Undo, and keeps the last one', async () => {
+  const food = (product_id: number, name: string) => ({ product_id, name, amount: '150.5', unit: 'g' })
+  const all = [food(5, 'Rice, white'), food(6, 'Chicken'), food(7, 'Rice, white')]
+  let items = all
+  let fail = false
+  const sent: unknown[] = []
+  server.use(
+    http.get('*/saved-meals', () => HttpResponse.json([{ id: 3, name: 'Lunch combo', plate: { fill: '0', slices: [] }, items }])),
+    http.put('*/saved-meals/3/items', async ({ request }) => {
+      if (fail) return HttpResponse.json({ detail: 'not saved' }, { status: 503 })
+      const body = await request.json() as { items: { product_id: number }[] }
+      sent.push(body)
+      items = body.items.map((x) => all.find((y) => y.product_id === x.product_id)!)
+      return HttpResponse.json({ saved_meal_id: 3 })
+    }),
+  )
+  renderWithProviders(<SavedMealsPage />)
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Remove Chicken from Lunch combo' }))
+  await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2))
+  expect(sent[0]).toEqual({ items: [{ product_id: 5, amount: '150.5', unit: 'g' }, { product_id: 7, amount: '150.5', unit: 'g' }] })
+  expect(screen.getByText('Removed Chicken')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Undo' }))
+  await waitFor(() => expect(screen.getAllByRole('listitem').map((x) => x.textContent)).toEqual(['Rice, white 150,5 g', 'Chicken 150,5 g', 'Rice, white 150,5 g']))
+  expect(screen.queryByText('Removed Chicken')).not.toBeInTheDocument()
+
+  fail = true
+  await user.click(screen.getByRole('button', { name: 'Remove Chicken from Lunch combo' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('not saved')
+  expect(screen.getAllByRole('listitem')).toHaveLength(3)
+
+  fail = false
+  await user.click(screen.getAllByRole('button', { name: /^Remove/ })[0]!)
+  await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2))
+  await user.click(screen.getAllByRole('button', { name: /^Remove/ })[0]!)
+  await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(1))
+  expect(screen.queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument()
+})
+
 it('shows what a meal is saved with, over the page', async () => {
   renderMealCard()
   const user = userEvent.setup()

@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Header
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.engine import Engine
 
 from app.api.auth import CurrentUser, get_current_user
@@ -43,6 +43,10 @@ class SavedMealIn(BaseModel):
     items: list[SavedItemIn]
 
 
+class SavedItemsIn(BaseModel):
+    items: list[SavedItemIn] = Field(min_length=1)
+
+
 class UseSavedMealIn(BaseModel):
     meal_id: int
 
@@ -69,6 +73,18 @@ def create_saved_meal(body: SavedMealIn, user: CurrentUser = _user, engine: Engi
         items = [svc.SavedItemIn(it.product_id, it.amount, it.unit) for it in body.items]
         meal_id = svc.create_saved_meal(conn, body.name, items, generation)
     return {"saved_meal_id": meal_id}
+
+
+@router.put("/saved-meals/{id}/items")
+def replace_items(id: int, body: SavedItemsIn, user: CurrentUser = _user, engine: Engine = _engine):
+    try:
+        with engine.begin() as conn:
+            generation = require_generation(conn, user.oid)
+            items = [svc.SavedItemIn(it.product_id, it.amount, it.unit) for it in body.items]
+            svc.replace_items(conn, id, items, generation)
+    except svc.SavedError as exc:
+        return _error(exc)
+    return {"saved_meal_id": id}
 
 
 @router.post("/saved-meals/{id}/use")

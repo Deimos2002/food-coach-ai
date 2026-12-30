@@ -28,7 +28,7 @@ test('log, complete, delete, weigh, and fit on a phone', async ({ page }) => {
 
   const itemRow = breakfast.getByRole('listitem').first()
   await expect(itemRow).toBeVisible()
-  await expect(breakfast.getByRole('group', { name: 'Meal energy' })).not.toContainText('?')
+  await expect(breakfast.getByRole('group', { name: 'Meal energy' })).not.toContainText('not known')
 
   // 5. Mark the day complete. Expect "Complete".
   await page.getByRole('button', { name: 'Mark day complete' }).click()
