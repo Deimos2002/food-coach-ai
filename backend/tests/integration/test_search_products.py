@@ -372,6 +372,80 @@ def test_the_same_packet_listed_twice_shows_once(conn):
     assert set(other) == set(_found(conn, "pain de mie")), "another recipe is another food"
 
 
+def _sold_at(conn, product_id: int, stores: str) -> None:
+    conn.execute(sa.text("INSERT INTO product_info (product_id, stores) VALUES (:p, :s)"),
+                 {"p": product_id, "s": stores})
+    refresh_search_text(conn, [product_id])
+
+
+@pytest.mark.parametrize("q", ["croissant lidl", "lidl croissants", "croissant de chez Lidl", "croisant lidl", "croissant lidle"])
+def test_naming_a_shop_puts_its_product_first_then_the_others(conn, q):
+    plain, filled, ham, lidl, other = _foods(
+        conn, ("Croissant", None), ("Croissant fourré à la crème", "Lidl, Nastrecce"),
+        ("Croissants au jambon", "Lidl, Toque du chef"), ("Croissants", "Lidl, Maître Jean Pierre"),
+        ("Croissants", "Carrefour"))
+    _foods(conn, *((f"Yaourt {n}", "Lidl") for n in "abcdefghijk"))
+    _everyday_name(conn, plain, "croissant")
+    found = _found(conn, q)
+    assert found[0] == lidl
+    assert set(found[:3]) == {lidl, filled, ham}
+    assert found[3] == plain and other in found
+
+
+def test_a_shop_is_known_by_its_own_brands_and_by_where_a_product_is_sold(conn):
+    milbona, sold, _ = _foods(conn, ("Yaourt grec", "Milbona"), ("Yaourt vanille", "Danone"), ("Yaourt", "Danone"))
+    _sold_at(conn, sold, "Lidl,Carrefour")
+    assert set(_found(conn, "yaourt lidl")[:2]) == {milbona, sold}
+
+
+def test_the_shops_own_product_comes_before_another_brand_it_sells(conn):
+    sold, own = _foods(conn, ("Croissants", "Harrys"), ("Croissants", "Carrefour"))
+    _sold_at(conn, sold, "Carrefour")
+    assert _found(conn, "croissant carrefour") == [own, sold]
+
+
+def test_a_name_that_starts_with_the_food_comes_first(conn):
+    bread, milk = _foods(conn, ("Pain au lait", "Aldi"), ("Lait demi-écrémé bio de montagne", "Milsani"))
+    assert _found(conn, "lait aldi") == [milk, bread]
+
+
+def test_a_packet_without_calories_comes_after_those_that_have_them(conn):
+    unknown, known = _foods(conn, ("Pain", "Leclerc"), ("Pain de campagne", "Leclerc"))
+    conn.execute(sa.text("UPDATE nutrient_value SET known = false, lower = NULL, upper = NULL WHERE revision_id = "
+                         "(SELECT max(id) FROM profile_revision WHERE product_id = :p)"), {"p": unknown})
+    assert _found(conn, "pain") == [known, unknown]
+
+
+def test_a_packet_without_a_brand_gains_nothing_when_no_shop_is_named(conn):
+    branded, bare = _foods(conn, ("Semoule fine", "Zed"), ("Semoule fine", "Ypsilon"))
+    conn.execute(sa.text("UPDATE product SET brand = '' WHERE id = :p"), {"p": bare})
+    assert _found(conn, "semoule fine") == [branded, bare]
+
+
+def test_a_typing_mistake_is_read_as_the_usual_word_not_a_rare_one(conn):
+    (croissant, *_) = _foods(conn, ("Croissants", "Lidl"), ("Lidlen", "Lidlen"), *((f"Riz {n}", "Lidl") for n in "abcdefghijklmnopqrstuvwxyz"))
+    assert _found(conn, "croisant lidle")[0] == croissant
+
+
+def test_a_shop_without_the_food_still_shows_the_food(conn):
+    plain, _ = _foods(conn, ("Msemen", None), ("Yaourt", "Lidl"))
+    assert _found(conn, "msemen lidl") == [plain]
+
+
+def test_a_shop_alone_lists_its_products(conn):
+    lidl, _ = _foods(conn, ("Yaourt", "Lidl"), ("Yaourt", "Danone"))
+    assert _found(conn, "lidl") == [lidl]
+
+
+def test_a_new_name_keeps_the_shop_and_the_category_searchable(conn):
+    (fries,) = _foods(conn, ("Frites au four", "Harvest Basket"))
+    conn.execute(sa.text("INSERT INTO product_info (product_id, category) VALUES (:p, 'Frozen French fries')"), {"p": fries})
+    conn.execute(sa.text("INSERT INTO alias (product_id, text, data_generation) VALUES (:p, 'mes frites', 1)"), {"p": fries})
+    refresh_search_text(conn, [fries])
+    for q in ("fries", "frites lidl", "mes frites"):
+        assert _found(conn, q) == [fries], q
+
+
 def test_a_search_makes_few_trips_to_the_database(conn):
     _foods(conn, *((f"Yaourt {n}", "Marque") for n in "abcdefghijklmnopqrstuvwxy"))
     trips = []

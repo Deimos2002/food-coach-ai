@@ -1,30 +1,38 @@
 # French supermarket catalogue
 
-`supermarket-france.csv.gz` is a pinned Open Food Facts export downloaded on
-**2026-10-15** from [Mirabelle](https://mirabelle.openfoodfacts.org/products),
-Open Food Facts' official CSV query service. It contains **39,701 source records**
-marked `en:france`: **17,436 Leclerc-tagged records**, plus the selected popular
-brands, deduplicated by barcode. These include Monster/Monster Energy, Red Bull, Joker, Tropicana,
-Innocent, Granini, Oasis, McCain, Findus, E.Leclerc, Marque Repère, Eco+, and other
-common supermarket brands. The exact brand spellings and export columns live in
-`app/importers/supermarket.py` (`BRANDS` and `download_snapshot`). Its selection is
-French-market products where the store field contains `leclerc` or the brand is
-one of those spellings. The source export includes 4,479 distinct brand strings.
+`supermarket-france.csv.gz` holds **77,301 source records** marked `en:france`, one per
+barcode, from two Open Food Facts exports:
 
-The pinned snapshot supplies **23,616 usable food/drink products**, including
-**14,074 Leclerc-tagged products**, across 4,004 brand labels. The importer reports
-16,085 skipped records, mostly missing a declared gram/ml basis. These counts are
-for source records, not individual store availability.
+- **39,701 of 2026-10-15**, kept as they were: Leclerc-tagged products and popular brands. They
+  carry the store tags, which newer exports mostly leave empty.
+- **37,600 of 2026-12-30**, for other barcodes: what `--download` keeps from the
+  [official export](https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz).
+  That is a French-market product, with calories and a usable quantity, from a big shop
+  (`app/domain/shops.py`) or a popular brand (`BRANDS`), scanned by at least two people in the
+  last year. The most scanned come first, which also orders equal search results.
+
+They give **67,893 usable products**; 9,408 records are skipped, mostly because nothing says
+whether they are measured in grams or millilitres. By shop, named on the packet, by its own brand
+or in the store tags (a product can count for several):
+
+| Shop | Products | Shop | Products |
+|---|---|---|---|
+| Leclerc | 19,435 | Casino | 2,654 |
+| Carrefour | 11,437 | Monoprix | 2,464 |
+| Super U | 8,527 | Aldi | 2,012 |
+| Lidl | 6,565 | Picard | 1,950 |
+| Auchan | 6,299 | Franprix | 1,329 |
+| Intermarché | 4,580 | | |
 
 The gzip snapshot's SHA-256 is
-`7d1f5ed52fd366a3a2340b3b3daeb8fe38cb04c2175969fe5ac5ef27e44b43a0`.
+`154c0a70dc7767e13a8eaaa4a61c372d9be5d2f95b4324e33d9ff79ff3289431`.
 Each row preserves its source barcode, URL, modification date, declared quantity,
 French-market tags, category, source quality errors, and available nutrient fields.
 CSV decimal strings are never converted through floating point.
 
-This is **not Leclerc's complete inventory or a stock/availability feed**. The
-selection uses store tags and exact brand names in Open Food Facts, not Leclerc's
-official inventory. Unlisted products, untagged brands outside the selection, and
+This is **not a shop's complete inventory or a stock/availability feed**. The
+selection uses brand names and store tags in Open Food Facts, not the shops' own
+lists. Unlisted products, untagged brands outside the selection, and
 records without usable quantities can be absent. French-market tags can also include imported package variants:
 match the barcode and package size to the item in hand.
 
@@ -44,8 +52,10 @@ merged catalogue identities retain their states. Unknown nutrients stay unknown;
 reported zero remains known zero. Declared package amounts become package portions.
 English category terms are searchable without replacing the source product name.
 
-Records without a name, French-market tag, valid barcode, or declared gram/ml
-basis are skipped. Records flagged with source quality errors or invalid package
+Records without a name, French-market tag or valid barcode are skipped. So are records
+without a gram/ml basis: the declared quantity gives it, and without one, clearly solid food
+(croissants, ham, pasta) is measured in grams. On 70,000 records that do declare a unit, that
+rule agreed with the label for 99.5%. Drinks, milks, oils, soups and sauces are never guessed. Records flagged with source quality errors or invalid package
 amounts are also skipped, as are recognized non-food and pet-food categories.
 A barcode's existing basis cannot change on refresh.
 The command prints counts and can write the complete skip report to the ignored
@@ -59,9 +69,10 @@ python -m app.importers.supermarket --download data/supermarket-refresh.csv.gz
 python -m app.importers.supermarket data/supermarket-refresh.csv.gz --skipped-report data/supermarket-refresh-skipped.txt
 ```
 
-The downloader requests the CSV export once, with streaming enabled, rather than
-crawling individual product pages. Failed responses and malformed exports do not
-replace an existing snapshot. The importer also accepts other Open Food Facts CSV
+The downloader reads the official export once (1.6 GB, about 3 minutes) and stores only the
+rows it keeps. Failed responses and malformed exports do not replace an existing snapshot.
+Importing a refresh adds to the catalogue: products it does not list, and known store tags,
+stay. The importer also accepts other Open Food Facts CSV
 exports with the required columns; this permits broader future selections without
 changing the database schema.
 

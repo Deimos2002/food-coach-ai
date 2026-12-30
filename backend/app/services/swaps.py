@@ -23,6 +23,7 @@ from app.domain.swaps import Product, SwapCandidate, find_similar, find_swaps, n
 from app.domain.values import Nutrient, NutrientValue, Qualifier, Range, Source
 from app.importers.off import fetch_off_product
 from app.services import food_info, food_rules
+from app.services.search import _escape_like
 
 MAX_SWAPS = 2
 _LOOK_AT = 12  # best matches whose rules are checked, per product
@@ -40,7 +41,7 @@ _LIVE = """
         ORDER BY ps.product_id, ps.release_id ASC NULLS FIRST
     )
 """
-_LIVE_PRODUCTS = _LIVE.format(only="") + """
+_LIVE_PRODUCTS = _LIVE + """
     SELECT p.id, p.name, p.brand, p.basis_unit,
            nv.known, nv.lower, nv.upper, nv.qualifier, nv.source, nv.derivation,
            nv.verification
@@ -48,20 +49,16 @@ _LIVE_PRODUCTS = _LIVE.format(only="") + """
     JOIN live ON live.product_id = p.id
     JOIN nutrient_value nv ON nv.revision_id = live.active_revision_id AND nv.nutrient = :n
 """
-_TARGET_SQL = sa.text(_LIVE_PRODUCTS + " WHERE p.id = :pid")
+_TARGET_SQL = sa.text(_LIVE_PRODUCTS.format(only="AND ps.product_id = :pid"))
 # Pre-filter by basis unit, brand presence and name: every token of the target's
 # variant-stripped normalised name must occur in the candidate's ``search_text`` (the
 # normalised name and brand). This only narrows; find_swaps still does the exact
 # accent-insensitive brand and variant-name comparison.
-_VARIANTS_SQL = sa.text(
-    _LIVE_PRODUCTS
-    + " WHERE p.basis_unit = :bu AND p.id <> :pid"
-    " AND ((CAST(:has_brand AS boolean) AND p.brand IS NOT NULL)"
-    " OR (NOT CAST(:has_brand AS boolean) AND p.brand IS NULL))"
-    " AND NOT EXISTS (SELECT 1 FROM unnest(CAST(:toks AS text[])) AS t(tok)"
-    " WHERE strpos(p.search_text, t.tok) = 0)"
-    " ORDER BY p.id"
-)
+_VARIANTS_SQL = _LIVE_PRODUCTS.format(
+    only="AND ps.product_id IN (SELECT c.id FROM product c"
+    " WHERE c.basis_unit = :bu AND c.id <> :pid"
+    " AND (c.brand IS NOT NULL) = CAST(:has_brand AS boolean) {tokens})"
+) + " ORDER BY p.id"
 _CATEGORY_SQL = sa.text(
     _LIVE.format(
         only="AND ps.product_id IN (SELECT product_id FROM product_info WHERE category = :cat)"
@@ -117,10 +114,10 @@ class SwapFinder:
         if row is None:  # not live any more, or no value for N: never guess
             return None, []
         target = _candidate(row)
+        tokens = {f"t{i}": f"%{_escape_like(t)}%" for i, t in enumerate(normalize_name(row["name"]).split())}
         variants = find_swaps(target, [_candidate(r) for r in self._conn.execute(
-            _VARIANTS_SQL,
-            {**params, "bu": row["basis_unit"], "has_brand": row["brand"] is not None,
-             "toks": normalize_name(row["name"]).split()},
+            sa.text(_VARIANTS_SQL.format(tokens="".join(f" AND c.search_text LIKE :{t}" for t in tokens))),
+            {**params, "bu": row["basis_unit"], "has_brand": row["brand"] is not None, **tokens},
         ).mappings()])
         similar = self._similar(product_id, nutrient, row["basis_unit"])
         known = {v.product_id for v in variants}

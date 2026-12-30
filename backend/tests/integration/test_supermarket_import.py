@@ -114,6 +114,64 @@ def test_incomplete_or_invalid_rows_are_reported_without_creating_products(conn,
     assert conn.execute(sa.select(sa.func.count()).select_from(product)).scalar_one() == 0
 
 
+@pytest.mark.parametrize(("name", "category", "kept"), [
+    ("Croissants", "Butter croissants", True), ("Jambon blanc", "White hams", True),
+    ("Pains au lait", "Milk breads", True),
+    ("Lait demi-écrémé", "Semi-skimmed milks", False), ("Huile d'olive", "Olive oils", False),
+    ("Velouté de potiron", "Pumpkin soups", False), ("Cola", "Colas", False), ("Produit", "", False),
+])
+def test_a_product_without_a_declared_quantity_is_kept_when_it_is_clearly_solid(conn, name, category, kept):
+    report = import_supermarket(conn, [drink(
+        product_name=name, brands="Lidl", quantity="", product_quantity="", main_category_en=category,
+        sugars_100g="8")])
+    assert report.imported == kept
+    assert [r["basis_unit"] for r in search(conn, name)] == ["g"] * kept
+
+
+def test_new_products_are_written_together(conn):
+    rows = [drink(code=str(1000000000000 + i), product_name=f"Drink {i}") for i in range(30)]
+    statements = []
+
+    def record(*args):
+        statements.append(args[2])
+
+    sa.event.listen(conn, "before_cursor_execute", record)
+    try:
+        report = import_supermarket(conn, [*rows, drink(code="1000000000003", sugars_100g="5")])
+    finally:
+        sa.event.remove(conn, "before_cursor_execute", record)
+    assert report.imported == 31
+    assert len(statements) < 45, "new products must not take several round trips each"
+    assert conn.execute(sa.select(sa.func.count()).select_from(product)).scalar_one() == 30
+    seventh = search(conn, "drink 7")[0]["product_id"]
+    assert catalogue.active_values(conn, seventh)[1][Nutrient.ENERGY_KCAL].range.lower == 46
+    assert conn.execute(sa.select(portion.c.amount).where(portion.c.product_id == seventh)).scalar_one() == 500
+    assert conn.execute(sa.select(source_record.c.external_id).where(
+        source_record.c.product_id == seventh)).scalar_one() == "1000000000007"
+
+
+def test_a_product_is_found_by_the_shop_that_sells_it(conn):
+    import_supermarket(conn, [
+        drink(code="1234567890123", product_name="Yaourt grec", brands="Milbona", quantity="150 g"),
+        drink(code="1234567890124", product_name="Yaourt nature", brands="Danone", quantity="125 g", stores="Lidl"),
+        drink(code="1234567890125", product_name="Yaourt vanille", brands="Danone", quantity="125 g"),
+    ])
+    found = [r["name"] for r in search(conn, "yaourt lidl")]
+    assert set(found[:2]) == {"Yaourt grec", "Yaourt nature"} and found[2] == "Yaourt vanille"
+
+
+def test_a_refresh_adds_the_shop_to_products_loaded_before(conn):
+    import_supermarket(conn, [drink(product_name="Yaourt nature", brands="Danone")])
+    import_supermarket(conn, [drink(product_name="Yaourt nature", brands="Danone", stores="Lidl")])
+    assert conn.execute(sa.select(product.c.search_text)).scalar_one().endswith(" lidl")
+
+
+def test_a_refresh_without_stores_keeps_the_known_ones(conn):
+    import_supermarket(conn, [drink(product_name="Yaourt nature", brands="Danone", stores="Lidl")])
+    import_supermarket(conn, [drink(product_name="Yaourt nature", brands="Danone", stores="")])
+    assert conn.execute(sa.select(product.c.search_text)).scalar_one().endswith(" lidl")
+
+
 def test_refresh_never_changes_an_existing_barcodes_basis(conn):
     import_supermarket(conn, [drink()])
     report = import_supermarket(conn, [drink(quantity="500 g")])
