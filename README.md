@@ -8,8 +8,10 @@ writes the sentences.
 
 *The app with made-up meals. The coach's note is a real answer from the model.*
 
-**[Try an earlier version of the coach](https://foodcoach-demo.ashyisland-fb3eded8.italynorth.azurecontainerapps.io)**
-in your browser: pick a sample week, then see what the AI answers and what the checker says. No account needed.
+**[See an earlier version of the coach](https://deimos2002.github.io/food-coach-ai/)**
+in your browser: pick a sample week, then see what the AI answered and what the checker said. No account needed.
+For a new answer, [open the live coach](https://foodcoach-demo.ashyisland-fb3eded8.italynorth.azurecontainerapps.io). It sleeps when nobody uses it, so the
+first page can take up to a minute.
 The app itself is private, built for one person.
 
 ## What it does
