@@ -1,0 +1,3 @@
+/* The line above the app that says what this is. The app's own switch is placed from the top of #root. */
+.demo-note { margin: 0; padding: 10px var(--gut); background: var(--weft2); color: var(--ink); font-size: 15px; }
+#root { position: relative; }

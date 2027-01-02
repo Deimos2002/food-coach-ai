@@ -14,6 +14,7 @@ node_modules
 backend/data
 backups
 web/dist
+web/dist-demo
 web/test-results
 web/playwright-report
 **/.env.*

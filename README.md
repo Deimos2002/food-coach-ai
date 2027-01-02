@@ -8,11 +8,10 @@ writes the sentences.
 
 *The app with made-up meals. The coach's note is a real answer from the model.*
 
-**[See an earlier version of the coach](https://deimos2002.github.io/food-coach-ai/)**
-in your browser: pick a sample week, then see what the AI answered and what the checker said. No account needed.
-For a new answer, [open the live coach](https://foodcoach-demo.ashyisland-fb3eded8.italynorth.azurecontainerapps.io). It sleeps when nobody uses it, so the
-first page can take up to a minute.
-The app itself is private, built for one person.
+**[Try the app](https://deimos2002.github.io/food-coach-ai/)** in your browser, no account needed. It is the real app
+with seven weeks of a made-up person's meals: open any day, try a food on the plate, read what the coach wrote. The days
+are locked, and the coach's notes are real AI answers that were saved once, so nothing runs there.
+My own copy is private, built for one person.
 
 ## What it does
 
@@ -115,7 +114,7 @@ python -m app.coach.eval --split test --source llm --replay
 | [docs/setup-azure-openai.md](docs/setup-azure-openai.md) | Connecting the model |
 | [docs/design/](docs/design/) | The French rules, the look of the app, the accounts plan |
 | [backend/evals/coach/README.md](backend/evals/coach/README.md) | Tests of the weekly note |
-| [docs/evals/](docs/evals/README.md) | The earlier coach, which the playground runs, and all its measurements |
+| [docs/evals/](docs/evals/README.md) | The earlier coach and all its measurements |
 
 ## Architecture
 
@@ -237,7 +236,7 @@ sequenceDiagram
   settles the real cost after it. A lock per week and a placeholder row make sure that two taps cause one
   call, and no transaction stays open while the model answers.
 
-The public playground runs the coach's earlier version, which searched WHO documents and wrote longer reviews.
+The repository also keeps the coach's earlier version, which searched WHO documents and wrote longer reviews.
 Its design and measurements are in [docs/evals/](docs/evals/README.md).
 
 ### Keeping the data safe
