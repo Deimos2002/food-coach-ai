@@ -983,7 +983,35 @@ recovery is verified), explicitly clean up. Do not clean up during a partial rot
 cleanup_runbook
 ```
 
+## Public demo
+
+[The public demo](https://deimos2002.github.io/food-coach-ai/) is the web app itself, built by `web/demo/`. Only its
+server, its sign-in and its clock are replaced: requests are answered from `web/demo/public/data/`, every change is refused, and the
+date is always 30 December 2026. It calls no server and no model.
+
+The saved answers come from the real backend. After a change to the app that changes what the server answers, record them
+again (about 2 minutes). Use a database made only for this, with the foods imported
+([dev-setup.md](dev-setup.md), step 2), because the recorder empties it:
+
+```bash
+cd backend && DATABASE_URL=postgresql+psycopg://postgres:dev@localhost:5432/foodcoach_demo python -m evals.demo.record
+```
+
+The coach's notes are the stored v10 answers in `docs/evals/runs-2026-12-30/note-v10.json`. Each made-up week in
+`backend/evals/demo/log.json` gives the coach exactly the facts one of those answers was written for. If a change to the
+coach breaks that, the recorder stops and shows the facts that no longer match.
+
+To publish, build it into a checkout of the `gh-pages` branch, then commit and push there:
+
+```bash
+git worktree add ../food-coach-pages gh-pages
+cd web && npm run build:demo -- --outDir "$(cd ../../food-coach-pages && pwd -P)"
+```
+
 ## Coach playground
+
+Stopped since 2 January 2027, when the public demo replaced it: each visitor's review spent AI calls. Start it
+again from the Azure portal, or with a `POST` to the app's `/start` address through `az rest`.
 
 The public playground is a separate Container App (`foodcoach-demo` in `rg-copilot`) running
 `uvicorn app.demo:create_demo_app --factory` from the image the `Demo image` workflow publishes for each
@@ -991,7 +1019,7 @@ commit on `main` (`ghcr.io/deimos2002/food-coach-ai:sha-<commit>`). It has no da
 
 - Deploy: `az containerapp update -n foodcoach-demo -g rg-copilot --image ghcr.io/deimos2002/food-coach-ai:sha-<commit>`.
 - Scale: sleeps when unused (`--min-replicas 0 --max-replicas 1`, 0.25 vCPU / 0.5 GiB). From zero
-  replicas the first page load took 25 s, so the README links to saved examples on the `gh-pages` branch; the app's peak use over a week was 84 MB and 0.012 cores.
+  replicas the first page load took 25 s; the app's peak use over a week was 84 MB and 0.012 cores.
 - Settings: `AZURE_OPENAI_*` (key as the secret `azure-openai-key`), `COACH_PRICE_IN_PER_1K`,
   `COACH_PRICE_OUT_PER_1K`, `COACH_DEMO_DAILY_REVIEWS` (live calls per day, default 30;
   10 in the playground, because the count starts again each time the app wakes).
