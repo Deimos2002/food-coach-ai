@@ -1,105 +1,18 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><script>window.SAVED = { base: "/food-coach-ai/", live: "https://foodcoach-demo.ashyisland-fb3eded8.italynorth.azurecontainerapps.io/", api: /^api\// };</script><script src="/food-coach-ai/saved.js"></script><link rel="stylesheet" href="/food-coach-ai/saved.css"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Food Coach playground</title><meta name="theme-color" content="#0c0c0d">
-<meta name="description" content="A weekly AI food coach that may only say what its data supports. Pick a sample week and watch the checker accept or reject the advice.">
-<style>
-@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
-:root{color-scheme:dark;--bg:#0c0c0d;--panel:#151517;--h:#fff;--ink:#e9e9ea;--dim:#95959b;--line:#29292c;--soft:#2b2b2f;--over:#ff7d52;--why:#f4c552;--ease:cubic-bezier(.22,1,.36,1);interpolate-size:allow-keywords}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
-h1,h2,h3,.num b,.fig b{font-stretch:125%;color:var(--h);margin:0}p{margin:0}a{color:var(--h);text-underline-offset:3px}
-:focus-visible{outline:2px solid var(--h);outline-offset:3px}
-button,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
-header{padding:24px 32px 22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 56px;color:var(--dim)}
-h1{font-size:19px;font-weight:800;grid-column:1/-1}header b{color:var(--h)}
-#weeks{position:relative;display:flex;gap:24px;font-size:15px;overflow-x:auto;scrollbar-width:none;padding-inline:32px;border-bottom:1px solid var(--line)}
-.week{flex:none;min-height:48px;padding:0;border:0;color:var(--dim);background:linear-gradient(var(--h),var(--h)) left bottom/0 2px no-repeat;transition:background-size .32s var(--ease),color .16s}
-.week:hover,.week[aria-pressed=true]{color:var(--h)}.week[aria-pressed=true]{background-size:100% 2px;font-weight:600}
-main{display:grid;grid-template-columns:minmax(0,1fr) 500px;min-height:70vh}
-#factsec{padding:34px 56px 56px 32px;min-width:0}#review{background:var(--panel);padding:34px 32px 56px;min-width:0}
-h2{font-size:19px;font-weight:650}.about,.meta{color:var(--dim)}.meta{font-size:14px}
-.in{animation:in .46s var(--ease) calc(var(--i,0)*55ms) backwards}@keyframes in{from{opacity:0;transform:translateY(10px)}}
-.num{margin:18px 0 34px;color:var(--dim);font-size:17px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
-.num b{font-size:clamp(54px,7vw,104px);font-weight:700;line-height:1;letter-spacing:-.04em;white-space:nowrap;font-variant-numeric:normal}
-.fact{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 28px;padding:20px 0;border-top:1px solid var(--line)}
-.fact>div:first-child{color:var(--dim)}.tag{display:block;color:var(--h);font-weight:600}.exceeds,.above{color:var(--over)}.cannot_tell{color:var(--dim)}
-.bar{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:4px 12px;font-size:15px;margin-top:12px}.bar span{text-align:right;color:var(--dim)}
-.bar i{grid-column:1/-1;height:4px;background:linear-gradient(var(--h),var(--h)) 0/var(--lo) 100% no-repeat,repeating-linear-gradient(90deg,#77777e 0 6px,transparent 6px 10px) 0/var(--hi) 100% no-repeat,var(--line);transform-origin:left;animation:grow .7s var(--ease) backwards}@keyframes grow{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
-.src{font-size:14px;color:var(--dim);margin-top:10px}
-.go{min-height:46px;margin:16px 0 6px;padding:11px 18px;border:0;border-radius:4px;background:var(--h);color:#000;font-weight:650;transition:transform .16s var(--ease),opacity .16s}.go:active{transform:scale(.97)}.go:disabled{opacity:.55;cursor:progress}
-.card{padding:24px 0 8px;border-top:1px solid var(--line);margin-top:20px}.card h3{font-size:21px;line-height:1.25;margin-bottom:8px;text-wrap:balance}
-.note{color:var(--why);margin-top:12px}
-summary{min-height:44px;padding-block:10px;cursor:pointer;color:var(--dim);width:fit-content}summary:hover{color:var(--h)}
-details::details-content{height:0;overflow:clip;transition:height .28s var(--ease),content-visibility .28s allow-discrete}details[open]::details-content{height:auto}
-#out>details{border-top:1px solid var(--line);margin-top:14px;padding-top:6px;font-size:15px}
-.flag{display:grid;gap:8px;padding-bottom:12px}.flag select,.flag textarea{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:10px;width:100%;min-height:44px;font-size:16px}
-.flag button{justify-self:start;min-height:44px;background:var(--soft);color:var(--h);border:0;border-radius:4px;padding:8px 14px}.flag button:hover{background:var(--h);color:#000}
-.err{color:var(--over)}.pass{color:var(--h)}ul{margin:6px 0;padding-left:18px}blockquote{margin:0;padding:12px 0;border-top:1px solid var(--line);color:var(--dim)}blockquote b{color:var(--h)}
-/* Phones: the review comes before the facts it cites. */
-@media (max-width:1000px){header{grid-template-columns:minmax(0,1fr);padding:20px}#weeks{padding-inline:20px}main{grid-template-columns:minmax(0,1fr)}#review{order:-1;padding:26px 20px 36px}#factsec{padding:28px 20px 40px}.fact{grid-template-columns:minmax(0,1fr)}.tag{display:inline;margin-right:8px}}
-@media (prefers-reduced-motion:reduce){*,::details-content{animation:none!important;transition:none!important}}
-</style></head><body>
-<header><h1>Food Coach playground</h1>
-<p>A weekly AI food coach that may only say what its data supports. The backend computes the facts, the model words the advice from retrieved WHO guidance, and a fixed checker accepts or rejects it. All weeks are synthetic.</p>
-<p class="figures">Measured on 24 Nov 2026 over 41 held-out weeks: all <b>39</b> weeks sent to the model got a review that passed the checker (<b>30</b> on the first try, the rest on the retry), and the checker rejected <b>20 of 20</b> planted bad outputs. <a href="https://github.com/Deimos2002/food-coach-ai/tree/main/docs/evals/runs-2026-11-24" target="_blank" rel="noreferrer">Run files</a></p></header>
-<nav id="weeks" aria-label="Sample weeks"></nav>
-<main>
-<section id="factsec" aria-label="What the backend computed"><div id="facts"></div></section>
-<section id="review"><h2>AI review</h2><button class="go" id="go" disabled>Generate a new live review</button><p class="meta" id="left"></p><div id="out" aria-live="polite"></div></section>
-</main>
-<script>
-const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const REASONS={wrong_fact:'A number or fact is wrong',wrong_food:'Names the wrong food',bad_advice:'The advice does not fit this week',unsupported_source:'The cited source does not say this',other:'Something else'};
-const CLAIM={exceeds:'Over the limit',above:'Above target',below:'Below target',within:'Within the limit',around:'Around target',cannot_tell:"Can't tell yet"};
-const LABEL={energy_vs_target:'Energy',protein_vs_target:'Protein',sugars_daily:'Total sugars',salt_daily:'Salt'},nb=x=>Number(x).toLocaleString('en-GB');
-let current=null,shown=null,list=[];
-async function loadWeeks(){
-  const d=await (await fetch('api/weeks')).json();
-  $('left').textContent=d.live_left>0?`${d.live_left} live reviews left today · prompt ${d.prompt_version}`:'Live reviews are used up for today: stored reviews are shown.';
-  $('weeks').innerHTML=d.weeks.map(w=>`<button class="week" data-id="${w.id}" aria-pressed="${w.id===current}">${esc(w.title)}</button>`).join('');
-  document.querySelectorAll('.week').forEach(b=>b.onclick=()=>pick(b.dataset.id));
-  return list=d.weeks;
-}
-function render(d){
-  shown=d;
-  $('out').innerHTML=(d.mode==='cached'?`<p class="note">Stored review from ${esc(new Date(d.generated_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}))}. Open the live app to generate a new one.</p>`:'')+
-    (d.message?`<p class="note">${esc(d.message)}</p>`:'')+
-    d.suggestions.map((s,i)=>`<div class="card in" style="--i:${i}"><h3>${esc(s.title)}</h3><p>${esc(s.body)}</p>`+
-      `<p class="src">Based on ${s.fact_ids.join(', ')}`+(s.sources.length?' · '+s.sources.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noreferrer">${esc(x.title)}</a> (${esc(x.locator)})`).join('; '):'')+`</p>`+
-      `<details><summary>Flag as wrong</summary><form class="flag" data-card="${i}"><select name="reason">${Object.entries(REASONS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>`+
-      `<textarea name="note" maxlength="280" rows="2" placeholder="What is wrong? (optional)"></textarea><button>Send flag</button></form></details></div>`).join('')+
-    `<p class="meta">${d.attempts.length} model call(s)${d.citations_checked?` + ${d.citations_checked} citation check(s)`:''} · ${(d.latency_ms/1000).toFixed(1)} s · €${Number(d.cost_eur).toFixed(4)} · prompt ${esc(d.prompt_version)}</p>`+
-    `<details open><summary>Checker verdict</summary>`+d.attempts.map(a=>a.blocked?`<p class="err">Attempt ${a.attempt}: blocked by Azure's content filter.</p>`:a.passed?`<p class="pass">Attempt ${a.attempt}: passed every check.</p>`:`<p class="err">Attempt ${a.attempt}: rejected</p><ul>${a.errors.map(e=>`<li><b>${esc(e.code)}</b> ${esc(e.detail)}</li>`).join('')}</ul>`).join('')+`</details>`+
-    `<details><summary>Guidance retrieved for this week (${d.passages.length})</summary>`+d.passages.map(p=>`<blockquote><b>${p.id}</b> for ${p.for} · ${esc(p.source)}, ${esc(p.locator)}<br>${esc(p.text)}</blockquote>`).join('')+`</details>`;
-  document.querySelectorAll('.flag').forEach(f=>f.onsubmit=async e=>{
-    e.preventDefault();const b=f.querySelector('button');b.disabled=true;
-    const r=await fetch('api/flags',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({week:current,card:+f.dataset.card,reason:f.reason.value,note:f.note.value,generated_at:shown.generated_at})});
-    f.outerHTML=r.ok?'<p class="pass">Flagged. Thank you: it was sent to the maintainer.</p>':`<p class="err">${esc((await r.json()).detail||'Could not send the flag.')}</p>`;
-  });
-}
-async function pick(id){
-  current=id;document.querySelectorAll('.week').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.id===id);if(b.dataset.id===id&&shown)b.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest',inline:'center'})});
-  $('out').innerHTML='';$('go').disabled=false;
-  const [s,r]=await Promise.all([fetch('api/weeks/'+id).then(x=>x.json()),fetch('api/weeks/'+id+'/review')]);
-  if(current!==id) return;
-  const w=list.find(x=>x.id===id),e=s.facts.find(f=>f.rule==='energy_vs_target'&&f.values.target),v=e?.values;
-  // The server rounds averages outwards to whole units, so a gap of one is rounding, not a range.
-  const avg=v&&(v.recorded_upper-v.recorded_lower<=1?(v.recorded_upper===v.recorded_lower?'':'≈ ')+nb(v.recorded_upper):nb(v.recorded_lower)+'–'+nb(v.recorded_upper));
-  $('facts').innerHTML=`<div class="in"><h2>${esc(w.title)}</h2><p class="about">${esc(w.about)}</p>`+
-    `<p class="num">${v?`<b>${avg}</b><span>kcal a day on average, target ${nb(v.target)}</span>`:`<b>${s.days_included.length}</b><span>of 7 days complete</span>`}</p></div>`+
-    s.facts.map((f,i)=>`<div class="fact in" style="--i:${i+1}"><div><span class="tag ${f.claim}">${CLAIM[f.claim]??esc(f.claim)}</span>${LABEL[f.rule]??esc(f.rule)}, ${f.id}</div><div>${esc(f.message)}`+
-    f.contributors.map(c=>{const lo=Math.round(100*c.share[0]),hi=c.share[1]===null?null:Math.round(100*c.share[1]);return `<div class="bar"><div>${esc(c.name)}${c.additions_undeclared?' (cooking additions not declared)':''}</div><span>${hi===null?'≥ '+lo:lo===hi?lo:lo+'–'+hi}%</span><i style="--lo:${lo}%;--hi:${hi??100}%"></i></div>`}).join('')+
-    f.swaps.map(w=>`<p class="src">Swap on offer: ${esc(w.name)}</p>`).join('')+`</div></div>`).join('')+
-    `<p class="meta">Goal: ${esc(s.goal?.type??'none')}. ${esc(s.coverage)}</p>`;
-  if(r.ok) render(await r.json());
-}
-$('go').onclick=async()=>{
-  $('go').disabled=true;$('go').textContent='Generating…';$('out').innerHTML='';
-  try{
-    const r=await fetch('api/weeks/'+current+'/review',{method:'POST'});const d=await r.json();
-    if(!r.ok) throw new Error(d.detail||'Request failed');
-    render(d);
-  }catch(e){$('out').innerHTML=`<p class="note">${esc(e.message)}</p>`}
-  $('go').disabled=false;$('go').textContent='Generate a new live review';loadWeeks();
-};
-loadWeeks().then(w=>pick(w[0].id));
-</script></body></html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/food-coach-ai/assets/icon-192-NkCQnFO5.png" />
+    <meta name="theme-color" content="#fffdfb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1b1413" media="(prefers-color-scheme: dark)" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Food Coach with a made-up person's meals: open the days, try foods on the plate, read what the AI coach wrote." />
+    <title>Food Coach demo</title>
+    <script type="module" crossorigin src="/food-coach-ai/assets/index-3pkRPUkM.js"></script>
+    <link rel="stylesheet" crossorigin href="/food-coach-ai/assets/index-CPTSpn8N.css">
+  </head>
+  <body>
+    <p class="demo-note"><b>Demo: made-up meals, locked days.</b> Try anything. The coach's notes are real AI answers, saved once. <a href="https://github.com/Deimos2002/food-coach-ai">How it works</a></p>
+    <div id="root"></div>
+  </body>
+</html>
